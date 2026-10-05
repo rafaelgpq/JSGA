@@ -1,7 +1,6 @@
 package com.rafaelgpq.jsga.selection;
 
 import com.rafaelgpq.jsga.model.Population;
-import com.rafaelgpq.jsga.util.RandomUtils;
 
 import java.util.Objects;
 import java.util.random.RandomGenerator;
@@ -19,7 +18,7 @@ public class StochasticUniversalSamplingSelector implements Selection {
 
         if (SelectionSupport.isEmptyTarget(from, to)) return;
         double[] probabilities = SelectionWeights.forMinimization(from);
-        double pointer = RandomUtils.nextDouble() / to.size();
+        double pointer = random.nextDouble() / to.size();
         double step = 1.0 / to.size();
         double cumulative = probabilities[0];
         int sourceIndex = 0;

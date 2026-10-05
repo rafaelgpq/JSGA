@@ -155,6 +155,16 @@ class GapHandlerTest {
                 .hasMessageContaining("greater than zero");
     }
 
+    @Test
+    void legacySampleGapRejectsNullRandomGenerator() {
+        GapHandler handler = new GapHandler();
+        int[] sample = {1, 2, 3, 4, 5};
+
+        assertThatThrownBy(() -> handler.applyGap(sample, 0.5, 3, null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("Random generator");
+    }
+
     private static Population populationWithGenes(int size, int firstGene) {
         Population population = PopulationFactory.create(size, 8);
         for (int i = 0; i < size; i++) {

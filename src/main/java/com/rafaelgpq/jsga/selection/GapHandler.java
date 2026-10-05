@@ -63,6 +63,7 @@ public class GapHandler {
      */
     public void applyGap(int[] sample, double gapSize, int populationSize, RandomGenerator random) {
         Objects.requireNonNull(sample, "Sample must not be null.");
+        Objects.requireNonNull(random, "Random generator must not be null.");
         requireGapSize(gapSize);
         if (populationSize <= 0) {
             throw new IllegalArgumentException("Population size must be greater than zero.");
