@@ -6,10 +6,15 @@ import com.rafaelgpq.jsga.util.RandomUtils;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.random.RandomGenerator;
 
 public class RankSelector implements Selection {
     @Override
-    public void select(Population from, Population to) {
+    public void select(Population from, Population to, RandomGenerator random) {
+
+        Objects.requireNonNull(random, "Random generator must not be null.");
+
         if (SelectionSupport.isEmptyTarget(from, to)) {
             return;
         }

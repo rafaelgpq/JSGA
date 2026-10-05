@@ -272,8 +272,8 @@ public class MainSimulator {
                 break;
             }
 
-            selection.select(population, nextGen);
-            int offspringCount = gapHandler.applyGap(population, nextGen, gapSize);
+            selection.select(population, nextGen, (java.util.random.RandomGenerator) RandomUtils.getInstance());
+            int offspringCount = gapHandler.applyGap(population, nextGen, gapSize, (java.util.random.RandomGenerator) RandomUtils.getInstance());
             recombination.apply(nextGen, generation, maxGenerations, offspringCount);
             if (activeDpeEngine != null) {
                 activeDpeEngine.apply(nextGen, generation + 1, totalEvaluations);

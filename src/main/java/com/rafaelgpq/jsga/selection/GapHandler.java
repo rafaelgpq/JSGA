@@ -2,11 +2,11 @@ package com.rafaelgpq.jsga.selection;
 
 import com.rafaelgpq.jsga.model.Individual;
 import com.rafaelgpq.jsga.model.Population;
-import com.rafaelgpq.jsga.util.RandomUtils;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.random.RandomGenerator;
 
 /**
  * Builds a generational target from selected offspring and surviving parents.
@@ -18,9 +18,11 @@ public class GapHandler {
      *
      * @return the number of leading target slots containing selected offspring
      */
-    public int applyGap(Population parents, Population selected, double gapSize) {
+    public int applyGap(Population parents, Population selected, double gapSize, RandomGenerator random) {
         Objects.requireNonNull(parents, "Parent population must not be null.");
         Objects.requireNonNull(selected, "Selected population must not be null.");
+        Objects.requireNonNull(random, "Random generator must not be null.");
+
         requireGapSize(gapSize);
         if (parents == selected) {
             throw new IllegalArgumentException("Parent and selected populations must be different instances.");
@@ -43,8 +45,8 @@ public class GapHandler {
         int replacementCount = replacementCount(gapSize, populationSize);
         replacementCount = Math.min(replacementCount, populationSize);
 
-        List<Integer> selectedIndices = shuffledIndices(populationSize);
-        List<Integer> survivorIndices = shuffledIndices(populationSize);
+        List<Integer> selectedIndices = shuffledIndices(populationSize, random);
+        List<Integer> survivorIndices = shuffledIndices(populationSize, random);
         List<Individual> nextGeneration = new ArrayList<>(populationSize);
         for (int i = 0; i < replacementCount; i++) {
             nextGeneration.add(selected.get(selectedIndices.get(i)).clone());
@@ -59,7 +61,7 @@ public class GapHandler {
     /**
      * Replaces the unselected tail of an index sample with a random permutation of survivors.
      */
-    public void applyGap(int[] sample, double gapSize, int populationSize) {
+    public void applyGap(int[] sample, double gapSize, int populationSize, RandomGenerator random) {
         Objects.requireNonNull(sample, "Sample must not be null.");
         requireGapSize(gapSize);
         if (populationSize <= 0) {
@@ -68,12 +70,12 @@ public class GapHandler {
         if (sample.length < populationSize) {
             throw new IllegalArgumentException("Sample must contain at least populationSize entries.");
         }
-        List<Integer> sampleOrder = shuffledIndices(populationSize);
+        List<Integer> sampleOrder = shuffledIndices(populationSize, random);
         int[] selected = new int[populationSize];
         for (int i = 0; i < populationSize; i++) {
             selected[i] = sample[sampleOrder.get(i)];
         }
-        List<Integer> survivors = shuffledIndices(populationSize);
+        List<Integer> survivors = shuffledIndices(populationSize, random);
         int replacementCount = replacementCount(gapSize, populationSize);
         for (int i = replacementCount; i < populationSize; i++) {
             selected[i] = survivors.get(i);
@@ -81,13 +83,13 @@ public class GapHandler {
         System.arraycopy(selected, 0, sample, 0, populationSize);
     }
 
-    private static List<Integer> shuffledIndices(int size) {
+    private static List<Integer> shuffledIndices(int size, RandomGenerator random) {
         List<Integer> indices = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             indices.add(i);
         }
         for (int i = size - 1; i > 0; i--) {
-            int j = RandomUtils.nextInt(i + 1);
+            int j = random.nextInt(i + 1);
             int value = indices.get(i);
             indices.set(i, indices.get(j));
             indices.set(j, value);

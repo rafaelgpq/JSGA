@@ -25,7 +25,7 @@ class FitnessWeightedSelectorTest {
         Population parents = parentsWithFitness(-10.0, -2.0);
         Population children = PopulationFactory.create(500, 8);
 
-        new RouletteSelector().select(parents, children);
+        new RouletteSelector().select(parents, children, (java.util.random.RandomGenerator) RandomUtils.getInstance());
 
         assertThat(children.getAll()).allMatch(individual ->
                 individual.getFitness() == -10.0 || individual.getFitness() == -2.0);
@@ -39,7 +39,7 @@ class FitnessWeightedSelectorTest {
         Population parents = parentsWithFitness(-10.0, -2.0);
         Population children = PopulationFactory.create(500, 8);
 
-        new StochasticUniversalSamplingSelector().select(parents, children);
+        new StochasticUniversalSamplingSelector().select(parents, children, (java.util.random.RandomGenerator) RandomUtils.getInstance());
 
         assertThat(children.getAll()).allMatch(individual ->
                 individual.getFitness() == -10.0 || individual.getFitness() == -2.0);
@@ -52,12 +52,12 @@ class FitnessWeightedSelectorTest {
         Population parents = parentsWithFitness(-3.0, -3.0);
         Population children = PopulationFactory.create(20, 8);
 
-        new RouletteSelector().select(parents, children);
+        new RouletteSelector().select(parents, children, (java.util.random.RandomGenerator) RandomUtils.getInstance());
         assertThat(children.getAll()).extracting(individual -> individual.getGene()[0])
                 .containsOnly((byte) 1, (byte) 2);
 
         RandomUtils.initialize(81L);
-        new StochasticUniversalSamplingSelector().select(parents, children);
+        new StochasticUniversalSamplingSelector().select(parents, children, (java.util.random.RandomGenerator) RandomUtils.getInstance());
         assertThat(children.getAll()).extracting(individual -> individual.getGene()[0])
                 .containsOnly((byte) 1, (byte) 2);
         assertThat(children.getAll().stream().filter(individual -> individual.getGene()[0] == 1).count())
@@ -69,12 +69,12 @@ class FitnessWeightedSelectorTest {
         Population parents = parentsWithFitness(-10.0, -2.0);
         Population children = PopulationFactory.create(500, 8);
 
-        new RankSelector().select(parents, children);
+        new RankSelector().select(parents, children, (java.util.random.RandomGenerator) RandomUtils.getInstance());
         assertThat(children.getAll().stream().filter(individual -> individual.getFitness() == -10.0).count())
                 .isBetween(300L, 375L);
 
         children = PopulationFactory.create(100, 8);
-        new TournamentSelector(1.0).select(parents, children);
+        new TournamentSelector(1.0).select(parents, children, (java.util.random.RandomGenerator) RandomUtils.getInstance());
         assertThat(children.getAll()).allMatch(individual ->
                 individual.getFitness() == -10.0);
     }
@@ -87,20 +87,20 @@ class FitnessWeightedSelectorTest {
 
         for (Selection selector : selectors) {
             Population destination = PopulationFactory.create(2, 8);
-            selector.select(valid, destination);
+            selector.select(valid, destination, (java.util.random.RandomGenerator) RandomUtils.getInstance());
             assertThat(destination.getAll()).allMatch(individual ->
                     individual != valid.get(0) && individual != valid.get(1));
-            assertThatThrownBy(() -> selector.select(valid, valid))
+            assertThatThrownBy(() -> selector.select(valid, valid, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("different instances");
             assertThatThrownBy(() -> selector.select(PopulationFactory.create(0, 8),
-                    PopulationFactory.create(1, 8)))
+                    PopulationFactory.create(1, 8), (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("empty");
-            selector.select(valid, PopulationFactory.create(0, 8));
+            selector.select(valid, PopulationFactory.create(0, 8), (java.util.random.RandomGenerator) RandomUtils.getInstance());
 
             Population nonFiniteFitness = parentsWithFitness(0.0, Double.POSITIVE_INFINITY);
-            assertThatThrownBy(() -> selector.select(nonFiniteFitness, destination))
+            assertThatThrownBy(() -> selector.select(nonFiniteFitness, destination, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("finite");
         }
@@ -121,19 +121,19 @@ class FitnessWeightedSelectorTest {
     @Test
     void rejectsEmptyOrNonFiniteSourceFitness() {
         assertThatThrownBy(() -> new RouletteSelector().select(
-                PopulationFactory.create(0, 8), PopulationFactory.create(1, 8)))
+                PopulationFactory.create(0, 8), PopulationFactory.create(1, 8), (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("empty");
         assertThatThrownBy(() -> new StochasticUniversalSamplingSelector().select(
-                PopulationFactory.create(0, 8), PopulationFactory.create(1, 8)))
+                PopulationFactory.create(0, 8), PopulationFactory.create(1, 8), (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("empty");
 
         Population invalid = parentsWithFitness(Double.NaN, 1.0);
-        assertThatThrownBy(() -> new RouletteSelector().select(invalid, PopulationFactory.create(1, 8)))
+        assertThatThrownBy(() -> new RouletteSelector().select(invalid, PopulationFactory.create(1, 8), (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("finite");
-        assertThatThrownBy(() -> new RouletteSelector().select(invalid, null))
+        assertThatThrownBy(() -> new RouletteSelector().select(invalid, null, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("Target");
     }

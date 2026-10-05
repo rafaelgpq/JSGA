@@ -27,7 +27,7 @@ class GapHandlerTest {
         Population parents = populationWithGenes(5, 0);
         Population selected = populationWithGenes(5, 20);
 
-        int offspringCount = new GapHandler().applyGap(parents, selected, 0.4);
+        int offspringCount = new GapHandler().applyGap(parents, selected, 0.4, (java.util.random.RandomGenerator) RandomUtils.getInstance());
 
         assertThat(offspringCount).isEqualTo(2);
         assertThat(selected.size()).isEqualTo(5);
@@ -51,13 +51,13 @@ class GapHandlerTest {
         Population selected = populationWithGenes(3, 20);
         byte[][] originalParentGenes = parentGenes(parents);
 
-        assertThat(new GapHandler().applyGap(parents, selected, 0.0)).isZero();
+        assertThat(new GapHandler().applyGap(parents, selected, 0.0, (java.util.random.RandomGenerator) RandomUtils.getInstance())).isZero();
         assertThat(selected.getAll()).extracting(individual -> individual.getGene()[0])
                 .containsExactlyInAnyOrder(
                         originalParentGenes[0][0], originalParentGenes[1][0], originalParentGenes[2][0]);
 
         selected = populationWithGenes(3, 20);
-        assertThat(new GapHandler().applyGap(parents, selected, 1.0)).isEqualTo(3);
+        assertThat(new GapHandler().applyGap(parents, selected, 1.0, (java.util.random.RandomGenerator) RandomUtils.getInstance())).isEqualTo(3);
         assertThat(selected.getAll()).extracting(individual -> individual.getGene()[0])
                 .containsExactly((byte) 20, (byte) 21, (byte) 22);
     }
@@ -66,15 +66,15 @@ class GapHandlerTest {
     void fractionalGapTruncatesLikeGAucsdAndSupportsSingletonPopulations() {
         Population parents = populationWithGenes(3, 0);
         Population selected = populationWithGenes(3, 20);
-        assertThat(new GapHandler().applyGap(parents, selected, 0.01)).isZero();
-        assertThat(new GapHandler().applyGap(parents, selected, 0.34)).isEqualTo(1);
+        assertThat(new GapHandler().applyGap(parents, selected, 0.01, (java.util.random.RandomGenerator) RandomUtils.getInstance())).isZero();
+        assertThat(new GapHandler().applyGap(parents, selected, 0.34, (java.util.random.RandomGenerator) RandomUtils.getInstance())).isEqualTo(1);
 
         Population singletonParent = populationWithGenes(1, 0);
         Population singletonSelected = populationWithGenes(1, 20);
-        assertThat(new GapHandler().applyGap(singletonParent, singletonSelected, 0.5)).isZero();
+        assertThat(new GapHandler().applyGap(singletonParent, singletonSelected, 0.5, (java.util.random.RandomGenerator) RandomUtils.getInstance())).isZero();
         assertThat(singletonSelected.get(0).getGene()[0]).isEqualTo((byte) 0);
         singletonSelected = populationWithGenes(1, 20);
-        assertThat(new GapHandler().applyGap(singletonParent, singletonSelected, 1.0)).isEqualTo(1);
+        assertThat(new GapHandler().applyGap(singletonParent, singletonSelected, 1.0, (java.util.random.RandomGenerator) RandomUtils.getInstance())).isEqualTo(1);
         assertThat(singletonSelected.get(0).getGene()[0]).isEqualTo((byte) 20);
     }
 
@@ -85,39 +85,39 @@ class GapHandlerTest {
         Population selected = populationWithGenes(2, 10);
 
         for (double invalidGap : new double[]{Double.NaN, Double.POSITIVE_INFINITY, -0.01, 1.01}) {
-            assertThatThrownBy(() -> handler.applyGap(parents, selected, invalidGap))
+            assertThatThrownBy(() -> handler.applyGap(parents, selected, invalidGap, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Gap size");
         }
-        assertThatThrownBy(() -> handler.applyGap(null, selected, 0.5))
+        assertThatThrownBy(() -> handler.applyGap(null, selected, 0.5, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> handler.applyGap(parents, parents, 0.5))
+        assertThatThrownBy(() -> handler.applyGap(parents, parents, 0.5, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> handler.applyGap(parents, PopulationFactory.create(1, 8), 0.5))
+        assertThatThrownBy(() -> handler.applyGap(parents, PopulationFactory.create(1, 8), 0.5, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("equal sizes");
         assertThatThrownBy(() -> handler.applyGap(PopulationFactory.create(0, 8),
-                PopulationFactory.create(0, 8), 0.5))
+                PopulationFactory.create(0, 8), 0.5, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("non-empty");
         Population mismatchedGenomeLength = PopulationFactory.create(2, 7);
-        assertThatThrownBy(() -> handler.applyGap(parents, mismatchedGenomeLength, 0.5))
+        assertThatThrownBy(() -> handler.applyGap(parents, mismatchedGenomeLength, 0.5, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("genome");
         Population nullMember = populationWithGenes(2, 0);
         nullMember.set(1, null);
-        assertThatThrownBy(() -> handler.applyGap(nullMember, populationWithGenes(2, 10), 0.5))
+        assertThatThrownBy(() -> handler.applyGap(nullMember, populationWithGenes(2, 10), 0.5, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("invalid genome or fitness");
         Population nonFiniteFitness = populationWithGenes(2, 0);
         nonFiniteFitness.get(1).setRawFitness(Double.NaN);
-        assertThatThrownBy(() -> handler.applyGap(nonFiniteFitness, populationWithGenes(2, 10), 0.5))
+        assertThatThrownBy(() -> handler.applyGap(nonFiniteFitness, populationWithGenes(2, 10), 0.5, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("invalid genome or fitness");
-        assertThatThrownBy(() -> handler.applyGap(new int[1], 0.5, 2))
+        assertThatThrownBy(() -> handler.applyGap(new int[1], 0.5, 2, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("at least populationSize");
-        assertThatThrownBy(() -> handler.applyGap(new int[2], 0.5, 0))
+        assertThatThrownBy(() -> handler.applyGap(new int[2], 0.5, 0, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("greater than zero");
     }
@@ -126,7 +126,7 @@ class GapHandlerTest {
     void legacySampleGapRetainsSelectedPrefixAndFillsTheRemainingSlotsWithSurvivors() {
         int[] sample = {10, 11, 12, 13, 14, 99};
 
-        new GapHandler().applyGap(sample, 0.4, 5);
+        new GapHandler().applyGap(sample, 0.4, 5, (java.util.random.RandomGenerator) RandomUtils.getInstance());
 
         assertThat(java.util.Arrays.stream(sample, 0, 2)).allMatch(value -> value >= 10 && value <= 14);
         assertThat(java.util.Arrays.stream(sample, 2, 5)).allMatch(value -> value >= 0 && value < 5);
@@ -137,20 +137,20 @@ class GapHandlerTest {
     void legacySampleGapSupportsZeroAndFullReplacementAndValidatesArguments() {
         GapHandler handler = new GapHandler();
         int[] untouchedTail = {7, 8, 9, 10};
-        handler.applyGap(untouchedTail, 0.0, 3);
+        handler.applyGap(untouchedTail, 0.0, 3, (java.util.random.RandomGenerator) RandomUtils.getInstance());
         assertThat(java.util.Arrays.stream(untouchedTail, 0, 3)).allMatch(value -> value >= 0 && value < 3);
         assertThat(untouchedTail[3]).isEqualTo(10);
 
         int[] fullReplacement = {7, 8, 9};
-        handler.applyGap(fullReplacement, 1.0, 3);
+        handler.applyGap(fullReplacement, 1.0, 3, (java.util.random.RandomGenerator) RandomUtils.getInstance());
         assertThat(fullReplacement).containsExactlyInAnyOrder(7, 8, 9);
 
-        assertThatThrownBy(() -> handler.applyGap(null, 0.5, 1))
+        assertThatThrownBy(() -> handler.applyGap(null, 0.5, 1, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> handler.applyGap(new int[1], -0.1, 1))
+        assertThatThrownBy(() -> handler.applyGap(new int[1], -0.1, 1, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Gap size");
-        assertThatThrownBy(() -> handler.applyGap(new int[1], 0.5, 0))
+        assertThatThrownBy(() -> handler.applyGap(new int[1], 0.5, 0, (java.util.random.RandomGenerator) RandomUtils.getInstance()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("greater than zero");
     }
