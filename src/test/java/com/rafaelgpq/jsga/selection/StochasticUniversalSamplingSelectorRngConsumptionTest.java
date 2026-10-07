@@ -15,6 +15,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Tests that StochasticUniversalSamplingSelector consumes draws from the supplied
  * RandomGenerator, not from global RandomUtils. This regression test catches the bug
  * where SUS was using RandomUtils.nextDouble() instead of the injected parameter.
+ *
+ * The test uses a ScriptedRandomGenerator to verify exact RNG consumption and prove
+ * that changing global RandomUtils state does not affect the selector's behavior.
  */
 class StochasticUniversalSamplingSelectorRngConsumptionTest {
 
@@ -24,21 +27,69 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
     }
 
     @Test
-    void susSelectorConsumesFromSuppliedGenerator() {
+    void susSelectorConsumesOneInitialDrawFromSuppliedGenerator() {
         Population parents = createTestPopulation();
         Population children = PopulationFactory.create(10, 8);
 
-        // Create a separate RNG with different seed
-        // If SUS were using global RandomUtils, it wouldn't use this generator
-        RandomGenerator separateRng = new java.util.Random(77777L);
+        // SUS requires one initial nextDouble call for the offset
+        // The rest is deterministic based on cumulative fitness
+        double[] draws = {0.5};  // One draw for the offset
+        ScriptedRandomGenerator scripted = new ScriptedRandomGenerator(draws);
 
-        // This should select using separateRng, not global RandomUtils
-        new StochasticUniversalSamplingSelector().select(parents, children, separateRng);
+        new StochasticUniversalSamplingSelector().select(parents, children, scripted);
 
-        // Verify selection succeeded
-        assertThat(children.getAll())
-                .isNotEmpty()
-                .allMatch(ind -> ind != parents.get(0) && ind != parents.get(1));
+        // Verify exactly one draw was consumed (the initial offset)
+        scripted.assertDoubleConsumption(1);
+    }
+
+    @Test
+    void susProducesConsistentSelectionWithScriptedRng() {
+        Population parents = createTestPopulation();
+        Population children1 = PopulationFactory.create(10, 8);
+        Population children2 = PopulationFactory.create(10, 8);
+
+        // Use the same scripted sequence for both runs
+        double[] draws = {0.25};  // Same offset
+        ScriptedRandomGenerator scripted1 = new ScriptedRandomGenerator(draws);
+        ScriptedRandomGenerator scripted2 = new ScriptedRandomGenerator(draws);
+
+        new StochasticUniversalSamplingSelector().select(parents, children1, scripted1);
+        new StochasticUniversalSamplingSelector().select(parents, children2, scripted2);
+
+        // With identical scripts, selection results must be identical
+        for (int i = 0; i < 10; i++) {
+            byte[] genes1 = children1.get(i).getGene();
+            byte[] genes2 = children2.get(i).getGene();
+            assertThat(genes1).isEqualTo(genes2)
+                    .withFailMessage("Child %d differs with same RNG sequence", i);
+        }
+    }
+
+    @Test
+    void susIgnoresGlobalRandomUtilsState() {
+        Population parents = createTestPopulation();
+
+        // Prepare two runs with same script
+        double[] draws = {0.75};
+
+        // Run 1: with specific global seed and scripted RNG
+        RandomUtils.initialize(111L);
+        Population children1 = PopulationFactory.create(10, 8);
+        ScriptedRandomGenerator scripted1 = new ScriptedRandomGenerator(draws);
+        new StochasticUniversalSamplingSelector().select(parents, children1, scripted1);
+
+        // Run 2: different global seed, same scripted RNG
+        RandomUtils.initialize(999L);
+        Population children2 = PopulationFactory.create(10, 8);
+        ScriptedRandomGenerator scripted2 = new ScriptedRandomGenerator(draws);
+        new StochasticUniversalSamplingSelector().select(parents, children2, scripted2);
+
+        // Results must be identical despite different global seeds
+        for (int i = 0; i < 10; i++) {
+            assertThat(children1.get(i).getGene())
+                    .isEqualTo(children2.get(i).getGene())
+                    .withFailMessage("Different global seed affected selection despite scripted RNG");
+        }
     }
 
     @Test
@@ -83,4 +134,3 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
         return pop;
     }
 }
-

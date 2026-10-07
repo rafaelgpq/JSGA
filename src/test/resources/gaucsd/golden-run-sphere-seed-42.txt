@@ -2,62 +2,39 @@
 Problem: Sphere (minimization)
 Seed: 42
 Population: 4
-Genotype: 16 bits
-Generations: 5
-Gap: 0.4 (1 replacements)
+Genotype: 13 bits
+Generations: 3
+Gap: 0.25
 Elitism: true
+Selection: Rank
+Mutation rate: 0.01
+Crossover rate: 0.0
+DPE: enabled
+DPE positions: 7,13
+DPE factors: 0.1,0.1
 
-=== Generation 0 ===
-  [0] Genes: 3d a8 | Fitness: 17.494202
-  [1] Genes: c7 d8 | Fitness: 7.398987
-  [2] Genes: 89 5e | Fitness: 35.090637
-  [3] Genes: b7 4c | Fitness: 16.944885
-  Best: Infinity
-  Worst: 35.090637
-  Average: 19.232178
+📊 Generation 0 population:
+  [0] 0000000000000  Fitness: 2.00
+  [1] 1111111111111  Fitness: 164.98
+  [2] 0101010101010  Fitness: 20.48
+  [3] 1010101010101  Fitness: 57.46
 
-=== Generation 1 ===
-  [0] Genes: c7 d8 | Fitness: 7.398987
-  [1] Genes: b7 4c | Fitness: 16.944885
-  [2] Genes: c7 da | Fitness: 7.160950
-  [3] Genes: 47 d8 | Fitness: 10.133362
-  Best: Infinity
-  Worst: 16.944885
-  Average: 10.409546
+📊 Generation 1 population:
+  [0] 0000000000000  Fitness: 2.00
+  [1] 0000000100001  Fitness: 1.42
+  [2] 1101010010101  Fitness: 18.49
+  [3] 0010101101010  Fitness: 1.21
+[Elitist] Injected elite individual with fitness: 1.212500e+00
 
-=== Generation 2 ===
-  [0] Genes: c7 da | Fitness: 7.160950
-  [1] Genes: c7 d8 | Fitness: 7.398987
-  [2] Genes: c7 d9 | Fitness: 7.278442
-  [3] Genes: cf d8 | Fitness: 6.105042
-  Best: Infinity
-  Worst: 7.398987
-  Average: 6.985855
+📊 Generation 2 population:
+  [0] 0000000100001  Fitness: 1.42
+  [1] 0000000000000  Fitness: 2.00
+  [2] 0010101101010  Fitness: 1.21
+  [3] 0010100101010  Fitness: 1.46
 
-=== Generation 3 ===
-  [0] Genes: cf d8 | Fitness: 6.105042
-  [1] Genes: c7 da | Fitness: 7.160950
-  [2] Genes: 4f d8 | Fitness: 11.964417
-  [3] Genes: cf d0 | Fitness: 7.179260
-  Best: Infinity
-  Worst: 11.964417
-  Average: 8.102417
+🏆 BEST SOLUTIONS FOUND (ranked, most-fit first; lower fitness = better) 🏆
+  #1  0010101101010  Fitness: 1.212500  (generation 1, trial 8)
+  #2  0000000000000  Fitness: 2.000000  (generation 0, trial 4)
 
-=== Generation 4 ===
-  [0] Genes: cf d8 | Fitness: 6.105042
-  [1] Genes: c7 da | Fitness: 7.160950
-  [2] Genes: c5 da | Fitness: 7.514954
-  [3] Genes: c7 d8 | Fitness: 7.398987
-  Best: Infinity
-  Worst: 7.514954
-  Average: 7.044983
-
-=== Generation 5 ===
-  [0] Genes: cf d8 | Fitness: 6.105042
-  [1] Genes: c7 da | Fitness: 7.160950
-  [2] Genes: df d8 | Fitness: 4.103088
-  [3] Genes: c7 ca | Fitness: 9.407043
-  Best: Infinity
-  Worst: 9.407043
-  Average: 6.694031
+👑 Overall best: 0010101101010  Fitness: 1.212500  (found at generation 1, trial 8)
 
