@@ -47,38 +47,59 @@ JSGA is derived from GAucsd, a packed-binary genetic algorithm framework develop
 
 | GAucsd | JSGA | Classification | Notes |
 |--------|------|-----------------|-------|
-| Super-uniform random init | `RandomInitializer` | Unverified | Requires exact RNG draw sequence verification |
+| Random initialization | `init/RandomInitializer` | **Unverified** | Documented as "super-uniform" but not proven equivalent to GAucsd |
 | Manual seeding | `RandomUtils.initialize(seed)` | Equivalent | Global seed → deterministic sequence |
 | Multi-population init | `MainSimulator` line ~130 | Equivalent | Called once before main loop |
 
+**Initialization Method Details:**
+- Current: `nextBytes(byteArray)` fills entire gene byte array
+- Claim: "Super-uniform initialization" (from GAucsd source code comment)
+- Status: Not yet tested against GAucsd with same seed
+- Evidence needed: Hand-calculated first population from exact RNG sequence
+
 **Test Approach:**
-- Script exact random draws used in super-uniform init
+- Script exact random draws used in initialization
+- Run `RandomUtils.initialize(seed); new RandomInitializer().initialize(population);`
 - Verify first population matches GAucsd output with same seed
 - Store as golden fixture: `src/test/resources/gaucsd/init-seed-12345.txt`
+
+**Fixtures Needed:**
+- `src/test/resources/gaucsd/init-seed-12345.txt` — First population after initialization (super-uniform claim validation)
 
 ---
 
 ### 3. Selection (`select.c`, `measure.c`)
 
+#### GAucsd Selection (Original)
+
 | GAucsd | JSGA | Classification | Notes |
 |--------|------|-----------------|-------|
-| Fitness-weighted selection | `selection/FitnessWeightedSelector` | Modernized | **RNG injection incomplete** (Phase 1 follow-up) |
-| Tournament selection | `selection/TournamentSelector` | Equivalent | Win probability = win/(win + loss rate) |
-| Rank-based selection | `selection/RankSelector` | Equivalent | **RNG injection incomplete** (Phase 1 follow-up) |
-| Stochastic universal sampling | `selection/StochasticUniversalSamplingSelector` | Equivalent | **RNG injection incomplete** (Phase 1 follow-up) |
-| Roulette wheel | `selection/RouletteSelector` | Equivalent | Cumulative fitness spin |
-| Selection weights computation | `selection/SelectionWeights` | Equivalent | Nonnegative weight array |
-| Direction-aware best/elite | Not yet extracted | Unverified | Need explicit MINIMIZE/MAXIMIZE enum |
+| Stochastic universal sampling | `selection/StochasticUniversalSamplingSelector` | Equivalent | Original GAucsd SUS with fitness-proportional selection |
+| Selection weights computation | `selection/SelectionWeights` | Equivalent | Nonnegative weight array from fitness |
+| Minimization direction | `BestSetManager`, fitness comparison | Equivalent | Smaller fitness is better (minimization objective) |
 
-**Known Issues:**
-- RankSelector and StochasticUniversalSamplingSelector still use global `RandomUtils.nextDouble()` instead of injected `RandomGenerator`
-- Tests mask this by also using global singleton
-- Fix required in Phase 1 Follow-up
+#### JSGA Extensions (GAlib-inspired)
 
-**Fixtures Needed:**
-- `src/test/resources/gaucsd/selection-tournament-seed-456.txt` — 10 tournaments, expected indices
-- `src/test/resources/gaucsd/selection-sus-seed-789.txt` — SUS pointer sequence
-- `src/test/resources/gaucsd/selection-rank-seed-123.txt` — Rank selection draws
+| Feature | JSGA | Classification | Notes |
+|---------|------|-----------------|-------|
+| Rank-based selection | `selection/RankSelector` | GAlib-inspired | Extension; not original GAucsd |
+| Tournament selection | `selection/TournamentSelector` | GAlib-inspired | Deterministic tournament; minimizes fitness, samples without replacement |
+| Fitness-weighted selection | `selection/FitnessWeightedSelector` | Modernized | Wrapper for generic weighting |
+| Roulette wheel | `selection/RouletteSelector` | GAlib-inspired | Extension; cumulative fitness spin |
+
+**Critical Notes:**
+- **Tournament:** Selects candidate with LOWER fitness (minimization); does NOT use win/(win + loss) formula. Win criterion is deterministic: fitness₁ < fitness₂.
+- **Best-set:** BestSetManager tracks MINIMUM fitness across generations (best for minimization). Terminology "highest fitness" would be misleading; use "best fitness" or "minimum fitness".
+- **RNG injection (Phase 0B):** Rank and SUS now correctly consume supplied `RandomGenerator`. Tests verify with `ScriptedRandomGenerator` and prove exact draw counts.
+
+**Fixtures Provided:**
+- `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt` — Complete SUS-based run with seed 42 (Phase 0B)
+- RNG consumption tests verify exact draws: Rank (1 per child), SUS (1 initial offset)
+
+**Fixtures Still Needed for Full Evidence:**
+- `src/test/resources/gaucsd/selection-sus-seed-789.txt` — SUS pointer sequence with hand-calculated weights
+- `src/test/resources/gaucsd/selection-tournament-size-2.txt` — Tournament results (not win formula; deterministic)
+- `src/test/resources/gaucsd/selection-rank-seed-123.txt` — Rank selection with verify exact genome counts
 
 ---
 
@@ -184,15 +205,28 @@ JSGA is derived from GAucsd, a packed-binary genetic algorithm framework develop
 
 ---
 
-### 9. DPE (Deme-Parallel Evaluation) (`dpe.c`)
+### 9. DPE (Dynamic Parameter Encoding) (`dpe.c`)
 
 | GAucsd | JSGA | Classification | Notes |
 |--------|------|-----------------|-------|
-| Parallel evaluation | `dpe/DPEngine` | Extended | Optional, not mandatory |
-| Cache updating | `DPEngine.apply()` | Unverified | What is invalidated? When? |
-| Ordering impact | Phase 2 scope | Unverified | Does order affect final result? |
+| Dynamic parameter encoding | `dpe/DPEngine` | Equivalent | Adaptive bit allocation for real-valued parameters |
+| Heuristic evaluation | Optional application | Equivalent | Can be disabled; not mandatory |
+| Cache invalidation on DPE update | `DPEngine.apply()` | Unverified | What cache entries are invalidated? When exactly? |
+| Ordering with generation gap | Sequence with gap filling | Unverified | Does order of DPE vs gap affect result? |
 
-**Note:** DPE touches RNG; ordering sensitivity confirmed or not in Phase 0B fixture.
+**Terminology Correction:**
+- **DPE = Dynamic Parameter Encoding** (NOT Deme-Parallel Evaluation)
+- Allocates bits adaptively to parameters based on convergence state
+- Reduces search space for converged parameters; increases resolution for active ones
+
+**Golden Run Evidence (Phase 0B):**
+- Sphere problem with DPE (seed 42, 3 generations) captured in fixture
+- Verifies DPE application doesn't break determinism
+- No architecture rewrite needed; feature works as designed
+
+**Fixtures Still Needed:**
+- `src/test/resources/gaucsd/dpe-realvalued-seed-999.txt` — Real-valued problem with DPE enabled
+- Hand-verified bit allocation changes per generation
 
 ---
 
@@ -213,12 +247,24 @@ JSGA is derived from GAucsd, a packed-binary genetic algorithm framework develop
 
 | GAucsd | JSGA | Classification | Notes |
 |--------|------|-----------------|-------|
-| Single best ever | `track/BestSetManager` | Equivalent | Highest fitness found |
-| Best per generation | Reporting/output | Unverified | Exact record timing? |
-| Elite reference | Combined with `ElitismHandler` | Unverified | Interaction model unclear |
+| Single best-ever solution | `track/BestSetManager` | Equivalent | Minimum fitness found (minimization objective) |
+| Best per generation | Reporting/output | Equivalent | Recorded each generation |
+| Fitness tracking | Online comparison | Equivalent | New candidate replaces if fitness is lower |
+| Elite reference | Combined with `ElitismHandler` | Unverified | Interaction model: do elites override best-set? |
 
-**Fixture Needed:**
-- `src/test/resources/gaucsd/best-set-evolution-onemax.txt` — Best fitness timeline
+**Terminology Clarification:**
+- **Best fitness** = LOWEST fitness value (minimization problem)
+- `BestSetManager` compares candidates with `<` operator, not `>` (minimization, not maximization)
+- Reports show "Best: X.XX" where X is the minimum observed
+- Misleading terminology like "highest fitness" MUST be avoided in this context
+
+**Golden Run Evidence (Phase 0B):**
+- Best-set evolution tracked in fixture: 2.00 → 1.42 → 1.21 (decreasing, as expected for minimization)
+- Shows proper best-tracking across generations
+- Verifies comparison direction is correct
+
+**Fixtures Still Needed:**
+- `src/test/resources/gaucsd/best-set-evolution-onemax.txt` — OneMax run (maximization encoded as minimization via negation) for direction validation
 
 ---
 
