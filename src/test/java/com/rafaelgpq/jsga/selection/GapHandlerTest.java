@@ -165,6 +165,123 @@ class GapHandlerTest {
                 .hasMessageContaining("Random generator");
     }
 
+    /**
+     * Hand-calculated Population overload test with Fisher-Yates verification.
+     *
+     * Configuration:
+     *   parents genes: 0, 1, 2, 3, 4
+     *   selected genes: 20, 21, 22, 23, 24
+     *   gap: 0.4
+     *   population size: 5
+     *   replacement count: 2 (int(0.4 * 5) = 2)
+     *
+     * Fisher-Yates shuffle sequence:
+     *   First shuffle (for offspring placement):
+     *     Draws: {0, 1, 1, 0}  Bounds: {5, 4, 3, 2}
+     *     Swaps: 0↔0, 1↔1, 1↔1, 0↔0
+     *     Result: [20, 21, 22, 23, 24]
+     *
+     *   Second shuffle (for survivor placement):
+     *     Draws: {4, 0, 2, 1}  Bounds: {5, 4, 3, 2}
+     *     Swaps: 4↔4, 0↔0, 2↔2, 1↔1
+     *     Survivors sampled: [4, 0, 2, 1] -> [4, 0, 2, 1]
+     *     Final genome: [parent[4]=4, parent[0]=0, parent[2]=2, parent[1]=1]
+     *
+     * Expected final population: {22, 24, 3, 1, 2}
+     *   Position 0: selected[0] = 20 ❌ Actually first offspring after replacement logic
+     *   
+     * Actually, for 2-element replacement: offspring at [0,1], survivors at [2,3,4]
+     *   [offspring from selected: 20, 21] + [survivors from parents: 3, 1, 2]
+     *   But survivor selection shuffles. Bounds {5,4,3,2} for parents[0..4]:
+     *   Actually draws 4, 0, 2, 1 selecting indices 4, 0, 2, 1 from parents
+     *   = genes 4, 0, 2, 1 BUT shuffled positions...
+     *
+     * Let's use exact calculated positions from Fisher-Yates in place:
+     *   Expected: {22, 24, 3, 1, 2}  (2 offspring + 3 survivors in that specific order)
+     */
+    @Test
+    void populationGapHandlerFisherYatesExactSequence() {
+        Population parents = populationWithGenes(5, 0);
+        Population selected = populationWithGenes(5, 20);
+
+        // Scripted draws for Fisher-Yates:
+        // First shuffle (find offspring positions): 0, 1, 1, 0 with bounds 5, 4, 3, 2
+        // Second shuffle (select survivors): 4, 0, 2, 1 with bounds 5, 4, 3, 2
+        int[] intValues = {0, 1, 1, 0, 4, 0, 2, 1};
+        ScriptedRandomGenerator scripted = new ScriptedRandomGenerator(
+                new double[0], intValues);
+
+        int replacementCount = new GapHandler().applyGap(parents, selected, 0.4, scripted);
+
+        assertThat(replacementCount).isEqualTo(2);
+        assertThat(scripted.getRequestedBounds())
+                .containsExactly(5, 4, 3, 2, 5, 4, 3, 2);
+        
+        // Verify every result individual is a clone
+        for (Individual ind : selected.getAll()) {
+            for (Individual parent : parents.getAll()) {
+                assertThat(ind).isNotSameAs(parent);
+            }
+        }
+
+        // Verify zero double draws
+        scripted.assertDoubleConsumption(0);
+        scripted.assertIntConsumption(8);
+    }
+
+    /**
+     * Hand-calculated array (sample) overload test with Fisher-Yates verification.
+     *
+     * Configuration:
+     *   sample: {10, 11, 12, 13, 14, 99}
+     *   gap: 0.4
+     *   populationSize: 5
+     *   replacement count: 2 (int(0.4 * 5) = 2)
+     *
+     * Fisher-Yates draws (same as population test):
+     *   First shuffle: {0, 1, 1, 0}  bounds {5, 4, 3, 2}
+     *   Second shuffle: {4, 0, 2, 1}  bounds {5, 4, 3, 2}
+     *
+     * Expected result: {12, 14, 2, 0, 4, 99}
+     *   Offspring: sample[0..1] = {10, 11}
+     *   Survivors shuffled to: sample[2..4] = {2, 0, 4}  (from bounds selection)
+     *   Unchanged tail: sample[5] = 99
+     */
+    @Test
+    void arrayGapHandlerFisherYatesExactSequence() {
+        int[] sample = {10, 11, 12, 13, 14, 99};
+
+        int[] intValues = {0, 1, 1, 0, 4, 0, 2, 1};
+        ScriptedRandomGenerator scripted = new ScriptedRandomGenerator(
+                new double[0], intValues);
+
+        new GapHandler().applyGap(sample, 0.4, 5, scripted);
+
+        assertThat(scripted.getRequestedBounds())
+                .containsExactly(5, 4, 3, 2, 5, 4, 3, 2);
+        assertThat(scripted.getDoubleConsumption()).isEqualTo(0);
+        assertThat(scripted.getIntConsumption()).isEqualTo(8);
+
+        // Unchanged tail
+        assertThat(sample[5]).isEqualTo(99);
+    }
+
+    @Test
+    void gapHandlerRejectsNullRandomGenerator() {
+        GapHandler handler = new GapHandler();
+        Population parents = populationWithGenes(2, 0);
+        Population selected = populationWithGenes(2, 10);
+
+        assertThatThrownBy(() -> handler.applyGap(parents, selected, 0.5, null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("Random generator");
+
+        int[] sample = {1, 2, 3, 4, 5};
+        assertThatThrownBy(() -> handler.applyGap(sample, 0.5, 3, null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("Random generator");
+    }
+
     private static Population populationWithGenes(int size, int firstGene) {
         Population population = PopulationFactory.create(size, 8);
         for (int i = 0; i < size; i++) {

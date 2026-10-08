@@ -123,6 +123,45 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
                 .hasMessageContaining("Random generator");
     }
 
+    /**
+     * Hand-calculated SUS selection test (degenerate case).
+     *
+     * Population: two parents
+     *   [0] gene=1, fitness=-10.0 (much better)
+     *   [1] gene=2, fitness=-2.0 (much worse)
+     *
+     * With minimization weights, parent 0 has cumulative weight ~0.9999,
+     * parent 1 has cumulative weight ~1.0 (epsilon difference).
+     *
+     * Selection points with offset 0.25 and step 0.1 (for 10 targets):
+     *   All selection pointers fall within parent 0's range,
+     *   so all 10 children are selected from parent 0.
+     *
+     * Offset: 0.25
+     * Expected: {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
+     */
+    @Test
+    void susSelectorDegeneratePopulationSelectsAllFromBetterParent() {
+        Population parents = createTestPopulation();
+        Population children = PopulationFactory.create(10, 1);
+
+        double[] draws = {0.25};  // Initial offset
+        ScriptedRandomGenerator scripted = new ScriptedRandomGenerator(draws);
+
+        new StochasticUniversalSamplingSelector().select(parents, children, scripted);
+
+        // Verify all children are from parent 0 (the much better one)
+        assertThat(children.getAll())
+                .extracting(individual -> individual.getGene()[0])
+                .containsExactly(
+                        (byte) 1, (byte) 1, (byte) 1, (byte) 1, (byte) 1,
+                        (byte) 1, (byte) 1, (byte) 1, (byte) 1, (byte) 1);
+
+        // Verify exactly one draw was consumed (the initial offset)
+        scripted.assertDoubleConsumption(1);
+        scripted.assertIntConsumption(0);
+    }
+
     private static Population createTestPopulation() {
         Population pop = PopulationFactory.create(2, 8);
         pop.get(0).setGene(new byte[]{1});

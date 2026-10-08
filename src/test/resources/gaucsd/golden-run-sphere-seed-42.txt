@@ -1,17 +1,19 @@
-=== JSGA Golden Run Fixture (Phase 0B) ===
-Problem: Sphere (minimization)
-Seed: 42
-Population: 4
-Genotype: 13 bits
-Generations: 3
-Gap: 0.25
-Elitism: true
-Selection: Rank
-Mutation rate: 0.01
-Crossover rate: 0.0
-DPE: enabled
-DPE positions: 7,13
-DPE factors: 0.1,0.1
+
+====== GA CONFIGURATION ======
+      Problem = com.rafaelgpq.jsga.problem.SphereProblem
+  Population Size = 4
+     Gene Length = 13
+ Initialization  = manual
+ Maximum Gens    = 3
+   Selection     = rank
+   Gap Size      = 0.2500
+ Crossover       = onepoint (rate 0.0000)
+ Mutation        = bitflip (rate 0.0100)
+ Elitism         = true
+ Random Seed     = 42
+ Trial Limit     = 0
+ Stagnation Limit = 0 generations
+ DPE Enabled     = true
 
 📊 Generation 0 population:
   [0] 0000000000000  Fitness: 2.00
@@ -37,4 +39,3 @@ DPE factors: 0.1,0.1
   #2  0000000000000  Fitness: 2.000000  (generation 0, trial 4)
 
 👑 Overall best: 0010101101010  Fitness: 1.212500  (found at generation 1, trial 8)
-

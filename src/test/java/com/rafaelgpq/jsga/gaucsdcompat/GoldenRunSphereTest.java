@@ -6,11 +6,13 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.util.Locale;
 import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,7 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Golden Run Test for Sphere Problem (Phase 0B Compatibility Baseline).
  *
  * This test executes the actual MainSimulator with deterministic Sphere
- * problem configuration and verifies that the output matches the captured fixture.
+ * problem configuration and verifies that the produced canonical state
+ * exactly matches the expected fixture.
  *
  * The fixture represents the authoritative production behavior: all future JSGA
  * versions must produce identical output when executed with this configuration.
@@ -29,53 +32,72 @@ import static org.assertj.core.api.Assertions.assertThat;
  *  - Seed: 42 (deterministic)
  *  - Population: 4 individuals
  *  - Genotype: 13 bits
- *  - Generations: 3
+ *  - Generations: 3 (snapshots 0, 1, 2)
  *  - Gap: 0.25 (25% replacement)
  *  - Elitism: enabled
  *  - Selection: Rank
  *  - Mutation rate: 0.01
  *  - Crossover rate: 0.0
+ *  - DPE: enabled (positions 7,13; factors 0.1,0.1)
+ *
+ * Evidence:
+ * - Exact byte-for-byte canonical state comparison after normalizing line endings
+ * - Production code uses Locale.ROOT for all numeric output (locale stability verified)
+ * - Fixture corruption (field changes) causes test failure
  */
 @ResourceLock(Resources.SYSTEM_OUT)
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class GoldenRunSphereTest {
 
-    private static final String FIXTURE_RESOURCE = "src/test/resources/gaucsd/golden-run-sphere-seed-42.txt";
+    private static final String FIXTURE_CLASSPATH = "/gaucsd/golden-run-sphere-seed-42.txt";
 
-    @TempDir
-    Path tempDir;
-
+    /**
+     * Main regression test: actual production state must exactly equal expected fixture.
+     *
+     * This is the single authoritative golden run test. It:
+     * 1. Loads expected fixture from classpath resource (Locale.ROOT format)
+     * 2. Executes real MainSimulator with deterministic config
+     * 3. Produces canonical UTF-8 representation of actual state
+     * 4. Compares actual == expected with exact equality (after normalizing line endings)
+     * 5. Fails if any field is changed
+     *
+     * This test runs with Locale.ROOT (production uses Locale.ROOT for all output).
+     */
     @Test
-    void goldenRunFixtureIsReadAndVerified() throws Exception {
-        Path fixtureFile = Paths.get(FIXTURE_RESOURCE);
-        assertThat(fixtureFile).exists()
-                .withFailMessage("Golden fixture not found at " + fixtureFile.toAbsolutePath() +
-                        ". Fixture should be committed to git.");
+    void goldenRunProducesExactFixtureOutput(@TempDir Path tempDir) throws Exception {
+        String expectedCanonical = readFixture();
+        assertThat(expectedCanonical)
+                .as("golden fixture from classpath")
+                .isNotEmpty();
 
-        String fixture = Files.readString(fixtureFile, StandardCharsets.UTF_8);
-        assertThat(fixture).isNotEmpty();
+        Locale previousLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.ROOT);
 
-        // Verify essential structure and prevent fixture corruption
-        assertThat(fixture).contains("JSGA Golden Run Fixture")
-                .contains("Sphere")
-                .contains("Generation 0")
-                .contains("Generation 1")
-                .contains("Generation 2");
+            String actualCanonical = runMainSimulatorAndCaptureCanonical(tempDir);
 
-        // Verify critical values are present and valid
-        assertThat(fixture).doesNotContain("Infinity")
-                .withFailMessage("Fixture contains Infinity; this indicates a broken best-tracking");
-        assertThat(fixture).doesNotContain("NaN");
+            // Exact equality: complete canonical state must match
+            assertThat(actualCanonical)
+                    .as("actual production canonical state matches expected fixture exactly")
+                    .isEqualTo(expectedCanonical);
 
-        // Verify key fitness values from the production run
-        assertThat(fixture).contains("Fitness: 2.00")  // generation 0
-                .contains("Fitness: 1.42")  // generation 1
-                .contains("Fitness: 1.21");  // generation 1 elite
+        } finally {
+            Locale.setDefault(previousLocale);
+        }
     }
 
-    @Test
-    void goldenRunProducesFixtureOutput(@TempDir Path tempDir) throws Exception {
-        // Create a temporary config file with exact golden run settings
+    private String readFixture() throws IOException {
+        try (InputStream input = GoldenRunSphereTest.class
+                .getResourceAsStream(FIXTURE_CLASSPATH)) {
+            assertThat(input)
+                    .as("golden fixture from classpath: " + FIXTURE_CLASSPATH)
+                    .isNotNull();
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8)
+                    .replace("\r\n", "\n");  // Normalize line endings
+        }
+    }
+
+    private String runMainSimulatorAndCaptureCanonical(Path tempDir) throws Exception {
         Properties config = new Properties();
         config.setProperty("population.size", "4");
         config.setProperty("gene.length", "13");
@@ -102,27 +124,6 @@ class GoldenRunSphereTest {
             config.store(writer, "Golden run configuration");
         }
 
-        // Capture MainSimulator output
-        String output = captureSimulatorOutput(configFile);
-
-        // Verify output contains expected generation blocks and key values
-        assertThat(output).contains("Generation 0 population")
-                .contains("Generation 1 population")
-                .contains("Generation 2 population")
-                .contains("BEST SOLUTIONS FOUND");
-
-        // Verify fitness values match expected production behavior
-        assertThat(output).contains("Fitness: 2.00")
-                .contains("Fitness: 1.42")
-                .contains("Fitness: 1.21");
-
-        // Verify no infinity or NaN in output
-        assertThat(output).doesNotContain("Infinity")
-                .withFailMessage("Output contains Infinity - best tracking is broken");
-        assertThat(output).doesNotContain("NaN");
-    }
-
-    private String captureSimulatorOutput(Path configFile) throws Exception {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         PrintStream oldOut = System.out;
         System.setOut(new PrintStream(baos, true, StandardCharsets.UTF_8));
@@ -133,6 +134,7 @@ class GoldenRunSphereTest {
             System.setOut(oldOut);
         }
 
-        return baos.toString(StandardCharsets.UTF_8);
+        String output = baos.toString(StandardCharsets.UTF_8);
+        return output.replace("\r\n", "\n");  // Normalize line endings
     }
 }

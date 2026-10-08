@@ -5,6 +5,7 @@ import com.rafaelgpq.jsga.model.Population;
 import com.rafaelgpq.jsga.track.BestSetManager;
 
 import java.util.List;
+import java.util.Locale;
 
 public class DebugUtils {
 
@@ -14,7 +15,7 @@ public class DebugUtils {
             String prevChrom = toBinaryString(prev.get(i).getGene(), prev.get(i).getGeneLength());
             String nextChrom = toBinaryString(next.get(i).getGene(), next.get(i).getGeneLength());
 
-            System.out.printf("  [%d] FROM %s → TO %s  (fit: %.2f → %.2f)%n",
+            System.out.printf(Locale.ROOT, "  [%d] FROM %s → TO %s  (fit: %.2f → %.2f)%n",
                     i,
                     prevChrom,
                     nextChrom,
@@ -28,7 +29,7 @@ public class DebugUtils {
         System.out.println("\n📊 Generation " + generation + " population:");
         for (int i = 0; i < population.size(); i++) {
             Individual ind = population.get(i);
-            System.out.printf("  [%d] %s  Fitness: %.2f%n",
+            System.out.printf(Locale.ROOT, "  [%d] %s  Fitness: %.2f%n",
                     i,
                     toBinaryString(ind.getGene(), ind.getGeneLength()),
                     ind.getFitness());
@@ -51,7 +52,7 @@ public class DebugUtils {
         for (int i = 0; i < ranked.size(); i++) {
             BestSetManager.TrackedIndividual tracked = ranked.get(i);
             Individual ind = tracked.individual;
-            System.out.printf("  #%d  %s  Fitness: %.6f  (generation %d, trial %d)%n",
+            System.out.printf(Locale.ROOT, "  #%d  %s  Fitness: %.6f  (generation %d, trial %d)%n",
                     i + 1,
                     toBinaryString(ind.getGene(), ind.getGeneLength()),
                     ind.getFitness(),
@@ -59,7 +60,7 @@ public class DebugUtils {
                     tracked.trialNumber);
         }
         BestSetManager.TrackedIndividual champion = ranked.get(0);
-        System.out.printf("%n👑 Overall best: %s  Fitness: %.6f  (found at generation %d, trial %d)%n",
+        System.out.printf(Locale.ROOT, "%n👑 Overall best: %s  Fitness: %.6f  (found at generation %d, trial %d)%n",
                 toBinaryString(champion.individual.getGene(), champion.individual.getGeneLength()),
                 champion.individual.getFitness(),
                 champion.generation,
@@ -77,7 +78,4 @@ public class DebugUtils {
         }
         return sb.toString();
     }
-
-
-
 }

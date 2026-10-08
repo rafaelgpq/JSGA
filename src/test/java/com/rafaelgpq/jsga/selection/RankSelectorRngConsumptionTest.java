@@ -116,6 +116,45 @@ class RankSelectorRngConsumptionTest {
                 .hasMessageContaining("exhausted");
     }
 
+    /**
+     * Hand-calculated Rank selection test.
+     *
+     * Population: two parents
+     *   [0] gene=1, fitness=-10.0 (better, rank=2)
+     *   [1] gene=2, fitness=-2.0 (worse, rank=1)
+     *
+     * Selection weights: rank 2 has probability ~0.67 (2/3), rank 1 has probability ~0.33 (1/3)
+     * Cumulative weights: [0, 0.333..., 1.0]
+     *
+     * For each draw D, select parent:
+     *   D < 0.333 => parent 0 (gene 1)
+     *   D >= 0.333 => parent 1 (gene 2)
+     *
+     * Draws: {0.10, 0.90, 0.50, 0.20, 0.80, 0.30, 0.70, 0.40, 0.60, 0.99}
+     * Expected: {1, 2, 1, 1, 2, 1, 2, 1, 1, 2}
+     */
+    @Test
+    void rankSelectorProducesHandCalculatedExactSequence() {
+        Population parents = createTestPopulation();
+        Population children = PopulationFactory.create(10, 1);
+
+        double[] draws = {0.10, 0.90, 0.50, 0.20, 0.80, 0.30, 0.70, 0.40, 0.60, 0.99};
+        ScriptedRandomGenerator scripted = new ScriptedRandomGenerator(draws);
+
+        new RankSelector().select(parents, children, scripted);
+
+        // Verify exact expected gene sequence
+        assertThat(children.getAll())
+                .extracting(individual -> individual.getGene()[0])
+                .containsExactly(
+                        (byte) 1, (byte) 2, (byte) 1, (byte) 1, (byte) 2,
+                        (byte) 1, (byte) 2, (byte) 1, (byte) 1, (byte) 2);
+
+        // Verify exact draw count
+        scripted.assertDoubleConsumption(10);
+        scripted.assertIntConsumption(0);
+    }
+
     private static Population createTestPopulation() {
         Population pop = PopulationFactory.create(2, 8);
         pop.get(0).setGene(new byte[]{1});
