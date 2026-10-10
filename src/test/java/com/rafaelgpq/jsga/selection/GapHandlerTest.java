@@ -8,7 +8,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -166,134 +168,144 @@ class GapHandlerTest {
     }
 
     /**
-     * Hand-calculated Population overload test with Fisher-Yates verification.
+     * Population overload, hand-traced against the scripted draws {0,1,1,0,4,0,2,1}.
      *
-     * Configuration:
-     *   parents: genes {0, 1, 2, 3, 4}
-     *   selected: genes {20, 21, 22, 23, 24}
-     *   gap: 0.4
-     *   population size: 5
-     *   replacement count: int(0.4 * 5) = 2
-     *
-     * GapHandler Processing:
-     * ========================
-     * 1. First Fisher-Yates shuffle (select which offspring to keep)
-     *    Purpose: Determine order of offspring indices [0,1,2,3,4] after shuffling
-     *    Method: Fisher-Yates with bounds {5, 4, 3, 2} (one step skipped at end)
-     *    Draws: {0, 1, 1, 0}
-     *
-     *    Detailed trace:
-     *      i=4: draw from [0,5) => 0  => swap indices[4] ↔ indices[0]
-     *      i=3: draw from [0,4) => 1  => swap indices[3] ↔ indices[1]
-     *      i=2: draw from [0,3) => 1  => swap indices[2] ↔ indices[1]
-     *      i=1: draw from [0,2) => 0  => swap indices[1] ↔ indices[0]
-     *      i=0: (skipped, no draw needed)
-     *
-     *    Result after shuffling: indices might be [?, ?, ?, ?, ?] depending on swaps
-     *    We take first 2: selected.get(indices[0]) and selected.get(indices[1])
-     *    For this test, order doesn't matter for verification—we just verify bounds were requested
-     *
-     * 2. Second Fisher-Yates shuffle (select which survivors to keep)
-     *    Purpose: Determine order of survivor indices [0,1,2,3,4] from parents
-     *    Method: Fisher-Yates with bounds {5, 4, 3, 2}
-     *    Draws: {4, 0, 2, 1}
-     *
-     *    Detailed trace:
-     *      i=4: draw from [0,5) => 4  => swap indices[4] ↔ indices[4] (no-op)
-     *      i=3: draw from [0,4) => 0  => swap indices[3] ↔ indices[0]
-     *      i=2: draw from [0,3) => 2  => swap indices[2] ↔ indices[2] (no-op)
-     *      i=1: draw from [0,2) => 1  => swap indices[1] ↔ indices[1] (no-op)
-     *      i=0: (skipped)
-     *
-     *    Result: We take 3 survivors in shuffled order to fill remainder
-     *
-     * Key Verification:
-     * - Bounds sequence {5,4,3,2,5,4,3,2} confirms Fisher-Yates is used for RNG
-     * - No double draws: Fisher-Yates uses only nextInt(bound)
-     * - All individuals are clones (not same object references)
-     *
-     * Note: The exact final population order depends on the shuffle results above,
-     * which are determined by the draw sequence. We verify the mechanism (bounds tracking)
-     * rather than hard-coding expected gene values.
+     * Parents genes {0..4}, selected genes {20..24}, gap 0.4, replacement count int(0.4 * 5) = 2.
+     * Offspring shuffle (bounds 5,4,3,2; draws 0,1,1,0) yields order [2,4,3,1,0], so the first two
+     * offspring are 22 and 24.
+     * Survivor shuffle (bounds 5,4,3,2; draws 4,0,2,1) yields order [3,1,2,0,4], so the three
+     * survivors are parents 3, 1 and 2.
      */
     @Test
     void populationGapHandlerFisherYatesExactSequence() {
+        int[] script = {0, 1, 1, 0, 4, 0, 2, 1};
         Population parents = populationWithGenes(5, 0);
         Population selected = populationWithGenes(5, 20);
+        List<Individual> originalParents = List.copyOf(parents.getAll());
+        List<Individual> originalSelected = List.copyOf(selected.getAll());
+        byte[][] parentGenes = parentGenes(parents);
+        byte[][] selectedGenes = parentGenes(selected);
+        long[] globalStateBefore = RandomUtils.snapshot();
 
-        // Scripted draws for Fisher-Yates shuffles
-        int[] intValues = {0, 1, 1, 0, 4, 0, 2, 1};
-        ScriptedRandomGenerator scripted = new ScriptedRandomGenerator(
-                new double[0], intValues);
-
+        ScriptedRandomGenerator scripted = new ScriptedRandomGenerator(new double[0], script);
         int replacementCount = new GapHandler().applyGap(parents, selected, 0.4, scripted);
 
         assertThat(replacementCount).isEqualTo(2);
-        
-        // Verify exact bounds sequence: {5,4,3,2} for first shuffle + {5,4,3,2} for second
-        assertThat(scripted.getRequestedBounds())
-                .as("Fisher-Yates shuffle bounds (offspring then survivors)")
-                .containsExactly(5, 4, 3, 2, 5, 4, 3, 2);
-        
-        // Verify every result individual is a clone (not same reference as input)
-        for (Individual ind : selected.getAll()) {
-            for (Individual parent : parents.getAll()) {
-                assertThat(ind).isNotSameAs(parent);
-            }
-        }
+        assertThat(selected.getAll()).extracting(individual -> individual.getGene()[0])
+                .containsExactly((byte) 22, (byte) 24, (byte) 3, (byte) 1, (byte) 2);
+        assertThat(scripted.getRequestedBounds()).containsExactly(5, 4, 3, 2, 5, 4, 3, 2);
+        assertThat(scripted.getIntConsumption()).isEqualTo(8);
+        assertThat(scripted.getDoubleConsumption()).isZero();
 
-        // Verify consumption: no double draws, exactly 8 int draws for two shuffles
-        scripted.assertDoubleConsumption(0);
-        scripted.assertIntConsumption(8);
+        List<Individual> forbidden = new ArrayList<>(originalParents);
+        forbidden.addAll(originalSelected);
+        assertNoIdentityOverlap(selected.getAll(), forbidden);
+        assertGenesUnchanged(parents, parentGenes);
+        assertGenesUnchanged(originalSelected, selectedGenes);
+        assertThat(RandomUtils.snapshot()).containsExactly(globalStateBefore);
+    }
+
+    @Test
+    void populationGapResultIsIndependentOfGlobalRandomUtilsSeed() {
+        RandomUtils.initialize(1L);
+        List<Byte> first = populationGapGenesWithScript();
+        RandomUtils.initialize(987_654_321L);
+        List<Byte> second = populationGapGenesWithScript();
+
+        assertThat(second).containsExactly((byte) 22, (byte) 24, (byte) 3, (byte) 1, (byte) 2);
+        assertThat(second).isEqualTo(first);
     }
 
     /**
-     * Hand-calculated array (sample) overload test with Fisher-Yates verification.
+     * Array overload, hand-traced against the same scripted draws as the population overload.
      *
-     * Configuration:
-     *   sample: {10, 11, 12, 13, 14, 99}  (indices 0-4 are population, 5 is tail)
-     *   gap: 0.4
-     *   populationSize: 5
-     *   replacement count: int(0.4 * 5) = 2
-     *
-     * Processing:
-     * ===========
-     * 1. First shuffle randomizes offspring selection order (same as population test)
-     *    Draws: {0, 1, 1, 0} with bounds {5, 4, 3, 2}
-     *
-     * 2. Second shuffle randomizes survivor selection order
-     *    Draws: {4, 0, 2, 1} with bounds {5, 4, 3, 2}
-     *
-     * 3. Array transformation:
-     *    - Selected offspring are placed at positions [0, 1] (2 slots)
-     *    - Selected survivors are placed at positions [2, 3, 4] (3 slots)
-     *    - Tail at position [5] remains unchanged (99)
-     *
-     * The exact genes depend on shuffle results. We verify the mechanism:
-     * - Bounds tracking proves Fisher-Yates is used
-     * - Tail unchanged proves array layout is correct
+     * Sample {10,11,12,13,14,99}, populationSize 5, gap 0.4, replacement count 2.
+     * Offspring order [2,4,3,1,0] places sample values 12,14,13,11,10 in the front slots;
+     * slots 0 and 1 keep 12 and 14. Survivor order [3,1,2,0,4] fills slots 2..4 with 2,0,4.
+     * The tail value 99 is untouched.
      */
     @Test
     void arrayGapHandlerFisherYatesExactSequence() {
         int[] sample = {10, 11, 12, 13, 14, 99};
-
-        int[] intValues = {0, 1, 1, 0, 4, 0, 2, 1};
         ScriptedRandomGenerator scripted = new ScriptedRandomGenerator(
-                new double[0], intValues);
+                new double[0], new int[]{0, 1, 1, 0, 4, 0, 2, 1});
+        long[] globalStateBefore = RandomUtils.snapshot();
 
         new GapHandler().applyGap(sample, 0.4, 5, scripted);
 
-        // Verify exact bounds sequence: {5,4,3,2} for first shuffle + {5,4,3,2} for second
-        assertThat(scripted.getRequestedBounds())
-                .as("Fisher-Yates shuffle bounds (offspring then survivors)")
-                .containsExactly(5, 4, 3, 2, 5, 4, 3, 2);
-        
-        // Verify consumption: no double draws, exactly 8 int draws for two shuffles
-        assertThat(scripted.getDoubleConsumption()).isEqualTo(0);
+        assertThat(sample).containsExactly(12, 14, 2, 0, 4, 99);
+        assertThat(scripted.getRequestedBounds()).containsExactly(5, 4, 3, 2, 5, 4, 3, 2);
         assertThat(scripted.getIntConsumption()).isEqualTo(8);
+        assertThat(scripted.getDoubleConsumption()).isZero();
+        assertThat(RandomUtils.snapshot()).containsExactly(globalStateBefore);
+    }
 
-        // Verify tail is unchanged (position 5 not part of gap processing)
-        assertThat(sample[5]).isEqualTo(99);
+    @Test
+    void arrayGapResultIsIndependentOfGlobalRandomUtilsSeed() {
+        RandomUtils.initialize(1L);
+        int[] first = arrayGapWithScript();
+        RandomUtils.initialize(987_654_321L);
+        int[] second = arrayGapWithScript();
+
+        assertThat(second).containsExactly(12, 14, 2, 0, 4, 99);
+        assertThat(second).containsExactly(first);
+    }
+
+    @Test
+    void nullGeneratorIsRejectedForSingletonPopulationsOnBothOverloads() {
+        GapHandler handler = new GapHandler();
+        Population parents = populationWithGenes(1, 0);
+        Population selected = populationWithGenes(1, 10);
+        int[] sample = {5};
+
+        for (double gapSize : new double[]{0.0, 0.5, 1.0}) {
+            assertThatThrownBy(() -> handler.applyGap(parents, selected, gapSize, null))
+                    .isInstanceOf(NullPointerException.class)
+                    .hasMessageContaining("Random generator");
+            assertThatThrownBy(() -> handler.applyGap(sample, gapSize, 1, null))
+                    .isInstanceOf(NullPointerException.class)
+                    .hasMessageContaining("Random generator");
+        }
+        assertThat(selected.get(0).getGene()[0]).isEqualTo((byte) 10);
+        assertThat(sample).containsExactly(5);
+    }
+
+    private static List<Byte> populationGapGenesWithScript() {
+        Population parents = populationWithGenes(5, 0);
+        Population selected = populationWithGenes(5, 20);
+        new GapHandler().applyGap(parents, selected, 0.4,
+                new ScriptedRandomGenerator(new double[0], new int[]{0, 1, 1, 0, 4, 0, 2, 1}));
+        List<Byte> genes = new ArrayList<>();
+        for (Individual individual : selected.getAll()) {
+            genes.add(individual.getGene()[0]);
+        }
+        return genes;
+    }
+
+    private static int[] arrayGapWithScript() {
+        int[] sample = {10, 11, 12, 13, 14, 99};
+        new GapHandler().applyGap(sample, 0.4, 5,
+                new ScriptedRandomGenerator(new double[0], new int[]{0, 1, 1, 0, 4, 0, 2, 1}));
+        return sample;
+    }
+
+    private static void assertNoIdentityOverlap(List<Individual> results, List<Individual> forbidden) {
+        for (Individual result : results) {
+            for (Individual original : forbidden) {
+                assertThat(result).isNotSameAs(original);
+            }
+        }
+    }
+
+    private static void assertGenesUnchanged(Population population, byte[][] expectedGenes) {
+        assertGenesUnchanged(population.getAll(), expectedGenes);
+    }
+
+    private static void assertGenesUnchanged(List<Individual> individuals, byte[][] expectedGenes) {
+        assertThat(individuals).hasSize(expectedGenes.length);
+        for (int i = 0; i < expectedGenes.length; i++) {
+            assertThat(individuals.get(i).getGene()).containsExactly(expectedGenes[i]);
+        }
     }
 
     @Test
