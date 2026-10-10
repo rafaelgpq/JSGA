@@ -162,6 +162,79 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
         scripted.assertIntConsumption(0);
     }
 
+    /**
+     * Hand-calculated SUS selection test (non-degenerate case).
+     *
+     * Population: three parents with distinct fitness values
+     *   [0] gene=1, fitness=-100.0 (best)
+     *   [1] gene=2, fitness=-50.0 (middle)
+     *   [2] gene=3, fitness=-10.0 (worst)
+     *
+     * SelectionWeights.forMinimization() calculation:
+     *   1. Scale = max(|-100|, |-50|, |-10|) = 100
+     *   2. Scaled fitness: [-1.0, -0.5, -0.1]
+     *   3. Range = max - min = -0.1 - (-1.0) = 0.9
+     *   4. Raw weights (before normalization):
+     *      w0 = (max - sf0) / range = (-0.1 - (-1.0)) / 0.9 = 0.9 / 0.9 = 1.0 + ε
+     *      w1 = (max - sf1) / range = (-0.1 - (-0.5)) / 0.9 = 0.4 / 0.9 = 0.444... + ε
+     *      w2 = (max - sf2) / range = (-0.1 - (-0.1)) / 0.9 = 0.0 / 0.9 = 0.0 + ε (ε = 1e-12, negligible)
+     *   5. Normalized weights:
+     *      weight0 ≈ 0.6923 (69.23%)
+     *      weight1 ≈ 0.3077 (30.77%)
+     *      weight2 ≈ 0.0000 (0.00%)
+     *   6. Cumulative: [0, 0.6923, 1.0000]
+     *
+     * SUS with step = 1.0 / 10 = 0.1 and offset = 0.05:
+     *   Selection pointers: 0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95
+     *   Parent selections (which cumulative range does each pointer fall into):
+     *     0.05 < 0.6923 => parent 0 (gene 1)
+     *     0.15 < 0.6923 => parent 0 (gene 1)
+     *     0.25 < 0.6923 => parent 0 (gene 1)
+     *     0.35 < 0.6923 => parent 0 (gene 1)
+     *     0.45 < 0.6923 => parent 0 (gene 1)
+     *     0.55 < 0.6923 => parent 0 (gene 1)
+     *     0.65 < 0.6923 => parent 0 (gene 1)
+     *     0.75 >= 0.6923 => parent 1 (gene 2)
+     *     0.85 >= 0.6923 => parent 1 (gene 2)
+     *     0.95 >= 0.6923 => parent 1 (gene 2)
+     *
+     * Expected sequence: {1, 1, 1, 1, 1, 1, 1, 2, 2, 2}
+     *
+     * Note: Parent 2 receives NO selections because its weight is essentially 0
+     * (its fitness -10 is only marginally better than parent 1's -50 on the scaled fitness scale).
+     */
+    @Test
+    void susSelectorNonDegeneratePopulationProducesHandCalculatedSequence() {
+        Population parents = PopulationFactory.create(3, 1);
+        parents.get(0).setGene(new byte[]{1});
+        parents.get(0).setFitness(-100.0);
+        parents.get(0).setNeedsEvaluation(false);
+        parents.get(1).setGene(new byte[]{2});
+        parents.get(1).setFitness(-50.0);
+        parents.get(1).setNeedsEvaluation(false);
+        parents.get(2).setGene(new byte[]{3});
+        parents.get(2).setFitness(-10.0);
+        parents.get(2).setNeedsEvaluation(false);
+
+        Population children = PopulationFactory.create(10, 1);
+
+        double[] draws = {0.05};  // Initial offset for step=0.1
+        ScriptedRandomGenerator scripted = new ScriptedRandomGenerator(draws);
+
+        new StochasticUniversalSamplingSelector().select(parents, children, scripted);
+
+        // Verify exact hand-calculated sequence based on actual SelectionWeights
+        assertThat(children.getAll())
+                .extracting(individual -> individual.getGene()[0])
+                .containsExactly(
+                        (byte) 1, (byte) 1, (byte) 1, (byte) 1, (byte) 1,
+                        (byte) 1, (byte) 1, (byte) 2, (byte) 2, (byte) 2);
+
+        // Verify exactly one draw was consumed
+        scripted.assertDoubleConsumption(1);
+        scripted.assertIntConsumption(0);
+    }
+
     private static Population createTestPopulation() {
         Population pop = PopulationFactory.create(2, 8);
         pop.get(0).setGene(new byte[]{1});
