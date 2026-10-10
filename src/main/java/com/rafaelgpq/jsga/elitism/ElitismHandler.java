@@ -5,6 +5,7 @@ import com.rafaelgpq.jsga.model.Population;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.IntStream;
 
@@ -53,7 +54,7 @@ public class ElitismHandler {
                 .boxed().max(Comparator.comparingDouble(index -> newPopulation.get(index).getFitness()))
                 .orElseThrow(() -> new IllegalStateException("New population is unexpectedly empty."));
         newPopulation.set(worstIndex, copyElite(elite));
-        System.out.printf("[Elitist] Injected elite individual with fitness: %e\n", elite.getFitness());
+        System.out.printf(Locale.ROOT, "[Elitist] Injected elite individual with fitness: %e\n", elite.getFitness());
     }
 
     private Individual copyElite(Individual elite) {
