@@ -272,21 +272,44 @@ JSGA is derived from GAucsd, a packed-binary genetic algorithm framework develop
 
 | GAucsd | JSGA | Classification | Notes |
 |--------|------|-----------------|-------|
-| Checkpoint write | `checkpoint/CheckpointWriter` | Equivalent | Periodic population snapshot |
-| Checkpoint read | `checkpoint/CheckpointReader` | Equivalent | Resume from saved state |
-| RNG state | `checkpoint/CheckpointState` | **Unverified** | Format compatible after Phase 2? |
-| Generation counter | Preserved | Equivalent | Resume from correct point |
-| Statistics state | Measure engine state | Unverified | Online/offline counters preserved? |
-| Best-set state | BestSetManager snapshot | Unverified | Best solutions across restarts? |
+| Checkpoint write | `checkpoint/CheckpointWriter` | Partial | Writes generation, population, RNG snapshot, and evaluation count; other state is not restored (see evidence table) |
+| Checkpoint read | `checkpoint/CheckpointReader` | Partial | Restores generation, population, evaluation count, and the 4-value RNG snapshot only |
+| RNG state | `checkpoint/CheckpointState` | Verified (serialization) | 4-value snapshot round-trip is asserted; no generator-level stream test |
+| Generation counter | Preserved | Verified | Resume starts at saved generation |
+| Statistics state | `measure/MeasureEngine` | **Not serialized** | Fresh engine on restart |
+| Best-set state | `track/BestSetManager` | **Not serialized** | Fresh best-set on restart; only the population best is written as a `Best:` block and not read back |
 
-**Critical Fixture:**
-- Run 50 generations → checkpoint at gen 25 → continue to gen 50
-- Compare:
-  - **Uninterrupted:** Run 50 straight
-  - **Interrupted:** Checkpoint/restart at 25
-  - **Result:** Both reach identical final population
+### Checkpoint and Restart Evidence Table
 
-**Location:** `src/test/java/com/rafaelgpq/jsga/gaucsdcompat/CheckpointRoundTripTest.java`
+Scope: the checkpoint file produced by `MainSimulator`. "Serialized" describes what `CheckpointWriter` writes and `CheckpointReader` restores. Status definitions:
+- **Verified:** an exact-value test asserts the restored state.
+- **Partially verified:** some aspect is asserted, with a stated limitation.
+- **Unverified:** may be stored or reconstructed, but no cited test proves it.
+- **Not serialized:** the checkpoint format does not store or restore the state.
+
+| # | Lifecycle state | Serialized | Evidence (test method) | Status | Precise limitation |
+|---|-----------------|-----------|------------------------|--------|--------------------|
+| 1 | Population size and ordering | Yes | `CheckpointRoundTripTest.roundTripsPackedGenomesFitnessAndEvaluationState` (index-by-index); `rejectsMissingTruncatedAndMalformedPopulationRecords` ("expected 2"); `rejectsInvalidCheckpointHeadersPopulationAndRandomState` ("more individuals") | Verified | Size is not stored in the file; the caller supplies `populationSize` and `geneLength`. Tested at sizes 1, 2, and 4. |
+| 2 | Packed genomes | Yes (written as bit strings, repacked on read) | `roundTripsPackedGenomesFitnessAndEvaluationState` (13-bit genes); `readsLegacyThreeFieldPopulationRecords` (3-bit gene) | Verified | Only the tested gene lengths and bit patterns are asserted. |
+| 3 | Fitness | Yes (`%.17g`) | `roundTripsPackedGenomesFitnessAndEvaluationState` (`isEqualTo`) | Verified | Two fitness values asserted. |
+| 4 | Raw fitness | Yes (fourth field; legacy 3-field records default to fitness) | `roundTripsPackedGenomesFitnessAndEvaluationState`; `readsLegacyThreeFieldPopulationRecords` (-2.5) | Verified | Legacy default covered by one record. |
+| 5 | needsEvaluation / evaluation state | Yes (0/1 flag) | `roundTripsPackedGenomesFitnessAndEvaluationState` (false and true) | Verified | The replay test's printed output does not include this flag. |
+| 6 | Generation counter | Yes | `roundTripsRandomSnapshotAndEvaluationCount` (generation 4); `MainSimulatorProblemTest.simulatorWritesCheckpointAndResumesAtSavedGeneration` (resume starts at Generation 1) | Verified | None beyond the tested runs. |
+| 7 | Evaluation count | Yes when ≥ 0 (`Evaluations:` line; absent reads as -1) | `roundTripsRandomSnapshotAndEvaluationCount` (19); `simulatorWritesCheckpointAndResumesAtSavedGeneration` (4) | Partially verified | Serialization is asserted. The post-restart total (restored count plus evaluations on load) is not asserted by any test. |
+| 8 | Complete RNG snapshot | Yes (4-value `StatefulRandom` snapshot, written when `rngPosition` is 0 and length is 4) | `roundTripsRandomSnapshotAndEvaluationCount` (`containsExactly`); `checkpointRestartReplaysTheSameNextGenerationAsAnUninterruptedRun` (indirect, one generation) | Verified (serialization) | Generator-level stream continuity beyond one replayed generation is not tested. The non-snapshot `Random State:` form is written but not read (row 15). Checkpoints without a snapshot leave RNG unrestored. |
+| 9 | Same-next-generation replay | Derived from rows 1–8 | `MainSimulatorProblemTest.checkpointRestartReplaysTheSameNextGenerationAsAnUninterruptedRun` | Partially verified | Compares only the printed `Generation 2 population` block from one restart (checkpoint at generation 1; seed 193; 4 × 13-bit; rank selection; crossover 1.0; mutation 0.2; no elitism, DPE, convergence, or done termination). The printed block shows genes and fitness to two decimals, so `needsEvaluation`, raw fitness, exact fitness, evaluation count, best set, and statistics are not compared. The test does not assert that the compared block is non-empty. |
+| 10 | Best-set history | No (history). `Best:` block holds only the current population best and is not read back | None | Not serialized | `BestSetManager` history is not restored; restart creates a fresh best set. |
+| 11 | Measurement / statistics history | No | None | Not serialized | `MeasureEngine` online, offline, and average counters restart. Report output is not resumed. |
+| 12 | DPE state | No (`DPE State:` section is optional; `MainSimulator` passes `null`; reader ignores it) | None. `roundTripsPackedGenomesFitnessAndEvaluationState` writes a DPE row but does not read it back | Not serialized | `DPEngine` is recreated on restart. |
+| 13 | Schema state | No | None | Not serialized | `SchemaAnalyzer` is recreated on restart. |
+| 14 | Convergence / stopping state | No | None | Not serialized | `ConvergenceChecker` and `DoneChecker` counters restart at zero. |
+| 15 | Other lifecycle state | Partial or No | None | Not serialized (restart) / Unverified | Fitness window: written as `Window:` when non-null, but `MainSimulator` passes `null` and the reader ignores it. Non-snapshot `Random State:` with position: written, not read. Config-derived parameters (selection, crossover and mutation rates, elitism, gap, diversity, recombination schedule): not stored and not validated against the restart configuration. |
+
+**Replay claim boundary:** The evidence supports restoring population, generation, evaluation count (when available), and the 4-value RNG snapshot, plus one-generation printed-output replay for one configuration. It does **not** support full-run or full-lifecycle replay. Full uninterrupted-versus-resumed equivalence over state, best set, statistics, DPE, schema, and stopping logic is unverified.
+
+**Planned fixture (not implemented):** Run 50 generations, checkpoint at generation 25, then compare with an uninterrupted run. No such fixture or test exists yet.
+
+**Test locations:** `src/test/java/com/rafaelgpq/jsga/checkpoint/CheckpointRoundTripTest.java` and `src/test/java/com/rafaelgpq/jsga/MainSimulatorProblemTest.java`.
 
 ---
 
@@ -365,7 +388,7 @@ A **golden run** is the authoritative baseline:
 - [ ] Golden fixtures captured in `src/test/resources/gaucsd/`
 - [ ] `PackedBinaryCompatibilityTest` written and passing
 - [ ] `GenerationGapCompatibilityTest` written and passing
-- [ ] `CheckpointRoundTripTest` written and passing
+- [x] `CheckpointRoundTripTest` written and passing (serialization evidence only; full-lifecycle replay is not verified, see Checkpoint and Restart Evidence Table)
 - [ ] All "Unverified" entries have corresponding test classes
 - [ ] No unexplained divergences from GAucsd behavior
 - [ ] Coverage ≥95% line, ≥85% branch (same gates as before)

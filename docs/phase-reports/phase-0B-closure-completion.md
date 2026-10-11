@@ -37,6 +37,15 @@ Both mutations were temporary, were not committed, and were reverted with `git c
 - `./mvnw -q test -Dtest='GoldenRunSphereTest,RankSelectorRngConsumptionTest'` exited 0 on the final tree.
 - `git diff --check` and `git status --short` as recorded in the R4 packet report.
 
+## Checkpoint and restart evidence (Packet 0B-R6)
+
+The authoritative per-field evidence table is in `docs/GAUCSD_COMPATIBILITY.md` (section 12, "Checkpoint and Restart Evidence Table"). Verified by `./mvnw -q test -Dtest='CheckpointRoundTripTest,MainSimulatorProblemTest'` (6 + 4 tests, 0 failures).
+
+- **Verified:** population size and order, packed genomes, fitness, raw fitness, needsEvaluation, generation counter, and the 4-value RNG snapshot (serialization round trip).
+- **Partially verified:** evaluation count serialization (post-restart total not asserted), and one-generation printed-output replay (`checkpointRestartReplaysTheSameNextGenerationAsAnUninterruptedRun`).
+- **Not serialized:** best-set history, measurement/statistics history, DPE state, schema state, convergence and stopping counters. Fitness window and non-snapshot RNG form are written but not restored.
+- **Not claimed:** full-run or full-lifecycle replay. The planned 50-generation fixture does not exist.
+
 ## Known open items (not closed by this packet)
 
 - Phase 0A documentation corrections (DPE terminology, selection lineage, tournament formula, initialization classification) are still outstanding.
