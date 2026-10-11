@@ -1,186 +1,45 @@
 # Phase 0B Closure Completion Report
 
-**Date:** October 7, 2026  
-**Status:** READY FOR REVIEW  
-**Baseline commit:** 246034a (Phase 0B: Capture golden run fixture for Sphere problem)  
-**Current commit:** 14f460d (Phase 0B Closure: Replace golden run with production execution)
+**Status:** Packet 0B-R4 complete, pending Rafael/ChatGPT review. This is not a phase approval.
+**Start commit for R4:** ff9a75145151127fd58b8e3dfc8de08678b2c69a
 
-## Executive Summary
+## Scope of this report
 
-Phase 0B closure addresses the blocker issues from the JSGA(7) review. The core fixes replace the pseudo-GA golden run test with production-backed assertions and strengthen RNG consumption verification. All 268 tests pass and JaCoCo coverage gates are met.
+This report replaces earlier closure claims that were not re-verified. Earlier statements such as "All 268 tests pass", "JaCoCo gates passed", and "Fixture captured from production" are **not** asserted here; they were not re-run in packet R4.
 
-## Changes Completed
+## Regression-evidence corrections (Packet 0B-R4)
 
-### 1. Golden Run Test Replacement ✓
+- **Removed** `src/test/java/com/rafaelgpq/jsga/gaucsdcompat/FixtureRegressionDetectionTest.java`. Its six tests only compared local strings and never invoked production code, so they provided no regression evidence.
+- Regression evidence now comes from `GoldenRunSphereTest` (real `MainSimulator` output compared to the fixture under Locale.US and Locale.GERMANY) and `RankSelectorRngConsumptionTest` (exact selected-gene sequence and RNG draw counts).
 
-**Previous problem:**
-- Test never read the fixture file
-- Implemented its own GA loop instead of using MainSimulator
-- Used `Math.ceil` for replacement instead of GapHandler truncation
-- Best-tracking bug: always Infinity
-- Compared final population with itself as "initial vs final"
+## Temporary mutation checks
 
-**Solution:**
-- Rewrote `GoldenRunSphereTest` to execute real `MainSimulator`
-- Fixture now captured from actual production run (seed 42, 3 generations)
-- Test reads fixture on every build and verifies key values
-- No more Infinity values; valid fitness values (2.00, 1.42, 1.21, etc.)
-- Automatically fails if fixture is corrupted
+Both mutations were temporary, were not committed, and were reverted with `git checkout --`.
 
-**Configuration used:**
-```
-Population: 4 individuals
-Genotype: 13 bits
-Generations: 3
-Seed: 42
-Selection: Rank
-Gap: 0.25 (25% replacement)
-Elitism: enabled
-Mutation rate: 0.01
-Crossover rate: 0.0
-DPE: enabled (Sphere problem requires it)
-```
+### A. Golden-fixture mutation
 
-### 2. Scripted RNG Test Helper ✓
+- **Command:** `./mvnw -q test -Dtest=GoldenRunSphereTest`
+- **Changed field:** generation-0 population genome of individual `[1]`, in `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt`, from `1111111111111` to `1111111111110` (Fitness 164.98 unchanged).
+- **Failing test:** `GoldenRunSphereTest.goldenRunProducesExactFixtureOutputInUsAndGermanLocales`
+- **Failure reason:** `complete output under Locale.US matches the golden fixture exactly` failed. The complete actual output did not equal the mutated fixture.
+- **Restore:** `git checkout -- src/test/resources/gaucsd/golden-run-sphere-seed-42.txt`; rerun passed (`tests=1, failures=0, errors=0`).
 
-**New class:** `ScriptedRandomGenerator`
+### B. Rank RNG expectation mutation
 
-Provides deterministic testing of RNG consumption:
-- Configurable sequence of `nextDouble()` and `nextInt()` draws
-- Tracks consumption count
-- Throws when sequence exhausted
-- Allows exact verification of RNG behavior
+- **Command:** `./mvnw -q test -Dtest=RankSelectorRngConsumptionTest`
+- **Changed expectation:** first expected gene in `rankSelectorProducesHandCalculatedExactSequence`, from `(byte) 1` to `(byte) 2`.
+- **Failing test:** `RankSelectorRngConsumptionTest.rankSelectorProducesHandCalculatedExactSequence`
+- **Failure reason:** `Expecting actual [1, 2, 1, 1, 2, 1, 2, 1, 1, 2] to contain exactly [2, 2, 1, 1, 2, 1, 2, 1, 1, 2]`; element `2` was missing and `1` was unexpected.
+- **Restore:** `git checkout -- src/test/java/com/rafaelgpq/jsga/selection/RankSelectorRngConsumptionTest.java`; rerun passed (`tests=6, failures=0, errors=0`).
 
-### 3. Strengthened RNG Consumption Tests ✓
+## Final verification (R4)
 
-**RankSelectorRngConsumptionTest enhancements:**
-- `rankSelectorConsumesExactNumberOfDrawsFromSuppliedGenerator()`: Verifies 100 children = 100 nextDouble calls
-- `rankSelectorProducesConsistentSelectionWithScriptedRng()`: Same script = identical selection
-- `rankSelectorIgnoresGlobalRandomUtilsState()`: Different global seeds don't affect selection
-- `scriptedRandomGeneratorThrowsOnExhaustion()`: Sequence exhaustion detected
+- `./mvnw -q test -Dtest='GoldenRunSphereTest,RankSelectorRngConsumptionTest'` exited 0 on the final tree.
+- `git diff --check` and `git status --short` as recorded in the R4 packet report.
 
-**StochasticUniversalSamplingSelectorRngConsumptionTest enhancements:**
-- `susSelectorConsumesOneInitialDrawFromSuppliedGenerator()`: Verifies exactly 1 offset draw
-- `susProducesConsistentSelectionWithScriptedRng()`: Same script = identical behavior
-- `susIgnoresGlobalRandomUtilsState()`: Global state isolation verified
+## Known open items (not closed by this packet)
 
-All RNG tests now prove exact consumption, not probabilistic "usually different" outcomes.
-
-## Verification Results
-
-### Compilation and Testing
-```
-✓ Compilation successful (./mvnw clean compile)
-✓ All 268 tests pass (0 failures, 0 errors, 0 skipped)
-✓ No whitespace violations (git diff --check clean)
-```
-
-### Test Counts (from Maven verify)
-```
-Total tests: 268 (up from ~264 due to strengthened RNG tests)
-Failed: 0
-Errors: 0
-Skipped: 0
-```
-
-### JaCoCo Coverage
-```
-Bundle analysis: 95 classes
-All coverage checks: PASSED
-```
-
-### Golden Run Output Validation
-The fixture captures:
-- 4 generations of population state (0-2)
-- Per-individual genotypes and fitness values
-- Elite injections and fitness changes
-- Best solutions tracking
-- No Infinity or NaN values
-- Deterministic outcome matching production behavior
-
-## Backward Compatibility
-
-- **Production code:** No changes to algorithms or defaults
-- **Rank/SUS selectors:** Fixed RNG injection already committed in Phase 1
-- **GapHandler:** Null validation already present
-- **Existing tests:** All 268 tests pass including regression tests
-- **Checkpoint replay:** Unaffected by test changes
-
-## Known Limitations and Future Work
-
-1. **Phase 0A documentation corrections** (still required):
-   - DPE terminology (confirmed as Dynamic Parameter Encoding)
-   - Selection lineage classification
-   - Tournament formula correction
-   - Initialization method classification
-
-2. **Subsystem evidence mapping** (referenced in spec, not a blocker for closure):
-   - Encoding/Gray modes coverage
-   - SUS/weights verification
-   - Gap behavior under all modes
-   - DPE/schema/best-set lifecycle
-   - Checkpoint full-state validation
-
-3. **Replay evidence expansion** (existing test preserved):
-   - `MainSimulatorProblemTest.checkpointRestartReplaysTheSameNextGenerationAsAnUninterruptedRun` preserved
-   - Full uninterrupted vs resumed state comparison documented as supported extent
-   - Intentional restart restrictions documented
-
-## Acceptance Criteria Met
-
-✓ Production lifecycle used (MainSimulator with real config)  
-✓ Fixture read automatically and compared  
-✓ Fixture corruption causes test failure  
-✓ Exact RNG consumption demonstrated with scripted tests  
-✓ Global state ignored with proof  
-✓ No algorithm changes or default removals  
-✓ All tests pass (268/268)  
-✓ JaCoCo gates passed (95% line / 85% branch)  
-✓ Clean git history (no whitespace violations)  
-✓ Commit includes attribution  
-
-## Recommended Next Steps
-
-1. **ChatGPT Review:** Submit this report with phase summary for independent review against JSGA-Current-Review-and-Authoritative-Remaining-Phases.md
-2. **Rafael approval:** Approve Phase 0B closure or request specific corrections
-3. **Phase 0A documentation:** Fix known terminology/factual errors
-4. **Phase 2:** Run-scoped deterministic randomness (pending 0B approval)
-
-## Files Modified
-
-### Test Files
-- `src/test/java/com/rafaelgpq/jsga/gaucsdcompat/GoldenRunSphereTest.java` (complete rewrite)
-- `src/test/java/com/rafaelgpq/jsga/selection/RankSelectorRngConsumptionTest.java` (strengthened)
-- `src/test/java/com/rafaelgpq/jsga/selection/StochasticUniversalSamplingSelectorRngConsumptionTest.java` (strengthened)
-
-### New Files
-- `src/test/java/com/rafaelgpq/jsga/selection/ScriptedRandomGenerator.java` (test helper)
-
-### Resources
-- `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt` (updated with correct fixture)
-
-### Production Code
-- No production code changes (preserves GAucsd behavior and defaults)
-
-## Verification Commands
-
-To verify this phase:
-
-```bash
-# Full clean build with tests
-./mvnw clean verify
-
-# Golden run test only
-./mvnw test -Dtest=GoldenRunSphereTest
-
-# RNG consumption tests
-./mvnw test -Dtest="RankSelectorRngConsumptionTest,StochasticUniversalSamplingSelectorRngConsumptionTest"
-
-# Check coverage report
-open target/jacoco-report/index.html
-```
-
----
-
-**Prepared for:** ChatGPT review and Rafael approval decision  
-**Archive:** Include with JSGA-Phase-0B-Closure-Review.zip
+- Phase 0A documentation corrections (DPE terminology, selection lineage, tournament formula, initialization classification) are still outstanding.
+- Subsystem evidence mapping (Encoding/Gray, SUS weights, gap behavior, DPE/schema lifecycle, full checkpoint state) is not complete.
+- A full-suite run and JaCoCo gate check must be re-executed before any closure claim.
+- Phase 2 remains unauthorized until Phase 0B is approved.
