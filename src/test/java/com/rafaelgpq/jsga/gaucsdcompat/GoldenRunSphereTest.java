@@ -42,9 +42,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * Evidence:
  * - Exact byte-for-byte canonical state comparison after normalizing line endings
- * - Production code uses Locale.ROOT for all numeric output (locale stability verified)
+ * - Locale.US is the canonical human-readable format; the fixture is authored in it
+ * - Locale.GERMANY is a hostile regression environment only, not a supported output format
  * - Fixture corruption (field changes) causes test failure
  */
+@ResourceLock(Resources.LOCALE)
 @ResourceLock(Resources.SYSTEM_OUT)
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class GoldenRunSphereTest {
@@ -52,38 +54,31 @@ class GoldenRunSphereTest {
     private static final String FIXTURE_CLASSPATH = "/gaucsd/golden-run-sphere-seed-42.txt";
 
     /**
-     * Main regression test: actual production state must exactly equal expected fixture.
+     * Main regression test: the complete production output must equal the fixture, and a
+     * German-environment run must produce exactly the same output as the US run.
      *
-     * This is the single authoritative golden run test. It:
-     * 1. Loads expected fixture from classpath resource (Locale.ROOT format)
-     * 2. Executes real MainSimulator with deterministic config
-     * 3. Produces canonical UTF-8 representation of actual state
-     * 4. Compares actual == expected with exact equality (after normalizing line endings)
-     * 5. Fails if any field is changed
+     * Locale.US is the canonical human-readable format, and the fixture is authored in it.
+     * Locale.GERMANY is a hostile regression environment only; it is not a supported output format.
      *
-     * This test runs with Locale.ROOT (production uses Locale.ROOT for all output).
+     * Each run executes the real MainSimulator with the golden configuration and captures the
+     * complete System.out stream. The default locale and System.out are restored in finally blocks.
      */
     @Test
-    void goldenRunProducesExactFixtureOutput(@TempDir Path tempDir) throws Exception {
+    void goldenRunProducesExactFixtureOutputInUsAndGermanLocales(@TempDir Path tempDir) throws Exception {
         String expectedCanonical = readFixture();
         assertThat(expectedCanonical)
                 .as("golden fixture from classpath")
                 .isNotEmpty();
 
-        Locale previousLocale = Locale.getDefault();
-        try {
-            Locale.setDefault(Locale.ROOT);
+        String usCanonical = runMainSimulatorAndCaptureCanonical(Locale.US, tempDir.resolve("us"));
+        String germanCanonical = runMainSimulatorAndCaptureCanonical(Locale.GERMANY, tempDir.resolve("germany"));
 
-            String actualCanonical = runMainSimulatorAndCaptureCanonical(tempDir);
-
-            // Exact equality: complete canonical state must match
-            assertThat(actualCanonical)
-                    .as("actual production canonical state matches expected fixture exactly")
-                    .isEqualTo(expectedCanonical);
-
-        } finally {
-            Locale.setDefault(previousLocale);
-        }
+        assertThat(germanCanonical)
+                .as("complete output under a German environment must equal complete output under Locale.US")
+                .isEqualTo(usCanonical);
+        assertThat(usCanonical)
+                .as("complete output under Locale.US matches the golden fixture exactly")
+                .isEqualTo(expectedCanonical);
     }
 
     private String readFixture() throws IOException {
@@ -97,7 +92,8 @@ class GoldenRunSphereTest {
         }
     }
 
-    private String runMainSimulatorAndCaptureCanonical(Path tempDir) throws Exception {
+    private String runMainSimulatorAndCaptureCanonical(Locale locale, Path runDir) throws Exception {
+        Files.createDirectories(runDir);
         Properties config = new Properties();
         config.setProperty("population.size", "4");
         config.setProperty("gene.length", "13");
@@ -119,19 +115,21 @@ class GoldenRunSphereTest {
         config.setProperty("dpe.factors", "0.1,0.1");
         config.setProperty("dpe.bases", "-1,-1");
 
-        Path configFile = tempDir.resolve("golden-run.properties");
+        Path configFile = runDir.resolve("golden-run.properties");
         try (var writer = Files.newBufferedWriter(configFile)) {
             config.store(writer, "Golden run configuration");
         }
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        Locale previousLocale = Locale.getDefault();
         PrintStream oldOut = System.out;
-        System.setOut(new PrintStream(baos, true, StandardCharsets.UTF_8));
-
         try {
+            Locale.setDefault(locale);
+            System.setOut(new PrintStream(baos, true, StandardCharsets.UTF_8));
             com.rafaelgpq.jsga.MainSimulator.main(new String[]{configFile.toString()});
         } finally {
             System.setOut(oldOut);
+            Locale.setDefault(previousLocale);
         }
 
         String output = baos.toString(StandardCharsets.UTF_8);
