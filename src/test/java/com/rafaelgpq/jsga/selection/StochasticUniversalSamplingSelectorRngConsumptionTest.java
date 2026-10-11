@@ -130,8 +130,8 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
      *   [0] gene=1, fitness=-10.0 (much better)
      *   [1] gene=2, fitness=-2.0 (much worse)
      *
-     * With minimization weights, parent 0 has cumulative weight ~0.9999,
-     * parent 1 has cumulative weight ~1.0 (epsilon difference).
+     * With minimization weights, parent 0 occupies approximately [0, 1.0) and
+     * parent 1 occupies only the epsilon sliver near 1.0.
      *
      * Selection points with offset 0.25 and step 0.1 (for 10 targets):
      *   All selection pointers fall within parent 0's range,
@@ -182,7 +182,10 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
      *      weight0 ≈ 0.6923 (69.23%)
      *      weight1 ≈ 0.3077 (30.77%)
      *      weight2 ≈ 0.0000 (0.00%)
-     *   6. Cumulative: [0, 0.6923, 1.0000]
+     *   6. Cumulative selection ranges:
+     *      parent 0 occupies approximately [0, 0.6923)
+     *      parent 1 occupies approximately [0.6923, 1.0), subject to the epsilon contribution
+     *      parent 2 occupies only the negligible minimum-weight interval near 1.0
      *
      * SUS with step = 1.0 / 10 = 0.1 and offset = 0.05:
      *   Selection pointers: 0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95
@@ -200,8 +203,9 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
      *
      * Expected sequence: {1, 1, 1, 1, 1, 1, 1, 2, 2, 2}
      *
-     * Note: Parent 2 receives NO selections because its weight is essentially 0
-     * (its fitness -10 is only marginally better than parent 1's -50 on the scaled fitness scale).
+     * Note: Parent 2 receives NO selections because its weight is essentially 0.
+     * For minimization, fitness -10 is worse than -50, not marginally better: -100 is best,
+     * -50 is intermediate, and -10 is worst.
      */
     @Test
     void susSelectorNonDegeneratePopulationProducesHandCalculatedSequence() {

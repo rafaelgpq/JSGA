@@ -123,12 +123,12 @@ class RankSelectorRngConsumptionTest {
      *   [0] gene=1, fitness=-10.0 (better, rank=2)
      *   [1] gene=2, fitness=-2.0 (worse, rank=1)
      *
-     * Selection weights: rank 2 has probability ~0.67 (2/3), rank 1 has probability ~0.33 (1/3)
-     * Cumulative weights: [0, 0.333..., 1.0]
+     * Selection weights: parent 0 has weight 2 (probability 2/3), parent 1 has weight 1
+     * (probability 1/3). The cumulative boundary between them is 2/3.
      *
      * For each draw D, select parent:
-     *   D < 0.333 => parent 0 (gene 1)
-     *   D >= 0.333 => parent 1 (gene 2)
+     *   D < 2/3 => parent 0 (gene 1)
+     *   D >= 2/3 => parent 1 (gene 2)
      *
      * Draws: {0.10, 0.90, 0.50, 0.20, 0.80, 0.30, 0.70, 0.40, 0.60, 0.99}
      * Expected: {1, 2, 1, 1, 2, 1, 2, 1, 1, 2}
