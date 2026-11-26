@@ -123,6 +123,13 @@ class GeneticAlgorithmOperatorContractTest {
 
         assertThat(firstSeen).hasSize(1);
         assertThat(secondSeen).hasSize(1);
+        assertThat(firstProblem.initializationRandoms).hasSize(1);
+        assertThat(secondProblem.initializationRandoms).hasSize(1);
+        assertThat(firstSeen.iterator().next())
+                .isSameAs(firstProblem.initializationRandoms.iterator().next());
+        assertThat(secondSeen.iterator().next())
+                .isSameAs(secondProblem.initializationRandoms.iterator().next());
+        assertThat(firstProblem.parentIds).isNotEmpty();
         assertThat(firstSeen.iterator().next()).isNotSameAs(secondSeen.iterator().next());
         assertThat(secondProblem.parentIds).isEqualTo(firstProblem.parentIds);
         assertThat(second.getBestSolution().id).isEqualTo(first.getBestSolution().id);
@@ -300,6 +307,7 @@ class GeneticAlgorithmOperatorContractTest {
     /** Problem whose legacy operators consume the seeded RNG; used for default-path comparison. */
     private static final class RandomFixture implements OptimizationProblem<Candidate> {
         final List<Integer> parentIds = new ArrayList<>();
+        final Set<Random> initializationRandoms = identitySet();
         private int nextId;
 
         @Override
@@ -309,6 +317,7 @@ class GeneticAlgorithmOperatorContractTest {
 
         @Override
         public Candidate randomSolution(Random random) {
+            initializationRandoms.add(random);
             return new Candidate(++nextId, random.nextInt(1000));
         }
 
