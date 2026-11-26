@@ -11,15 +11,39 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 public class Recombination {
 
+    private final Supplier<RandomGenerator> randomSource;
     private Crossover crossover;
     private Mutation mutation;
     private double crossoverRate;
     private boolean configured;
+
+    /**
+     * Creates a stage whose pairing shuffles and crossover gates use the global {@link RandomUtils} generator,
+     * resolved on each apply call.
+     */
+    public Recombination() {
+        randomSource = RandomUtils::getInstance;
+    }
+
+    /**
+     * Creates a stage whose pairing shuffles and crossover gates use the supplied generator exclusively.
+     * Configured operators own their own randomness; a pipeline built from legacy global-backed operators
+     * is therefore not independent of global state.
+     *
+     * @param random generator for this stage's own draws; must not be null
+     * @throws NullPointerException if random is null
+     */
+    public Recombination(RandomGenerator random) {
+        RandomGenerator validatedRandom = Objects.requireNonNull(random, "Random generator must not be null.");
+        randomSource = () -> validatedRandom;
+    }
 
     public void configure(Crossover crossover, double crossoverRate, Mutation mutation) {
         Crossover validatedCrossover = Objects.requireNonNull(crossover, "Crossover must not be null.");
@@ -49,12 +73,19 @@ public class Recombination {
         }
     }
 
-    private void applyCrossover(Population population, int offspringCount) {
-        int size = offspringCount;
+    private static List<Integer> shuffledIndices(int size, RandomGenerator random) {
         List<Integer> indices = IntStream.range(0, size).boxed().collect(Collectors.toList());
-        Collections.shuffle(indices, RandomUtils.getInstance());
+        for (int i = size; i > 1; i--) {
+            Collections.swap(indices, i - 1, random.nextInt(i));
+        }
+        return indices;
+    }
+
+    private void applyCrossover(Population population, int offspringCount, RandomGenerator random) {
+        int size = offspringCount;
+        List<Integer> indices = shuffledIndices(size, random);
         for (int i = 0; i + 1 < size; i += 2) {
-            if (RandomUtils.nextDouble() < crossoverRate) {
+            if (random.nextDouble() < crossoverRate) {
                 int firstIndex = indices.get(i);
                 int secondIndex = indices.get(i + 1);
                 Individual p1 = population.get(firstIndex);
@@ -90,10 +121,9 @@ public class Recombination {
         }
     }
 
-    private void applyMutation(Population population, int offspringCount) {
+    private void applyMutation(Population population, int offspringCount, RandomGenerator random) {
         int size = offspringCount;
-        List<Integer> indices = IntStream.range(0, size).boxed().collect(Collectors.toList());
-        Collections.shuffle(indices, RandomUtils.getInstance());
+        List<Integer> indices = shuffledIndices(size, random);
         for (int i = 0; i < size; i++) {
             int index = indices.get(i);
             Individual individual = population.get(index);
@@ -126,7 +156,8 @@ public class Recombination {
             throw new IllegalArgumentException("Offspring count must be between zero and population size.");
         }
         validatePopulation(population);
-        applyCrossover(population, offspringCount);
-        applyMutation(population, offspringCount);
+        RandomGenerator random = randomSource.get();
+        applyCrossover(population, offspringCount, random);
+        applyMutation(population, offspringCount, random);
     }
 }
