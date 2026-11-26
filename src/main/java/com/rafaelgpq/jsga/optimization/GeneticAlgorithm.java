@@ -6,7 +6,8 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Runs a minimization GA while delegating representation and variation to each problem.
+ * Runs a GA while delegating representation and variation to each problem. The objective
+ * direction comes from {@link OptimizationProblem#objectiveDirection()} and defaults to minimization.
  */
 public final class GeneticAlgorithm {
 
@@ -16,6 +17,8 @@ public final class GeneticAlgorithm {
         if (problem.name() == null || problem.name().trim().isEmpty()) {
             throw new IllegalArgumentException("Optimization problem name must not be empty.");
         }
+        ObjectiveDirection direction = Objects.requireNonNull(problem.objectiveDirection(),
+                "Objective direction must not be null.");
         Random random = new Random(config.getSeed());
         List<ScoredSolution<S>> population = new ArrayList<>(config.getPopulationSize());
         long evaluations = 0;
@@ -27,7 +30,7 @@ public final class GeneticAlgorithm {
             evaluations++;
         }
 
-        ScoredSolution<S> best = bestOf(population);
+        ScoredSolution<S> best = bestOf(population, direction);
         if (problem.isSolved(best.fitness)) {
             return result(best, 0, evaluations);
         }
@@ -37,8 +40,8 @@ public final class GeneticAlgorithm {
             List<ScoredSolution<S>> next = new ArrayList<>(config.getPopulationSize());
             next.add(best);
             while (next.size() < config.getPopulationSize()) {
-                S first = select(population, config.getTournamentSize(), random).solution;
-                S second = select(population, config.getTournamentSize(), random).solution;
+                S first = select(population, config.getTournamentSize(), random, direction).solution;
+                S second = select(population, config.getTournamentSize(), random, direction).solution;
                 S child = random.nextDouble() < config.getCrossoverRate()
                         ? problem.crossover(first, second, random)
                         : first;
@@ -50,8 +53,8 @@ public final class GeneticAlgorithm {
                 evaluations++;
             }
             population = next;
-            ScoredSolution<S> generationBest = bestOf(population);
-            if (generationBest.fitness < best.fitness) {
+            ScoredSolution<S> generationBest = bestOf(population, direction);
+            if (direction.isBetter(generationBest.fitness, best.fitness)) {
                 best = generationBest;
             }
             generations++;
@@ -71,19 +74,21 @@ public final class GeneticAlgorithm {
     }
 
     private static <S> ScoredSolution<S> select(List<ScoredSolution<S>> population,
-                                                int tournamentSize, Random random) {
+                                                int tournamentSize, Random random,
+                                                ObjectiveDirection direction) {
         ScoredSolution<S> winner = population.get(random.nextInt(population.size()));
         for (int i = 1; i < tournamentSize; i++) {
             ScoredSolution<S> candidate = population.get(random.nextInt(population.size()));
-            if (candidate.fitness < winner.fitness) winner = candidate;
+            if (direction.isBetter(candidate.fitness, winner.fitness)) winner = candidate;
         }
         return winner;
     }
 
-    private static <S> ScoredSolution<S> bestOf(List<ScoredSolution<S>> population) {
+    private static <S> ScoredSolution<S> bestOf(List<ScoredSolution<S>> population,
+                                                ObjectiveDirection direction) {
         ScoredSolution<S> best = population.get(0);
         for (int i = 1; i < population.size(); i++) {
-            if (population.get(i).fitness < best.fitness) best = population.get(i);
+            if (direction.isBetter(population.get(i).fitness, best.fitness)) best = population.get(i);
         }
         return best;
     }

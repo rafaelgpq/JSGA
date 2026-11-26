@@ -18,6 +18,19 @@ public interface OptimizationProblem<S> {
 
     S mutate(S solution, double mutationRate, Random random);
 
+    /**
+     * Returns the direction in which {@link #evaluate} scores improve. The default is
+     * {@link ObjectiveDirection#MINIMIZE}. Problems that naturally maximize their score
+     * override this method rather than negating the score.
+     */
+    default ObjectiveDirection objectiveDirection() {
+        return ObjectiveDirection.MINIMIZE;
+    }
+
+    /**
+     * Returns whether {@code fitness}, the untransformed finite score from {@link #evaluate},
+     * is accepted as solved.
+     */
     default boolean isSolved(double fitness) {
         return false;
     }
