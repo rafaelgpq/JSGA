@@ -56,7 +56,7 @@ public final class VehicleRoutingProblem implements OptimizationProblem<List<Int
         for (int customerId : routeOrder) {
             int location = customerId + 1;
             int demand = demands[customerId];
-            if (load + demand > capacity) {
+            if ((long) load + demand > capacity) {
                 distance += distance(locations.get(previousLocation), locations.get(0));
                 vehicles++;
                 load = 0;
