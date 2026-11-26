@@ -19,9 +19,9 @@ import java.util.Random;
  * {@link SwapMutation}.
  *
  * <p>Each variation result is validated and then passed through the configured
- * {@link TspProblem.LocalSearch} policy. The cities-only and policy constructors use
- * {@link TspProblem.LocalSearch#NONE} by default, which differs from the legacy
- * {@link TspProblem#TspProblem(List)} constructor that defaults to 2-opt. Choose the policy
+ * {@link TspProblem.LocalSearch} policy. The cities-only constructor uses
+ * {@link TspProblem.LocalSearch#NONE}; the policy constructor honors the supplied policy; the
+ * legacy {@link TspProblem#TspProblem(List)} constructor defaults to 2-opt. Choose the policy
  * deliberately.
  *
  * <p>{@link com.rafaelgpq.jsga.optimization.GeneticAlgorithm#solve(OptimizationProblem,
