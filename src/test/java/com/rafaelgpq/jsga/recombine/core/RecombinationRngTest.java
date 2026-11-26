@@ -73,22 +73,32 @@ class RecombinationRngTest {
 
     @Test
     void legacyPipelineMatchesFixedSeed42Oracle() {
-        RandomUtils.initialize(42L);
-        Population population = oraclePopulation();
-        legacyPipeline().apply(population, 0, 10, 4);
+        long[] originalGlobal = RandomUtils.snapshot();
+        try {
+            RandomUtils.initialize(42L);
+            Population population = oraclePopulation();
+            legacyPipeline().apply(population, 0, 10, 4);
 
-        assertOracle(population, SEED_42_GENES);
-        assertThat(RandomUtils.snapshot()).containsExactly(SEED_42_SNAPSHOT);
+            assertOracle(population, SEED_42_GENES);
+            assertThat(RandomUtils.snapshot()).containsExactly(SEED_42_SNAPSHOT);
+        } finally {
+            RandomUtils.restore(originalGlobal);
+        }
     }
 
     @Test
     void legacyPipelineMatchesFixedSeed991Oracle() {
-        RandomUtils.initialize(991L);
-        Population population = oraclePopulation();
-        legacyPipeline().apply(population, 0, 10, 4);
+        long[] originalGlobal = RandomUtils.snapshot();
+        try {
+            RandomUtils.initialize(991L);
+            Population population = oraclePopulation();
+            legacyPipeline().apply(population, 0, 10, 4);
 
-        assertOracle(population, SEED_991_GENES);
-        assertThat(RandomUtils.snapshot()).containsExactly(SEED_991_SNAPSHOT);
+            assertOracle(population, SEED_991_GENES);
+            assertThat(RandomUtils.snapshot()).containsExactly(SEED_991_SNAPSHOT);
+        } finally {
+            RandomUtils.restore(originalGlobal);
+        }
     }
 
     @Test
@@ -115,19 +125,24 @@ class RecombinationRngTest {
     void injectedPipelineIgnoresLaterGlobalReseedAndRestore() {
         long[] originalGlobal = RandomUtils.snapshot();
         try {
-            StatefulRandom random = new StatefulRandom(42L);
-            Recombination recombination = injectedRecombination(random);
+            for (boolean reseed : new boolean[]{true, false}) {
+                StatefulRandom random = new StatefulRandom(42L);
+                Recombination recombination = injectedRecombination(random);
 
-            RandomUtils.initialize(991L);
-            RandomUtils.restore(new StatefulRandom(7L).snapshot());
-            long[] globalBefore = RandomUtils.snapshot();
+                if (reseed) {
+                    RandomUtils.initialize(991L);
+                } else {
+                    RandomUtils.restore(new StatefulRandom(7L).snapshot());
+                }
+                long[] globalBefore = RandomUtils.snapshot();
 
-            Population population = oraclePopulation();
-            recombination.apply(population, 0, 10, 4);
+                Population population = oraclePopulation();
+                recombination.apply(population, 0, 10, 4);
 
-            assertOracle(population, SEED_42_GENES);
-            assertThat(random.snapshot()).containsExactly(SEED_42_SNAPSHOT);
-            assertThat(RandomUtils.snapshot()).containsExactly(globalBefore);
+                assertOracle(population, SEED_42_GENES);
+                assertThat(random.snapshot()).containsExactly(SEED_42_SNAPSHOT);
+                assertThat(RandomUtils.snapshot()).containsExactly(globalBefore);
+            }
         } finally {
             RandomUtils.restore(originalGlobal);
         }
