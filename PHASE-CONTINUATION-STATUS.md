@@ -4,19 +4,20 @@ This living guide is the current snapshot. Historical reports keep the status an
 
 ## Current snapshot
 
-- **Latest accepted checkpoint:** P5-B2/P5-B2A at `a0ff215d71bf63d173f801b59de47f5798781354`.
-- **Accepted and closed:** Foundation / Phase 0B, Phase 2 (run-scoped randomness), Phase 3 (shared typed contracts), Phase 4 (permutation subsystem), Phase 5 N-Queens packets P5-A and P5-A1, and Phase 5 VRP packets P5-B1 and P5-B2/P5-B2A.
-- **Current packet:** P5-C, documentation and verified examples. Status: **READY FOR FINAL PHASE 5 REVIEW**. This status does not approve Phase 5. Phase 6 has not started.
-- **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md).
+- **Last accepted checkpoint:** Phase 5 closed at `0f0ca0d0a0da59c93cf2026f6e837421b8e3e588`.
+- **Accepted and closed:** Foundation / Phase 0B, Phases 2–5.
+- **Current packet:** P6-A, shared direction-aware fitness weights (`selection/FitnessWeights`, with the legacy `SelectionWeights` adapter delegating at MINIMIZE). Status: **READY FOR REVIEW**. Phase 6 remains open.
+- **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md) (historical; not modified).
 - **Permutation guide:** [docs/PERMUTATION_GUIDE.md](docs/PERMUTATION_GUIDE.md).
 
-## Measured results (P5-C final verify)
+## Measured results (P6-A verify)
 
 Command: `bash ./mvnw clean verify`, Oracle JDK 25.0.1, Maven wrapper 3.9.6, compiler `release 17`.
 
-- Tests: 74 suites, 554 tests, 0 failures, 0 errors, 0 skipped.
-- LINE: 3,647 covered / 66 missed = 98.22% (gate 95%).
-- BRANCH: 2,276 covered / 219 missed = 91.22% (gate 85%).
+- Tests: 75 suites, 560 tests, 0 failures, 0 errors, 0 skipped.
+- LINE: 3,659 covered / 66 missed = 98.2% (gate 95%).
+- BRANCH: 2,284 covered / 219 missed = 91.2% (gate 85%).
+- `FitnessWeights`: 30/30 lines and 18/18 branches covered.
 - Golden fixture `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt` SHA-256: `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867`.
 
 ## Scope
@@ -37,8 +38,9 @@ Command: `bash ./mvnw clean verify`, Oracle JDK 25.0.1, Maven wrapper 3.9.6, com
 | Phase 5 / P5-A, P5-A1 | Accepted, closed | Typed N-Queens |
 | Phase 5 / P5-B1 | Accepted, closed | Overflow-safe VRP capacity arithmetic |
 | Phase 5 / P5-B2, P5-B2A | Accepted, closed | Typed VRP reuse |
-| Phase 5 / P5-C | Ready for final review | Documentation, verified examples, completion evidence |
-| Phase 6 — Shared semantics | Next after Phase 5 acceptance | Objectives, selection weights/scaling, counts, statistics, stopping |
+| Phase 5 / P5-C | Accepted, closed | Documentation, verified examples, completion evidence |
+| Phase 6 / P6-A | Ready for review | Shared direction-aware fitness weights; legacy minimization bits preserved |
+| Phase 6 — Remaining shared semantics | Open | Typed parent-selection seam (default tournament unchanged), weighted policies, counts, statistics, stopping |
 | Phase 7 — Evolution policies | Remaining | Precise replacement policies and justified alternatives |
 | Phase 8 — Additional representations | Remaining | Individually justified representation families |
 | Phase 9 — Diversity and islands | Remaining | Accurate definitions, deterministic migration, persistence |

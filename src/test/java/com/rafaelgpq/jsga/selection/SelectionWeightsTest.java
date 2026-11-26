@@ -42,6 +42,26 @@ class SelectionWeightsTest {
                 org.assertj.core.data.Offset.offset(1e-12));
     }
 
+    @Test
+    void preservesLegacyMinimizationBitsAndFitnessFields() {
+        double[] fitness = {-50.0, -20.0, -10.0};
+        Population population = PopulationFactory.create(fitness.length, 8);
+        for (int i = 0; i < fitness.length; i++) {
+            population.get(i).setFitness(fitness[i]);
+            population.get(i).setRawFitness(fitness[i] + 100.0);
+        }
+
+        double[] weights = SelectionWeights.forMinimization(population);
+
+        long[] expectedBits = {4605380978949059121L, 4596373779694339745L, 4425954050701863993L};
+        assertThat(weights).hasSize(expectedBits.length);
+        for (int i = 0; i < weights.length; i++) {
+            assertThat(Double.doubleToRawLongBits(weights[i])).isEqualTo(expectedBits[i]);
+            assertThat(population.get(i).getFitness()).isEqualTo(fitness[i]);
+            assertThat(population.get(i).getRawFitness()).isEqualTo(fitness[i] + 100.0);
+        }
+    }
+
     private static Population populationWithFitness(double... values) {
         Population population = PopulationFactory.create(values.length, 8);
         for (int i = 0; i < values.length; i++) {
