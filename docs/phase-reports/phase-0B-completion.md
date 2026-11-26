@@ -1,5 +1,7 @@
 # Phase 0B: Compatibility Baseline - Completion Report
 
+> **Historical report — superseded for current acceptance decisions (dated 2026-11-25, R8A).** Its "COMPLETE", "byte-for-byte", "Documentation complete", test-count, and coverage claims are not current certification. Current sources of evidence: `docs/GAUCSD_COMPATIBILITY.md`, the R7 subsystem table in `docs/phase-reports/PHASE-0B-SUBSYSTEM-VERIFICATION.md`, and `docs/phase-reports/phase-0B-closure-completion.md` within its stated scope. Phase 0B still awaits clean-build evidence and final review. This notice is not a new approval.
+
 **Status:** ✅ COMPLETE  
 **Date:** October 5, 2026  
 **Phase Duration:** ~1 session  

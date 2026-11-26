@@ -1,285 +1,154 @@
 # GAucsd Compatibility Map
 
-**Date:** October 5, 2026  
-**Version:** 1.0  
-**Purpose:** Document the relationship between GAucsd (C source) and JSGA (Java implementation)
+**Date:** November 25, 2026 (Phase 0B-R8A reconciliation)
+**Version:** 1.1
+**Status:** Current preservation specification. Compatibility claims are limited to the evidence cited here.
 
 ---
 
-## Overview
+## 1. Authority and Scope
 
-JSGA is derived from GAucsd, a packed-binary genetic algorithm framework developed at UC San Diego. This document maps every core GAucsd behavior to its corresponding JSGA implementation, classifies equivalence, and documents intentional differences.
+This document is the current preservation specification for the GAucsd-derived packed-binary engine in JSGA. It replaces the October 5, 2026 version (1.0), which contained unsupported equivalence labels.
 
-### Classification Scheme
+| Document | Role |
+|----------|------|
+| `docs/GAUCSD_COMPATIBILITY.md` (this file) | Current claims, limitations, and the checkpoint evidence table (Section 9) |
+| `docs/phase-reports/PHASE-0B-SUBSYSTEM-VERIFICATION.md` | Detailed dated inventory of 37 evidence rows with `Class#method` citations (R7) |
+| `docs/phase-reports/phase-0B-closure-completion.md` | Current Phase 0B closure report within its stated scope |
+| `docs/phase-reports/phase-0A-completion.md`, `phase-0B-completion.md` | Historical; superseded for current acceptance (see their notices) |
 
-| Class | Meaning |
-|-------|---------|
-| **Equivalent** | Identical behavior, Java translation only |
-| **Modernized** | Same semantics, Java improvements (e.g., OOP structure) |
-| **Extended** | GAucsd behavior preserved + new capabilities added |
-| **Intentional Difference** | Known behavioral change, documented and tested |
-| **Unverified** | Not yet tested; needs compatibility fixture |
-| **Not Implemented** | Deliberately excluded from scope |
-| **Legacy** | Deprecated but preserved for compatibility |
+**Coexistence charter:**
 
----
+> Preserve and support the GAucsd-derived packed-binary engine while adding compatible, strongly typed, GAlib-inspired representations, operators, and policies in later approved phases. Both capability families remain available for appropriate problems. Consolidate shared semantics gradually without destroying specialized behavior.
 
-## Core Behavior Mapping
+**Evidence limits:**
 
-### 1. Population & Representation (`generate.c`, `encode.c`, `decode.c`)
-
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Packed binary representation | `model/Individual.getGene()` (byte array) | Equivalent | Bits packed into bytes; unused bits per gene stored |
-| Population generation | `model/Population`, `PopulationFactory` | Modernized | OOP wrapper; same packing semantics |
-| Manual initialization | `init/ManualInitializer` | Equivalent | Values provided externally |
-| Random initialization (super-uniform) | `init/RandomInitializer` | **Unverified** | Needs golden-draw test |
-| Encoding (real→binary) | `recombine/`, problem-specific implementations | Extended | GAucsd codecs + new vector support |
-| Decoding (binary→phenotype) | Problem `.decode()` methods | Equivalent | Problem-specific logic |
-
-**Fixtures Needed:**
-- `src/test/resources/gaucsd/packed-binary-representation.txt` — Expected packed format for known genes
-- `src/test/java/com/rafaelgpq/jsga/gaucsdcompat/PackedBinaryCompatibilityTest.java` — Verify packing/unpacking
+- No original GAucsd C source or executable oracle is included in this snapshot. This document therefore does not establish exact C/Java equivalence, original algorithm details, RNG lineage, or the presence or absence of any feature in GAucsd.
+- Behavior described as "characterized" is what the JSGA source and tests establish. It is not a claim that GAucsd does the same thing.
+- Equivalence to GAucsd is **unverified** for every row unless a future packet supplies the original source or an oracle and an exact comparison.
 
 ---
 
-### 2. Initialization (`init.c`)
+## 2. Classification Scheme
 
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Random initialization | `init/RandomInitializer` | **Unverified** | Documented as "super-uniform" but not proven equivalent to GAucsd |
-| Manual seeding | `RandomUtils.initialize(seed)` | Equivalent | Global seed → deterministic sequence |
-| Multi-population init | `MainSimulator` line ~130 | Equivalent | Called once before main loop |
+These six classifications match the R7 subsystem table.
 
-**Initialization Method Details:**
-- Current: `nextBytes(byteArray)` fills entire gene byte array
-- Claim: "Super-uniform initialization" (from GAucsd source code comment)
-- Status: Not yet tested against GAucsd with same seed
-- Evidence needed: Hand-calculated first population from exact RNG sequence
-
-**Test Approach:**
-- Script exact random draws used in initialization
-- Run `RandomUtils.initialize(seed); new RandomInitializer().initialize(population);`
-- Verify first population matches GAucsd output with same seed
-- Store as golden fixture: `src/test/resources/gaucsd/init-seed-12345.txt`
-
-**Fixtures Needed:**
-- `src/test/resources/gaucsd/init-seed-12345.txt` — First population after initialization (super-uniform claim validation)
+| Classification | Meaning in this document |
+|----------------|--------------------------|
+| **Verified equivalent** | Direct GAucsd source/version/function plus an exact comparison. None is established in this snapshot. |
+| **Characterized JSGA behavior** | Existing assertions or source inspection describe JSGA behavior. GAucsd equivalence is not established. |
+| **Intentional difference** | A documented, supported difference with its rationale. |
+| **JSGA/GAlib-inspired extension** | JSGA capability outside the verified GAucsd baseline. GAlib provenance is a separate question. |
+| **Unverified** | The claim lacks adequate inspected evidence. |
+| **Not implemented** | Source inspection shows the capability is absent. |
 
 ---
 
-### 3. Selection (`select.c`, `measure.c`)
+## 3. Current Preservation Summary
 
-#### GAucsd Selection (Original)
+| Area | JSGA implementation | Current status | Evidence and limits |
+|------|---------------------|----------------|---------------------|
+| Packed binary genes | `model/Individual`, `util/EncodeUtils`, `util/DecodeUtils` | Characterized JSGA behavior | Bit packing and padding are asserted by `EncodingUtilitiesTest` and mutation/initialization padding tests. Matching GAucsd packing is unverified. |
+| Random initialization | `init/RandomInitializer` | Characterized JSGA behavior; GAucsd super-uniform initialization **unverified** | `initialize` fills each gene with an injected `java.util.Random.nextBytes` and clears unused padding bits. Tests: `RandomInitializerTest#initializationIsRepeatableAndClearsUnusedPaddingBits`, `#producesExactlyTheRequestedNumberOfBitsForAlignedAndUnalignedLengths`. The "super-uniform" description is not verified against GAucsd. Cross-language same-seed equality is unverified. |
+| Manual initialization | `init/ManualInitializer` | Characterized JSGA behavior | Values are supplied externally; no GAucsd comparison exists. |
+| Global RNG utilities | `util/RandomUtils` | Characterized JSGA behavior | `RandomUtils` uses a nested `StatefulRandom` (derived from `java.util.Random`) that also caches Gaussian state. Its four-value `snapshot` and `restore` are used by checkpointing. It is **not** an unchanged standard Java `Random` stream, and no GAucsd RNG algorithm is assigned to it. Tests: `EncodingUtilitiesTest#randomSnapshotRestoresPrimitiveAndGaussianSequence`. |
+| Selection | `selection/*` | Characterized JSGA behavior | See Section 4. |
+| Generation gap | `selection/GapHandler` | Characterized JSGA behavior | See Section 5. |
+| Mutation and crossover | `recombine/mutation/*`, `recombine/crossover/*` | Characterized JSGA behavior | See Section 6. |
+| Elitism | `elitism/ElitismHandler` | Characterized JSGA behavior | See Section 7. |
+| Evaluation and measurement | `evaluation/FitnessEvaluator`, `measure/MeasureEngine` | Characterized JSGA behavior | Minimization and sigma-window behavior are asserted by `MeasureEngineTest#tracksMinimizationMetricsAndCumulativeObjectiveEvaluationCount` and `#implicitTrialCountsAndNegativeWindowUseTheSigmaFormula`. |
+| DPE | `dpe/DPEngine` | Characterized JSGA behavior | See Section 8. |
+| Convergence and stopping | `analysis/ConvergenceChecker`, `core/DoneChecker` | Characterized JSGA behavior | See Section 10. |
+| Schema analysis | `schema/SchemaAnalyzer` | Characterized JSGA behavior | Validated by `SchemaAnalyzerTest#analyzesSchemaCountsAndDoesNotOverwriteTheInputSchema` and `#rejectsInvalidSchemaFilesFitnessAndPopulationShapes`. GAucsd schema output is unverified. |
+| Best-set tracking | `track/BestSetManager` | Characterized JSGA behavior | Minimization direction. See Section 10. |
+| Checkpoint and restart | `checkpoint/*` | Partially verified | See Section 9 (R6 evidence table, retained). |
+| Configuration and output | `config/*`, `report/*` | Characterized JSGA behavior | Output contract below. GAucsd report-format equivalence is unverified. |
 
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Stochastic universal sampling | `selection/StochasticUniversalSamplingSelector` | Equivalent | Original GAucsd SUS with fitness-proportional selection |
-| Selection weights computation | `selection/SelectionWeights` | Equivalent | Nonnegative weight array from fitness |
-| Minimization direction | `BestSetManager`, fitness comparison | Equivalent | Smaller fitness is better (minimization objective) |
-
-#### JSGA Extensions (GAlib-inspired)
-
-| Feature | JSGA | Classification | Notes |
-|---------|------|-----------------|-------|
-| Rank-based selection | `selection/RankSelector` | GAlib-inspired | Extension; not original GAucsd |
-| Tournament selection | `selection/TournamentSelector` | GAlib-inspired | Deterministic tournament; minimizes fitness, samples without replacement |
-| Fitness-weighted selection | `selection/FitnessWeightedSelector` | Modernized | Wrapper for generic weighting |
-| Roulette wheel | `selection/RouletteSelector` | GAlib-inspired | Extension; cumulative fitness spin |
-
-**Critical Notes:**
-- **Tournament:** Selects candidate with LOWER fitness (minimization); does NOT use win/(win + loss) formula. Win criterion is deterministic: fitness₁ < fitness₂.
-- **Best-set:** BestSetManager tracks MINIMUM fitness across generations (best for minimization). Terminology "highest fitness" would be misleading; use "best fitness" or "minimum fitness".
-- **RNG injection (Phase 0B):** Rank and SUS now correctly consume supplied `RandomGenerator`. Tests verify with `ScriptedRandomGenerator` and prove exact draw counts.
-
-**Fixtures Provided:**
-- `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt` — Complete SUS-based run with seed 42 (Phase 0B)
-- RNG consumption tests verify exact draws: Rank (1 per child), SUS (1 initial offset)
-
-**Fixtures Still Needed for Full Evidence:**
-- `src/test/resources/gaucsd/selection-sus-seed-789.txt` — SUS pointer sequence with hand-calculated weights
-- `src/test/resources/gaucsd/selection-tournament-size-2.txt` — Tournament results (not win formula; deterministic)
-- `src/test/resources/gaucsd/selection-rank-seed-123.txt` — Rank selection with verify exact genome counts
+**Output and locale contract:** Human-readable output uses American English and `Locale.US` formatting. The German locale is a hostile regression environment: `GoldenRunSphereTest#goldenRunProducesExactFixtureOutputInUsAndGermanLocales` asserts that the complete golden-run output is identical under US and German JVM defaults and matches the fixture after line-ending normalization. Other reporting modes are not universally certified by this one configuration. The German locale is a hostile regression environment, not an alternative output format. `Locale.ROOT` may be used for deterministic technical formatting (for example, `DebugUtils`). Production code does not change the JVM locale.
 
 ---
 
-### 4. Generation Gap (`gap.c`)
+## 4. Selection
 
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Generation gap filling | `GapHandler.applyGap()` (population overload) | Equivalent | Gap fraction × population size |
-| Replacement count truncation | `GapHandler.replacementCount()` | Equivalent | `(int)(gapSize * populationSize)` |
-| Survivor shuffling | `GapHandler.shuffledIndices()` | Equivalent | Fisher-Yates shuffle |
-| Index-array variant | `GapHandler.applyGap()` (array overload) | **Unverified** | Legacy interface; used in DPE path |
+### 4.1 Mapping
 
-**Known Issues:**
-- Array overload missing null check on RandomGenerator (inconsistent with population overload)
-- Fix required in Phase 1 Follow-up
+| JSGA | Current behavior | Classification | Evidence |
+|------|------------------|----------------|----------|
+| `selection/StochasticUniversalSamplingSelector` | Draws one initial offset with `random.nextDouble()` divided by the number of selections, then walks the pointers. Null generator rejected. | Characterized JSGA behavior | `StochasticUniversalSamplingSelectorRngConsumptionTest#susSelectorConsumesOneInitialDrawFromSuppliedGenerator`, `#susSelectorNonDegeneratePopulationProducesHandCalculatedSequence`, `#rejectsNullRandomGenerator`. Equivalence with GAucsd SUS is **unverified**. |
+| `selection/SelectionWeights` | Converts fitness to nonnegative weights for minimization. | Characterized JSGA behavior | Used by SUS and roulette selection. |
+| `selection/RankSelector` | Rank-based selection (JSGA/GAlib-inspired extension). Consumes the supplied generator. | JSGA/GAlib-inspired extension | `RankSelectorRngConsumptionTest#rankSelectorIgnoresGlobalRandomUtilsState` (the exact-sequence test asserts 10 double draws and zero integer draws). |
+| `selection/TournamentSelector` | Sample size is `max(1, ceil(pressure * populationSize))`. Samples are drawn without replacement within one tournament. The lower fitness wins (minimization). On a tie, the earlier sampled candidate is retained. | JSGA/GAlib-inspired extension | Source inspection of `TournamentSelector`. Cited test: `FitnessWeightedSelectorTest#rankAndTournamentSelectionPreferTheMinimumFitness`. The sample-size and tie rules are not isolated by a dedicated test. |
+| `selection/RouletteSelector` | Cumulative fitness spin. | JSGA/GAlib-inspired extension | Source inspection; no GAucsd comparison. |
 
-**Fixtures Needed:**
-- `src/test/resources/gaucsd/gap-0.4-popsize-10.txt` — Expected offspring/survivor split
-- `src/test/java/com/rafaelgpq/jsga/gaucsdcompat/GenerationGapCompatibilityTest.java`
+Notes:
 
----
-
-### 5. Genetic Operators (Mutation & Crossover)
-
-#### Mutation (`mutate.c`)
-
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Bit-flip mutation | `recombine/mutation/BitFlipMutation` | Equivalent | Per-bit flip probability |
-| Mutation rate application | `Recombination.apply()` | Equivalent | Rate determines expected flips |
-| RNG draw per bit | `BitFlipMutation.mutate()` | **Unverified** | Exact draw sequence needs test |
-
-#### Crossover (`cross.c`)
-
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Two-point crossover | `recombine/crossover/TwoPointCrossover` | Equivalent | Two random cut points |
-| One-point crossover | `recombine/crossover/OnePointCrossover` | Modernized | Same logic as first point = 0 |
-| Crossover rate | `Recombination.apply()` | Equivalent | Probability offspring inherit crossover |
-
-**Fixtures Needed:**
-- `src/test/resources/gaucsd/mutation-rate-0.01-popsize-100.txt` — Expected mutant bit counts
-- `src/test/resources/gaucsd/crossover-twopoint-seed-999.txt` — Cut points and offspring
-
-**Tests:**
-- Script mutation/crossover draws
-- Verify exact offspring match GAucsd with same seed
-- Assert bit patterns, not just counts
+- Binary comparisons minimize fitness. This is the actual default. No shared maximize/minimize contract is claimed.
+- The `FitnessWeightedSelector` class named in earlier versions of this document does not exist. The weighted test is `FitnessWeightedSelectorTest`, which exercises the selectors listed above.
 
 ---
 
-### 6. Elitism (`elitist.c`)
+## 5. Generation Gap
 
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Elite preservation | `elitism/ElitismHandler.preserveElites()` | Equivalent | Best individuals copied to next gen |
-| Elite count | `config/Constants.DEFAULT_ELITISM_ENABLED` | Equivalent | Boolean flag (1 elite or none) |
-| Comparison (best/worst) | `ElitismHandler` | **Unverified** | Direction-aware comparison needed |
+`selection/GapHandler` provides two overloads with different survivor-indexing behavior. Neither is claimed to be identical to the other, and neither was changed in R8A.
 
-**Fixture Needed:**
-- `src/test/resources/gaucsd/elitism-enabled-sphere-problem.txt` — Elite indices across 10 generations
+| Overload | Current behavior | Evidence |
+|----------|------------------|----------|
+| Population overload (`GapHandler.java`, lines 21–24 region) | Rejects a null RNG, including singleton cases. Shuffles and replaces with the population-based survivor selection. | `GapHandlerTest#gapHandlerRejectsNullRandomGenerator`; `#populationGapHandlerFisherYatesExactSequence`; `#populationGapResultIsIndependentOfGlobalRandomUtilsSeed`. |
+| Array overload (`GapHandler.java`, lines 64–66 region) | Rejects a null RNG. Uses index-array survivor indexing. Its exact sequence is asserted for six values and eight integer draws, with zero doubles. | `GapHandlerTest#arrayGapHandlerFisherYatesExactSequence`; `#arrayGapResultIsIndependentOfGlobalRandomUtilsSeed`. |
 
----
-
-### 7. Evaluation & Fitness
-
-#### Evaluation (`evaluate.c`)
-
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Problem evaluation | `evaluation/FitnessEvaluator.evaluate()` | Equivalent | Call problem's objective function |
-| Cache invalidation | `Individual.setNeedsEvaluation()` | Equivalent | Skip re-eval if unchanged |
-| DPE integration | `dpe/DPEngine` | Equivalent | Optional heuristic evaluation |
-| Evaluation counting | `MainSimulator` statistics | **Unverified** | Correct count including DPE? |
-
-#### Measurement (`measure.c`)
-
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Online population stats | `measure/MeasureEngine` | Equivalent | Online mean/min/max/std |
-| Offline (best-ever) | `track/BestSetManager` | Equivalent | Best solution track |
-| Generation gap effect | Combination of gap + elitism | Unverified | Interaction needs test |
-| Average fitness tracking | `MeasureEngine.getOnline()` | Equivalent | Population mean |
-
-**Fixture Needed:**
-- `src/test/resources/gaucsd/measure-stats-10-generations.txt` — Generation-wise online/offline values
+GAucsd `gap.c` equivalence is **unverified**. The former "array overload missing null check" issue is resolved and is not a current defect.
 
 ---
 
-### 8. Convergence & Stopping (`converge.c`)
+## 6. Genetic Operators
 
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Genetic bias | `analysis/ConvergenceChecker.getBias()` | Unverified | Per-bit divergence measure |
-| Convergence bits | `analysis/ConvergenceChecker.getConvergedBits()` | Unverified | Bit count reaching bounds |
-| Lost bits | `analysis/ConvergenceChecker.getLostBits()` | Unverified | Bits fixed to single value |
-| Stagnation detection | `core/DoneChecker` | Unverified | No improvement for N generations |
-| Sigma diversity | `measure/MeasureEngine` | Unverified | Population standard deviation |
-
-**Critical Test:**
-- Verify convergence detection matches GAucsd timing on identical seed
-- Golden fixture: `src/test/resources/gaucsd/convergence-onemax-31bits.txt`
+| JSGA | Current behavior | Classification | Evidence |
+|------|------------------|----------------|----------|
+| `recombine/mutation/BitFlipMutation` (implements `Mutation`) | Per-bit flip with the configured intermediate probability. Clears padding. | Characterized JSGA behavior | `MutationOperatorTest#bitFlipAtRateOneFlipsEveryLogicalBitAndKeepsPaddingClear`, `#bitFlipMutationUsesTheConfiguredIntermediatePerBitProbability`. GAucsd `mutate.c` equivalence and per-bit RNG draw order are **unverified**. |
+| `recombine/mutation/AdaptiveBitFlipMutation` | Adaptive rate, capped at 1 (JSGA extension). | JSGA/GAlib-inspired extension | `MutationOperatorTest#adaptiveBitFlipCapsTheAdjustedRateAtOne`, `#disabledAdaptiveFlagUsesExactlyTheBaseBitFlipRate`. |
+| `recombine/mutation/SwapMutation`, `GaussianMutation` | Extension operators. | JSGA/GAlib-inspired extension | `MutationOperatorTest#swapMutationPreservesTheNumberOfSetBitsAndSourceGenome`; `#gaussianMutationProducesValidDirtyOffspringWhenTheSeededPerturbationChangesBits`. |
+| Crossover (`OnePointCrossover`, `TwoPointCrossover`, `UniformCrossover`) | Standard binary crossover operators. | Characterized JSGA behavior | Source inspection; GAucsd `cross.c` equivalence is **unverified**. |
+| `core/Recombination` / `core/GeneticOperators` | Applies crossover and mutation at configured rates. | Characterized JSGA behavior | Golden configuration uses crossover rate 0 and mutation rate 0.01. |
 
 ---
 
-### 9. DPE (Dynamic Parameter Encoding) (`dpe.c`)
+## 7. Elitism
 
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Dynamic parameter encoding | `dpe/DPEngine` | Equivalent | Adaptive bit allocation for real-valued parameters |
-| Heuristic evaluation | Optional application | Equivalent | Can be disabled; not mandatory |
-| Cache invalidation on DPE update | `DPEngine.apply()` | Unverified | What cache entries are invalidated? When exactly? |
-| Ordering with generation gap | Sequence with gap filling | Unverified | Does order of DPE vs gap affect result? |
-
-**Terminology Correction:**
-- **DPE = Dynamic Parameter Encoding** (NOT Deme-Parallel Evaluation)
-- Allocates bits adaptively to parameters based on convergence state
-- Reduces search space for converged parameters; increases resolution for active ones
-
-**Golden Run Evidence (Phase 0B):**
-- Sphere problem with DPE (seed 42, 3 generations) captured in fixture
-- Verifies DPE application doesn't break determinism
-- No architecture rewrite needed; feature works as designed
-
-**Fixtures Still Needed:**
-- `src/test/resources/gaucsd/dpe-realvalued-seed-999.txt` — Real-valued problem with DPE enabled
-- Hand-verified bit allocation changes per generation
+| JSGA | Current behavior | Classification | Evidence |
+|------|------------------|----------------|----------|
+| `elitism/ElitismHandler` | Preserves the lowest-fitness individual (minimization) and replaces the worst child. Disabled elitism leaves the population unchanged. | Characterized JSGA behavior | `ElitismHandlerTest#preservesLowestFitnessIndividualRegardlessOfItsPositionAndReplacesWorstChild`, `#doesNotReplaceExistingEliteOrModifyPopulationWhenDisabled`, `#restoresEliteFitnessWhenMatchingGenomeHasWorseAdjustedFitness`, `#rejectsNullAndEmptyPopulationsWhenEnabled`. GAucsd `elitist.c` equivalence is **unverified**. |
 
 ---
 
-### 10. Schema Analysis (`schema.c`)
+## 8. DPE (Dynamic Parameter Encoding)
 
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Bit-position tracking | `schema/SchemaAnalyzer` | Unverified | Per-position allele frequencies |
-| Schema statistics | Optionally reported | Unverified | Incremental or batch? |
-| Performance impact | Optional | Equivalent | Can be disabled |
+**Terminology:** DPE means **Dynamic Parameter Encoding**. It is not Deme-Parallel Evaluation.
 
-**Fixture Needed:**
-- `src/test/resources/gaucsd/schema-onemax-generation-5.txt` — Bit counts per position
+| JSGA | Current behavior | Classification | Evidence |
+|------|------------------|----------------|----------|
+| `dpe/DPEngine.decodeParameters` | Decodes contiguous parameter segments using configured scales and base values. Skips disabled segments. | Characterized JSGA behavior | `DPEngineTest#decodesContiguousParameterSegmentsUsingConfiguredScales`, `#disabledSegmentsAreSkippedAndZoomHandlesCrossByteSegments`, `#decodingRejectsInvalidSegmentsAndNonFiniteDecodedValues`. |
+| `dpe/DPEngine.apply` (range zoom) | Detects rare alleles and zooms the configured parameter range, writing the adjusted range. | Characterized JSGA behavior | `DPEngineTest#zoomsRareAllelesAndWritesTheAdjustedRange`, `#zoomsBothRareAlleleDirectionsAndTheAlternateAllele`, `#applyRejectsIndividualsWithInvalidConfiguredGenomeShape`. |
+| `DPEngine.getLastZoomGeneration` | Reports the last generation in which a zoom was applied. | Characterized JSGA behavior | Source inspection. |
+| Configuration validation | Rejects incomplete configuration and mismatched populations. | Characterized JSGA behavior | `DPEngineTest#validatesEveryConfigurationAndRuntimeStateBoundary`, `#rejectsIncompleteConfigurationAndMismatchedPopulations`; `DPEConfigurationTest`. |
 
----
+Not claimed: adaptive bit reallocation, parallel evaluation, GAucsd `dpe.c` equivalence, cache-invalidation timing, and ordering relative to gap filling. These are **unverified**.
 
-### 11. Best Solution Tracking (`best.c`)
-
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Single best-ever solution | `track/BestSetManager` | Equivalent | Minimum fitness found (minimization objective) |
-| Best per generation | Reporting/output | Equivalent | Recorded each generation |
-| Fitness tracking | Online comparison | Equivalent | New candidate replaces if fitness is lower |
-| Elite reference | Combined with `ElitismHandler` | Unverified | Interaction model: do elites override best-set? |
-
-**Terminology Clarification:**
-- **Best fitness** = LOWEST fitness value (minimization problem)
-- `BestSetManager` compares candidates with `<` operator, not `>` (minimization, not maximization)
-- Reports show "Best: X.XX" where X is the minimum observed
-- Misleading terminology like "highest fitness" MUST be avoided in this context
-
-**Golden Run Evidence (Phase 0B):**
-- Best-set evolution tracked in fixture: 2.00 → 1.42 → 1.21 (decreasing, as expected for minimization)
-- Shows proper best-tracking across generations
-- Verifies comparison direction is correct
-
-**Fixtures Still Needed:**
-- `src/test/resources/gaucsd/best-set-evolution-onemax.txt` — OneMax run (maximization encoded as minimization via negation) for direction validation
+Golden evidence: the sphere golden run enables DPE with positions 7 and 13, factors 0.1 and 0.1, and bases -1 and -1 (see Section 11).
 
 ---
 
-### 12. Checkpointing & Restart (`checkpt.c`, `restart.c`)
+## 9. Checkpoint and Restart
 
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Checkpoint write | `checkpoint/CheckpointWriter` | Partial | Writes generation, population, RNG snapshot, and evaluation count; other state is not restored (see evidence table) |
-| Checkpoint read | `checkpoint/CheckpointReader` | Partial | Restores generation, population, evaluation count, and the 4-value RNG snapshot only |
-| RNG state | `checkpoint/CheckpointState` | Verified (serialization) | 4-value snapshot round-trip is asserted; no generator-level stream test |
-| Generation counter | Preserved | Verified | Resume starts at saved generation |
-| Statistics state | `measure/MeasureEngine` | **Not serialized** | Fresh engine on restart |
-| Best-set state | `track/BestSetManager` | **Not serialized** | Fresh best-set on restart; only the population best is written as a `Best:` block and not read back |
+### 9.1 Current status
 
-### Checkpoint and Restart Evidence Table
+| GAucsd | JSGA | Classification | Limit |
+|--------|------|----------------|-------|
+| Checkpoint write (`checkpt.c`) | `checkpoint/CheckpointWriter` | Partially verified | Writes generation, population, RNG snapshot when present, and evaluation count when at least zero. Optional sections are written only when the caller supplies them. |
+| Checkpoint read (`restart.c`) | `checkpoint/CheckpointReader` | Partially verified | Restores generation, population, evaluation count (when present), and the four-value RNG snapshot. |
+| RNG state | `checkpoint/CheckpointState` | Verified (serialization) | Four-value file snapshot round trip is asserted. In-memory integer/cached-Gaussian/double restoration is separately asserted by `EncodingUtilitiesTest#randomSnapshotRestoresPrimitiveAndGaussianSequence`. The file round-trip test does not itself compare a subsequent generator stream, and complete lifecycle replay is not established. |
+| Statistics, best set, DPE, schema, convergence, done state | Various | Not serialized | Recreated on restart. See Section 9.2. |
+
+### 9.2 Evidence table (R6, retained)
 
 Scope: the checkpoint file produced by `MainSimulator`. "Serialized" describes what `CheckpointWriter` writes and `CheckpointReader` restores. Status definitions:
 - **Verified:** an exact-value test asserts the restored state.
@@ -313,96 +182,106 @@ Scope: the checkpoint file produced by `MainSimulator`. "Serialized" describes w
 
 ---
 
-### 13. Configuration & I/O (`input.c`, `setflag.c`, `report.c`)
+## 10. Convergence, Stopping, Measurement, and Best Set
 
-| GAucsd | JSGA | Classification | Notes |
-|--------|------|-----------------|-------|
-| Properties file parsing | `config/FlagConfigurator` | Modernized | Same keys/values, Java overloads |
-| Command-line args | `MainSimulator.main()` | Equivalent | Accept path or default |
-| Configuration defaults | `config/Constants` | Equivalent | Same hardcoded fallbacks |
-| Report generation | `report/GaOutputWriter` | Modernized | Same output format (TBD) |
-| Statistics reporting | `report/ReportGenerator` | Unverified | Headers/columns match? |
+| JSGA | Current behavior | Classification | Evidence |
+|------|------------------|----------------|----------|
+| `analysis/ConvergenceChecker` | Counts lost and converged bits from the population. Thresholds of 0 disable stagnation detection. | Characterized JSGA behavior | `ConvergenceCheckerTest#analyze_ShouldIdentifyLostAndConvergedBits` (asserts lost count = 1, converged count = 1, bias within [0, 1]); `#configuredStagnationThresholdControlsConvergenceAndZeroDisablesIt`. GAucsd `converge.c` equivalence is **unverified**. |
+| `core/DoneChecker` | Plateau counts from the first observed best and resets on minimizing improvement. Trial limit terminates at or above the limit, and zero disables it. | Characterized JSGA behavior | `DoneCheckerTest#plateauCountsFromFirstObservedBestAndResetsOnMinimizingImprovement`; `#trialLimitTerminatesAtOrAboveLimitAndZeroDisablesIt`. |
+| `measure/MeasureEngine` | Minimization metrics, implicit trial counts, sigma window, cumulative evaluation count. | Characterized JSGA behavior | `MeasureEngineTest#tracksMinimizationMetricsAndCumulativeObjectiveEvaluationCount`; `#implicitTrialCountsAndNegativeWindowUseTheSigmaFormula`. GAucsd `measure.c` equivalence is **unverified**. |
+| `track/BestSetManager` | Maintains a bounded archive with configurable duplicate handling (`allowDuplicates`; when false, a candidate with an identical genotype is rejected). Eligible candidates are cloned into available slots. Once full, the highest-fitness (worst) archived entry is replaced only when the candidate has lower fitness. Results are returned in ascending fitness order. A candidate can enter the archive without beating its best entry. Minimization is the only supported direction; the archive is not serialized in checkpoints (Section 9.1). | Characterized JSGA behavior | `BestSetManagerTest#retainsBestUniqueGenotypesInAscendingFitnessOrder`; `#supportsDuplicatesOnlyWhenRequestedAndValidatesInputs`. |
 
-**Fixture Needed:**
-- `src/test/resources/gaucsd/jsga.properties` — Valid config file
-- `src/test/java/com/rafaelgpq/jsga/gaucsdcompat/ConfigurationCompatibilityTest.java`
+Terminology: "best fitness" means the lowest value (minimization). Do not use "highest fitness" for this objective.
 
----
-
-## Known Gaps & Unimplemented Behaviors
-
-| Feature | GAucsd | JSGA | Status | Reason |
-|---------|--------|------|--------|--------|
-| Multi-population (island model) | ✓ | Partial | Legacy | Incomplete; in-progress enhancement |
-| Constraint handling | ✓ | Limited | Unverified | Problem-specific; not generic |
-| Local search | ✓ | Partial | Legacy | Hill-climb only; 2-opt queued for Phase 4 |
-| Symbolic regression | ✓ | ✓ | Unverified | Generic engine; not GAucsd path |
-| Steady-state evolution | ✗ (not in original) | ✗ | Deferred | Phase 7 scope |
-| Multi-objective | ✗ (not in original) | ✗ | Not planned | Distinct problem; different algorithm |
+Interaction between elites and the best set, and the effect of the generation gap on measurements, are **unverified**.
 
 ---
 
-## Testing Strategy: The Golden Run
+## 11. Golden Run and Testing Strategy
 
-A **golden run** is the authoritative baseline:
+The golden configuration is the one used by `GoldenRunSphereTest` (`src/test/java/com/rafaelgpq/jsga/gaucsdcompat/GoldenRunSphereTest.java`, lines 98–116):
 
-1. **Single Seed Selection:** Pick seed = 42 (arbitrary but fixed)
-2. **Small Problem:** Sphere or OneMax, 8 bits, pop 4, 5 generations
-3. **Known Configuration:** No DPE, elitism on, gap 0.4
-4. **Manual Verification:** Calculate expected offspring/survivors by hand
-5. **Fixture Capture:** Save:
-   - Population after each generation (genes + fitness)
-   - RNG draw sequence (for debugging)
-   - Best-set evolution
-   - Checkpoint output
-   - Resume equivalence
+| Setting | Value |
+|---------|-------|
+| Problem | Sphere |
+| Selection | Rank |
+| Seed | 42 |
+| Population | 4 individuals |
+| Gene length | 13 bits |
+| Max generations | 3 (snapshots at 0, 1, and 2) |
+| Generation gap | 0.25 |
+| Mutation rate | 0.01 |
+| Crossover rate | 0 |
+| Elitism | Enabled |
+| Convergence | Disabled |
+| Done termination | Disabled |
+| DPE | Enabled (positions 7 and 13; factors 0.1 and 0.1; bases -1 and -1) |
 
-6. **Comparison:** JSGA output must match fixture exactly
-7. **Regression Test:** Any change that alters output fails the test
+**Comparison:** The test compares the complete captured text, after CRLF-to-LF normalization, against `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt`. It runs under `Locale.US` and `Locale.GERMANY`. This is a regression check of JSGA's captured output. It is **not** proof of full-precision equality of every internal field, and it is not proof of equivalence with original GAucsd output.
 
-**Golden Run Location:** `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt`
+**Not exercised by the golden run:** convergence and done-termination. Restart and resume are covered only by the R6 evidence in Section 9.
 
----
-
-## Intentional Differences (Allowed)
-
-| Difference | GAucsd | JSGA | Justification |
-|-----------|--------|------|----------------|
-| RNG implementation | 32-bit MT | Java Random (64-bit) | Java 17 standard; different but deterministic |
-| Floating-point math | C double | Java double | Identical semantics per IEEE 754 |
-| Object allocation | Static arrays | Dynamic OOP | Standard Java practice |
-| Error handling | Exit on error | Exception-based | Java convention |
-| Reporting precision | Printf format | String format | Precision preserved |
-
-**Rule:** If behavior diverges, the difference must be:
-1. Documented here
-2. Tested (golden fixture or exact equivalence test)
-3. Consciously chosen (not accidental)
+**Planned (not implemented):** Cross-language same-seed comparison with GAucsd, GAucsd super-uniform initialization golden draws, and a 50-generation checkpoint/restart comparison.
 
 ---
 
-## Verification Checklist (Phase 0B Gate)
+## 12. Configuration and I/O
 
-- [ ] `GAUCSD_COMPATIBILITY.md` complete and reviewed
-- [ ] `adr/0001-preserve-gaucsd-binary-engine.md` approved
-- [ ] Golden fixtures captured in `src/test/resources/gaucsd/`
-- [ ] `PackedBinaryCompatibilityTest` written and passing
-- [ ] `GenerationGapCompatibilityTest` written and passing
-- [x] `CheckpointRoundTripTest` written and passing (serialization evidence only; full-lifecycle replay is not verified, see Checkpoint and Restart Evidence Table)
-- [ ] All "Unverified" entries have corresponding test classes
-- [ ] No unexplained divergences from GAucsd behavior
-- [ ] Coverage ≥95% line, ≥85% branch (same gates as before)
-- [ ] All 255 existing tests still passing
+| GAucsd | JSGA | Classification | Evidence / limit |
+|--------|------|----------------|------------------|
+| Properties file parsing (`input.c`, `setflag.c`) | `config/FlagConfigurator`, `config/InputParser` | Characterized JSGA behavior | Source inspection; GAucsd key and default equivalence is **unverified**. |
+| Command-line path | `MainSimulator.main()` | Characterized JSGA behavior | Accepts a path or uses the default. |
+| Configuration defaults | `config/Constants` | Characterized JSGA behavior | Values are JSGA defaults; equivalence to GAucsd fallbacks is **unverified**. |
+| Report generation (`report.c`) | `report/GaOutputWriter`, `report/ReportGenerator` | Characterized JSGA behavior | `ReportGeneratorTest#computesColumnMeansAndSampleVariancesAndIgnoresHeader`. GAucsd report format is **unverified**. Human-readable output follows the locale contract in Section 3. |
 
 ---
 
-## References
+## 13. Known Gaps and Unimplemented Behaviors
 
-- **GAucsd Source:** Original C implementation (not included; source inspected separately)
-- **JSGA Repository:** `/Users/rafaelpadron/IdeaProjects/JSGA/`
-- **Related Documents:**
-  - `JSGA-All-Phases-Copilot-Handoff.md` — Implementation roadmap
-  - `adr/0001-preserve-gaucsd-binary-engine.md` — Architecture decision record
+| Feature | Status | Reason |
+|---------|--------|--------|
+| Island-model / multi-population | Partial | Incomplete; `diversity/IslandModelStrategy` exists but is not part of the verified baseline. |
+| Constraint handling | Unverified | Problem-specific; not generic. |
+| Local search (2-opt) | Present as private TSP helper; reusable operator planned | Private TSP 2-opt improvement is already implemented in `TspProblem.improve` and invoked by its crossover and mutation. A separately reusable, explicitly configurable local-search operator remains planned for the permutation phase. This inspection establishes source presence; it does not certify an independently tested reusable operator. Not part of the verified GAucsd baseline. |
+| Symbolic regression | Unverified | Generic engine; not a GAucsd path. |
+| Steady-state evolution | Deferred | Later phase scope. |
+| Multi-objective | Not planned | Distinct problem; different algorithm. |
+| Full-state checkpoint support | Partial | See Section 9. |
+
+---
+
+## 14. Implementation choices and unverified comparisons
+
+| Difference | GAucsd | JSGA | Status |
+|-----------|--------|------|--------|
+| Output locale | Not verified in the original | `Locale.US` for human-readable output | Documented and tested by the US/Germany golden test. |
+| Random generator | Not verified in the original | Nested `StatefulRandom` in `RandomUtils`, with a `java.util.Random`-derived stream and cached Gaussian state | Documented in Section 3. Original lineage is unverified. |
+| Object model | Unverified; original representation/allocation not inspected | Java objects (a JSGA implementation choice) | Not an established difference. No equivalence claim. |
+| Error handling | Original behavior not re-inspected | Java exceptions | Implementation choice. The GAucsd side is unverified. |
+
+**Rule:** A divergence must be documented here, tested, and consciously chosen. A claimed difference requires evidence for both sides. Any difference whose GAucsd side is not verified stays **unverified**. Do not infer original GAucsd behavior from C as a language.
+
+---
+
+## 15. Verification Status (Phase 0B Gate)
+
+Counts, coverage, and pass/fail status are intentionally not stated here. They are stale or unmeasured until R8B produces fresh evidence.
+
+- [x] Current compatibility map reconciled with R7 and source (this document, R8A)
+- [x] Historical Phase 0A and 0B completion reports marked superseded (R8A)
+- [ ] One clean build and generated test/coverage evidence (R8B)
+- [ ] Final Phase 0B review and approval (not started)
+- [ ] `adr/0001-preserve-gaucsd-binary-engine.md` reviewed against this document
+- [ ] Unverified entries resolved or explicitly accepted as limitations
+
+---
+
+## 16. References
+
+- **GAucsd source:** Not included in this snapshot. Not inspected for R8A.
+- **R7 subsystem table:** `docs/phase-reports/PHASE-0B-SUBSYSTEM-VERIFICATION.md`
+- **Closure report:** `docs/phase-reports/phase-0B-closure-completion.md`
+- **ADR:** `docs/adr/0001-preserve-gaucsd-binary-engine.md`
 
 ---
 
@@ -410,5 +289,5 @@ A **golden run** is the authoritative baseline:
 
 | Version | Date | Author | Change |
 |---------|------|--------|--------|
-| 1.0 | 2026-10-05 | Copilot | Initial mapping |
-
+| 1.0 | 2026-10-05 | Copilot | Initial mapping (superseded; contained unsupported equivalence labels) |
+| 1.1 | 2026-11-25 | Copilot | Phase 0B-R8A reconciliation with R7 evidence and source; checkpoint table retained |

@@ -44,7 +44,7 @@ Each row cites an existing test method and the assertion that supports the claim
 | 13 | Gap handling (array overload) | Not inspected | `GapHandler` array overload | Characterized JSGA behavior | `GapHandlerTest#arrayGapHandlerFisherYatesExactSequence`; `GapHandlerTest#arrayGapResultIsIndependentOfGlobalRandomUtilsSeed` | Exact-sequence test asserts array `[12,14,2,0,4,99]`, exact bounds, eight integer draws, zero double draws, and an unchanged global RNG snapshot; the independence test asserts the global seed does not affect the result | Survivor indexing differs from the population overload |
 | 14 | Gap fractional truncation and singletons | Name cites GAucsd; not verified | Fractional gap truncates; singleton populations supported | Characterized JSGA behavior | `GapHandlerTest#fractionalGapTruncatesLikeGAucsdAndSupportsSingletonPopulations` | Asserts replacement counts for fractional gaps and singleton inputs | Test name claims GAucsd; the assertions do not prove it |
 | 15 | Gap null validation | Not applicable | Both overloads reject a null generator | Characterized JSGA behavior | `GapHandlerTest#nullGeneratorIsRejectedForSingletonPopulationsOnBothOverloads` and `GapHandlerTest#gapHandlerRejectsNullRandomGenerator` | Null generator throws on both overloads, including singleton populations | Validation only |
-| 16 | Mutation (bit flip) | Not inspected | `MutationOperator` bit-flip at configured rate | Characterized JSGA behavior | `MutationOperatorTest#bitFlipAtRateOneFlipsEveryLogicalBitAndKeepsPaddingClear` | Rate 1 flips every logical bit and keeps padding clear | No GAucsd comparison |
+| 16 | Mutation (bit flip) | Not inspected | `BitFlipMutation` implementing the `Mutation` contract, bit-flip at configured rate | Characterized JSGA behavior | `MutationOperatorTest#bitFlipAtRateOneFlipsEveryLogicalBitAndKeepsPaddingClear` | Rate 1 flips every logical bit and keeps padding clear | No GAucsd comparison |
 | 17 | Mutation (swap) | Not inspected | Swap mutation preserves set-bit count | Characterized JSGA behavior | `MutationOperatorTest#swapMutationPreservesTheNumberOfSetBitsAndSourceGenome` | Asserts set-bit count and source genome preserved | No GAucsd comparison |
 | 18 | Crossover (one- and two-point) | Not inspected | One- and two-point crossover on logical loci | Characterized JSGA behavior | `CrossoverOperatorTest#onePointAndTwoPointCrossoverPreserveTheirExpectedSegmentShapes` | Asserts expected segment shapes | No GAucsd comparison |
 | 19 | Elitism | Not inspected | `ElitismHandler` preserves the lowest-fitness individual | Characterized JSGA behavior | `ElitismHandlerTest#preservesLowestFitnessIndividualRegardlessOfItsPositionAndReplacesWorstChild` | Elite survives and replaces the worst child | No GAucsd comparison |
@@ -85,11 +85,11 @@ Each row cites an existing test method and the assertion that supports the claim
 
 ## Factual Contradictions Outside R7 (not repaired here)
 
-Listed for the separately bounded documentation step. Do not treat these files as current evidence until reconciled.
+R8A status: items below were reconciled or explicitly superseded in R8A, with the authoritative current statements in `docs/GAUCSD_COMPATIBILITY.md` (v1.1). Historical reports carry superseded banners and their bodies are preserved.
 
-1. `docs/GAUCSD_COMPATIBILITY.md:96` describes the golden fixture as SUS-based; the fixture uses Rank selection.
-2. `docs/GAUCSD_COMPATIBILITY.md:116` says the array overload is missing its RNG null check; `GapHandler.java:65-66` and `GapHandlerTest#gapHandlerRejectsNullRandomGenerator` show it is present. `docs/phase-reports/phase-0A-completion.md:106-108` repeats the stale issue.
-3. `docs/GAUCSD_COMPATIBILITY.md` lines 33, 35, 38, 51, 77–79, 139, and others label Java behavior "Equivalent" or "Original GAucsd SUS" without a direct GAucsd comparison. Line 50 correctly marks random initialization as Unverified.
-4. `docs/phase-reports/phase-0B-completion.md:3` says "COMPLETE"; line 123 says output matches the fixture "byte-for-byte" (the test compares text after CRLF-to-LF normalization); line 196 says "Documentation complete".
-5. `docs/phase-reports/phase-0A-completion.md:5` and `:246` say "COMPLETE" and "READY FOR EXTERNAL REVIEW" for Phase 0A.
-6. `docs/phase-reports/phase-0B-coverage-summary.txt:40-41` reports 296 tests passed; this predates the later removals and is not current evidence.
+1. Reconciled in R8A: the golden fixture is Rank-selection based, not SUS (`GAUCSD_COMPATIBILITY.md` Section 11).
+2. Reconciled in R8A: the array Gap overload null-check claim is withdrawn; both overloads reject null RNG. The stale statement in `phase-0A-completion.md` is superseded by its banner.
+3. Reconciled in R8A: unsupported "Equivalent" and "Original GAucsd" labels were removed from the compatibility map; unverified provenance is stated explicitly.
+4. Superseded by banner in R8A: `phase-0B-completion.md` "COMPLETE", "byte-for-byte", and "Documentation complete" claims. The fixture comparison is CRLF-to-LF normalized text.
+5. Superseded by banner in R8A: `phase-0A-completion.md` "COMPLETE" and "READY FOR EXTERNAL REVIEW" claims.
+6. Remaining for R8B: `phase-0B-coverage-summary.txt` and `phase-0B-test-summary.txt` (stale 296-test counts) remain pending fresh clean-build metrics. They are not current evidence.
