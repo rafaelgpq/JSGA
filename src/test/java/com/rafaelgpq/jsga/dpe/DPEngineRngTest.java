@@ -103,7 +103,7 @@ class DPEngineRngTest {
                 new double[4], 2, 1, 1, 2, tempDir.resolve("unused.log").toString(), random);
 
         assertThat(engine.decodeParameters(new byte[]{0x0B}, 8, false)).containsExactly(7.5, -1.0);
-        assertThat(engine.decodeParameters(new byte[]{0x0B}, 8, false)).containsExactly(7.5, -1.0);
+        assertThat(engine.decodeParameters(new byte[]{0x0B}, 8, true)).containsExactly(5.5, -1.0);
         random.assertDoubleConsumption(0);
         random.assertIntConsumption(0);
     }
@@ -171,9 +171,11 @@ class DPEngineRngTest {
             legacy.apply(actualPopulation, 2, 17);
 
             Population expectedPopulation = zeroPopulation(4, 8);
-            zoomEngine(StatefulRandom.restore(advanced), tempDir.resolve("legacy-reference.log"))
+            StatefulRandom restoredReference = StatefulRandom.restore(advanced);
+            zoomEngine(restoredReference, tempDir.resolve("legacy-reference.log"))
                     .apply(expectedPopulation, 2, 17);
             assertThat(genes(actualPopulation)).containsExactly(genes(expectedPopulation));
+            assertThat(RandomUtils.snapshot()).containsExactly(restoredReference.snapshot());
 
             Population reseededPopulation = zeroPopulation(4, 8);
             DPEngine reseededLegacy = new DPEngine(new int[]{3}, new double[]{1.0}, new double[]{0.0},

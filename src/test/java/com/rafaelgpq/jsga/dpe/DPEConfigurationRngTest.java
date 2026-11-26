@@ -68,9 +68,11 @@ class DPEConfigurationRngTest {
             legacy.apply(actual, 2, 17);
 
             Population expected = zeroPopulation(4, 8);
+            StatefulRandom restoredReference = StatefulRandom.restore(advanced);
             configuration.createEngine(1, 2, 4, tempDir.resolve("legacy-reference.log").toString(),
-                    StatefulRandom.restore(advanced)).apply(expected, 2, 17);
+                    restoredReference).apply(expected, 2, 17);
             assertThat(genes(actual)).containsExactly(genes(expected));
+            assertThat(RandomUtils.snapshot()).containsExactly(restoredReference.snapshot());
 
             DPEngine reseeded = configuration.createEngine(1, 2, 4, tempDir.resolve("legacy-reseed.log").toString());
             RandomUtils.initialize(991L);
@@ -107,15 +109,29 @@ class DPEConfigurationRngTest {
     @Test
     void legacyFactoryEnginesAlsoKeepConfigurationStateIsolated() throws Exception {
         DPEConfiguration configuration = zoomConfiguration();
-        DPEngine injected = configuration.createEngine(1, 2, 4, tempDir.resolve("zoomer.log").toString(),
-                new ScriptedRandomGenerator(ZOOM_DRAWS));
-        DPEngine legacy = configuration.createEngine(1, 2, 4, tempDir.resolve("legacy-b.log").toString());
+        long[] originalGlobal = RandomUtils.snapshot();
+        try {
+            DPEngine a = configuration.createEngine(
+                    1, 2, 4, tempDir.resolve("legacy-a.log").toString());
+            DPEngine b = configuration.createEngine(
+                    1, 2, 4, tempDir.resolve("legacy-b.log").toString());
+            assertThat(b.decodeParameters(FIXED_GENE, 8, false))
+                    .containsExactly(6.0);
 
-        injected.apply(zeroPopulation(4, 8), 2, 17);
+            RandomUtils.initialize(42L);
+            a.apply(zeroPopulation(4, 8), 2, 17);
 
-        assertThat(legacy.decodeParameters(FIXED_GENE, 8, false)).containsExactly(6.0);
-        DPEngine created = configuration.createEngine(1, 2, 4, tempDir.resolve("legacy-c.log").toString());
-        assertThat(created.decodeParameters(FIXED_GENE, 8, false)).containsExactly(6.0);
+            assertThat(a.decodeParameters(FIXED_GENE, 8, false))
+                    .containsExactly(3.0);
+            assertThat(b.decodeParameters(FIXED_GENE, 8, false))
+                    .containsExactly(6.0);
+            DPEngine fresh = configuration.createEngine(
+                    1, 2, 4, tempDir.resolve("legacy-c.log").toString());
+            assertThat(fresh.decodeParameters(FIXED_GENE, 8, false))
+                    .containsExactly(6.0);
+        } finally {
+            RandomUtils.restore(originalGlobal);
+        }
     }
 
     private DPEConfiguration zoomConfiguration() throws Exception {
