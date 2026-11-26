@@ -144,6 +144,7 @@ class MainSimulatorRngTest {
     void uniformCrossoverWithGaussianMutationCompletesAndCheckpoints() throws Exception {
         assertVariantCompletes(variant -> {
             variant.setProperty("crossover.type", "uniform");
+            variant.setProperty("crossover.rate", "1");
             variant.setProperty("mutation.type", "gaussian");
             variant.setProperty("mutation.rate", "0.2");
         }, 21L);
@@ -232,12 +233,14 @@ class MainSimulatorRngTest {
         resume.setProperty("restart.file", firstSegment.toString());
         resume.setProperty("checkpoint.file", resumed.toString());
         runSimulator(writeConfig(resume));
+        assertThat(RandomUtils.snapshot()).containsExactly(global);
 
         Properties full = oracleProperties(42L);
         full.setProperty("mutation.type", "gaussian");
         full.setProperty("max.generations", "4");
         full.setProperty("checkpoint.file", uninterrupted.toString());
         runSimulator(writeConfig(full));
+        assertThat(RandomUtils.snapshot()).containsExactly(global);
 
         assertCheckpointsEqual(readState(uninterrupted, 13, 5), readState(resumed, 13, 5));
     }
@@ -271,11 +274,15 @@ class MainSimulatorRngTest {
     @Test
     void failureAfterSetupLeavesGlobalRngUntouched() throws Exception {
         Properties properties = baseProperties();
+        properties.setProperty("initialization.type", "random");
         properties.setProperty("problem", "com.rafaelgpq.jsga.problem.DoesNotExistProblem");
         Path config = writeConfig(properties);
         long[] global = advancedGlobalState(81L);
 
-        assertThatThrownBy(() -> runSimulator(config)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> runSimulator(config))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Unable to create configured problem")
+                .hasMessageContaining("DoesNotExistProblem");
 
         assertThat(RandomUtils.snapshot()).containsExactly(global);
     }
