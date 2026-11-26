@@ -1,0 +1,213 @@
+package com.rafaelgpq.jsga.optimization.selection;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.rafaelgpq.jsga.optimization.ObjectiveDirection;
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+
+class TournamentParentSelectionTest {
+
+    @Test
+    void constructorRejectsNonPositiveTournamentSizes() {
+        assertThatThrownBy(() -> new TournamentParentSelection(0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new TournamentParentSelection(-1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void prepareRejectsInvalidArgumentsEvenWithZeroBudget() {
+        ParentSelection policy = new TournamentParentSelection(2);
+        List<Double> valid = List.of(1.0, 2.0);
+
+        assertThatThrownBy(() -> policy.prepare(null, ObjectiveDirection.MINIMIZE, 0L))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> policy.prepare(valid, null, 0L))
+                .isInstanceOf(NullPointerException.class);
+        List<Double> withNull = new ArrayList<>();
+        withNull.add(1.0);
+        withNull.add(null);
+        assertThatThrownBy(() -> policy.prepare(withNull, ObjectiveDirection.MINIMIZE, 0L))
+                .isInstanceOf(NullPointerException.class);
+
+        assertThatThrownBy(() -> policy.prepare(List.of(), ObjectiveDirection.MINIMIZE, 0L))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> policy.prepare(List.of(Double.NaN, 1.0), ObjectiveDirection.MINIMIZE, 0L))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> policy.prepare(List.of(Double.POSITIVE_INFINITY, 1.0),
+                ObjectiveDirection.MINIMIZE, 0L)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> policy.prepare(List.of(Double.NEGATIVE_INFINITY, 1.0),
+                ObjectiveDirection.MINIMIZE, 0L)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> policy.prepare(valid, ObjectiveDirection.MINIMIZE, -1L))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new TournamentParentSelection(3).prepare(valid, ObjectiveDirection.MINIMIZE, 0L))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void scriptedMinimizeAndMaximizeChooseLiteralIndicesWithDrawCounts() {
+        assertScripted(List.of(1.0, 2.0, 3.0, 4.0), 3, ObjectiveDirection.MINIMIZE,
+                new int[] {0, 0, 3}, 0, new int[] {4, 4, 4});
+        assertScripted(List.of(1.0, 2.0, 3.0, 4.0), 3, ObjectiveDirection.MAXIMIZE,
+                new int[] {0, 0, 3}, 3, new int[] {4, 4, 4});
+        assertScripted(List.of(1.0, 2.0, 3.0, 4.0), 3, ObjectiveDirection.MINIMIZE,
+                new int[] {3, 3, 0}, 0, new int[] {4, 4, 4});
+        assertScripted(List.of(1.0, 2.0, 3.0, 4.0), 3, ObjectiveDirection.MAXIMIZE,
+                new int[] {3, 3, 0}, 3, new int[] {4, 4, 4});
+        assertScripted(List.of(-Double.MAX_VALUE, 0.0, Double.MAX_VALUE), 3, ObjectiveDirection.MINIMIZE,
+                new int[] {2, 0, 1}, 0, new int[] {3, 3, 3});
+        assertScripted(List.of(-Double.MAX_VALUE, 0.0, Double.MAX_VALUE), 3, ObjectiveDirection.MAXIMIZE,
+                new int[] {2, 0, 1}, 2, new int[] {3, 3, 3});
+        assertScripted(List.of(42.0), 1, ObjectiveDirection.MINIMIZE, new int[] {0}, 0, new int[] {1});
+        assertScripted(List.of(42.0), 1, ObjectiveDirection.MAXIMIZE, new int[] {0}, 0, new int[] {1});
+    }
+
+    @Test
+    void signedZeroTieKeepsFirstSampledWinnerAndSubnormalIsNotZero() {
+        assertScripted(List.of(0.0, -0.0, 4.0, 4.0), 3, ObjectiveDirection.MINIMIZE,
+                new int[] {1, 0, 1}, 1, new int[] {4, 4, 4});
+        assertScripted(List.of(0.0, -0.0, 4.0, 4.0), 3, ObjectiveDirection.MAXIMIZE,
+                new int[] {1, 0, 1}, 1, new int[] {4, 4, 4});
+        assertScripted(List.of(0.0, Double.MIN_VALUE, Double.MAX_VALUE), 2, ObjectiveDirection.MINIMIZE,
+                new int[] {1, 0}, 0, new int[] {3, 3});
+        assertScripted(List.of(0.0, Double.MIN_VALUE, Double.MAX_VALUE), 2, ObjectiveDirection.MAXIMIZE,
+                new int[] {0, 1}, 1, new int[] {3, 3});
+    }
+
+    @Test
+    void prepareCopiesScoresSoMutatingTheSourceListHasNoEffect() {
+        List<Double> source = new LinkedList<>(List.of(1.0, 2.0, 3.0));
+        ParentSampler sampler = new TournamentParentSelection(1)
+                .prepare(source, ObjectiveDirection.MINIMIZE, 2L);
+        source.clear();
+        source.add(-9.0);
+
+        assertThat(sampler.select(new Random(1L))).isBetween(0, 2);
+        assertThat(sampler.select(new Random(2L))).isBetween(0, 2);
+    }
+
+    @Test
+    void separatePreparationsHaveIndependentBudgets() {
+        TournamentParentSelection policy = new TournamentParentSelection(1);
+        List<Double> fitness = List.of(1.0, 2.0);
+        ParentSampler first = policy.prepare(fitness, ObjectiveDirection.MINIMIZE, 1L);
+        ParentSampler second = policy.prepare(fitness, ObjectiveDirection.MINIMIZE, 1L);
+        Random random = new Random(7L);
+
+        first.select(random);
+        assertThatThrownBy(() -> first.select(random)).isInstanceOf(IllegalStateException.class);
+        assertThat(second.select(new Random(7L))).isBetween(0, 1);
+    }
+
+    @Test
+    void sameSeedReplaysAndExhaustedZeroBudgetDoesNotDraw() {
+        ParentSelection policy = new TournamentParentSelection(2);
+        List<Double> fitness = List.of(5.0, 1.0, 9.0);
+        Random first = new Random(99L);
+        Random second = new Random(99L);
+        ParentSampler a = policy.prepare(fitness, ObjectiveDirection.MAXIMIZE, 4L);
+        ParentSampler b = policy.prepare(fitness, ObjectiveDirection.MAXIMIZE, 4L);
+        for (int i = 0; i < 4; i++) {
+            assertThat(a.select(first)).isEqualTo(b.select(second));
+        }
+        assertThat(first.nextLong()).isEqualTo(second.nextLong());
+
+        Random unused = new Random(3L);
+        ParentSampler zero = policy.prepare(fitness, ObjectiveDirection.MAXIMIZE, 0L);
+        assertThatThrownBy(() -> zero.select(unused)).isInstanceOf(IllegalStateException.class);
+        assertThat(unused.nextLong()).isEqualTo(new Random(3L).nextLong());
+    }
+
+    @Test
+    void nullRandomIsRejectedWithoutConsumingBudget() {
+        ParentSampler sampler = new TournamentParentSelection(1)
+                .prepare(List.of(1.0, 2.0), ObjectiveDirection.MINIMIZE, 1L);
+
+        assertThatThrownBy(() -> sampler.select(null)).isInstanceOf(NullPointerException.class);
+        assertThat(sampler.select(new Random(5L))).isBetween(0, 1);
+        assertThatThrownBy(() -> sampler.select(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> sampler.select(new Random(5L))).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void largeBudgetAcceptsSamplesWithoutCountBasedAllocation() {
+        ParentSampler sampler = new TournamentParentSelection(1)
+                .prepare(List.of(42.0), ObjectiveDirection.MINIMIZE, Long.MAX_VALUE);
+        Random random = new Random(0L);
+
+        for (int i = 0; i < 3; i++) {
+            assertThat(sampler.select(random)).isZero();
+        }
+        assertThat(random.nextInt(1)).isZero();
+    }
+
+    @Test
+    void seededInterleavedTraceMatchesAcceptedRunnerParentIds() {
+        assertInterleavedTrace(ObjectiveDirection.MINIMIZE, new int[] {0, 0, 0, 1, 1, 0});
+        assertInterleavedTrace(ObjectiveDirection.MAXIMIZE, new int[] {2, 3, 3, 1, 3, 3});
+    }
+
+    private static void assertInterleavedTrace(ObjectiveDirection direction, int[] expected) {
+        ParentSampler sampler = new TournamentParentSelection(3)
+                .prepare(List.of(1.0, 2.0, 3.0, 4.0), direction, 6L);
+        Random random = new Random(42L);
+        List<Integer> actual = new ArrayList<>();
+        for (int child = 0; child < 3; child++) {
+            actual.add(sampler.select(random));
+            actual.add(sampler.select(random));
+            random.nextDouble();
+        }
+
+        assertThat(actual).containsExactly(toBoxed(expected));
+        assertThat(random.nextLong()).isEqualTo(-4613416830416070574L);
+    }
+
+    private static void assertScripted(List<Double> fitness, int tournamentSize, ObjectiveDirection direction,
+                                       int[] script, int expectedIndex, int[] expectedBounds) {
+        ScriptedRandom random = new ScriptedRandom(script);
+        ParentSampler sampler = new TournamentParentSelection(tournamentSize)
+                .prepare(fitness, direction, 1L);
+
+        assertThat(sampler.select(random)).isEqualTo(expectedIndex);
+        assertThat(random.bounds).containsExactly(toBoxed(expectedBounds));
+        random.assertExhausted();
+    }
+
+    private static Integer[] toBoxed(int[] values) {
+        Integer[] boxed = new Integer[values.length];
+        for (int i = 0; i < values.length; i++) {
+            boxed[i] = values[i];
+        }
+        return boxed;
+    }
+
+    /** Strict scripted source: records bounds and fails on extra or unexpected draws. */
+    private static final class ScriptedRandom extends Random {
+        private final int[] script;
+        private final List<Integer> bounds = new ArrayList<>();
+        private int next;
+
+        ScriptedRandom(int[] script) {
+            super(0L);
+            this.script = script;
+        }
+
+        @Override
+        public int nextInt(int bound) {
+            bounds.add(bound);
+            if (next >= script.length) {
+                throw new AssertionError("Unexpected extra draw.");
+            }
+            return script[next++];
+        }
+
+        void assertExhausted() {
+            assertThat(next).as("script consumed").isEqualTo(script.length);
+        }
+    }
+}

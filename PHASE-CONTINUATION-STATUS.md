@@ -6,18 +6,19 @@ This living guide is the current snapshot. Historical reports keep the status an
 
 - **Last accepted checkpoint:** Phase 5 closed at `0f0ca0d0a0da59c93cf2026f6e837421b8e3e588`.
 - **Accepted and closed:** Foundation / Phase 0B, Phases 2–5.
-- **Current packet:** P6-A, shared direction-aware fitness weights (`selection/FitnessWeights`, with the legacy `SelectionWeights` adapter delegating at MINIMIZE). Status: **READY FOR REVIEW**. Phase 6 remains open.
+- **Last accepted packet:** P6-A at `49e60dfeab9644e11bb62f3c34a48c11c6ab2786`.
+- **Current packet:** P6-B1, prepared parent-sampling contracts (`optimization/selection/ParentSelection`, `ParentSampler`) and standalone with-replacement `TournamentParentSelection`. The generic runner is not wired yet. Status: **READY FOR REVIEW**. Phase 6 remains open.
 - **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md) (historical; not modified).
 - **Permutation guide:** [docs/PERMUTATION_GUIDE.md](docs/PERMUTATION_GUIDE.md).
 
-## Measured results (P6-A verify)
+## Measured results (P6-B1 verify)
 
 Command: `bash ./mvnw clean verify`, Oracle JDK 25.0.1, Maven wrapper 3.9.6, compiler `release 17`.
 
-- Tests: 75 suites, 560 tests, 0 failures, 0 errors, 0 skipped.
-- LINE: 3,659 covered / 66 missed = 98.2% (gate 95%).
-- BRANCH: 2,284 covered / 219 missed = 91.2% (gate 85%).
-- `FitnessWeights`: 30/30 lines and 18/18 branches covered.
+- Tests: 570 tests (560 baseline + 10 new `TournamentParentSelectionTest`), 0 failures, 0 errors, 0 skipped.
+- LINE: 3,693 covered / 66 missed = 98.24% (gate 95%).
+- BRANCH: 2,302 covered / 219 missed = 91.31% (gate 85%).
+- `TournamentParentSelection`: 23/23 lines and 12/12 branches covered; its anonymous sampler: 12/12 lines and 6/6 branches covered.
 - Golden fixture `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt` SHA-256: `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867`.
 
 ## Scope
@@ -39,8 +40,10 @@ Command: `bash ./mvnw clean verify`, Oracle JDK 25.0.1, Maven wrapper 3.9.6, com
 | Phase 5 / P5-B1 | Accepted, closed | Overflow-safe VRP capacity arithmetic |
 | Phase 5 / P5-B2, P5-B2A | Accepted, closed | Typed VRP reuse |
 | Phase 5 / P5-C | Accepted, closed | Documentation, verified examples, completion evidence |
-| Phase 6 / P6-A | Ready for review | Shared direction-aware fitness weights; legacy minimization bits preserved |
-| Phase 6 — Remaining shared semantics | Open | Typed parent-selection seam (default tournament unchanged), weighted policies, counts, statistics, stopping |
+| Phase 6 / P6-A | Accepted, closed | Shared direction-aware fitness weights; legacy minimization bits preserved |
+| Phase 6 / P6-B1 | Ready for review | Prepared parent-sampling contracts and standalone with-replacement tournament; generic runner not yet wired |
+| Phase 6 / P6-B2 | Next after review | Connect prepared selection to the generic runner, preserving defaults and RNG interleaving |
+| Phase 6 — Remaining shared semantics | Open | Weighted policies, counts, statistics, stopping |
 | Phase 7 — Evolution policies | Remaining | Precise replacement policies and justified alternatives |
 | Phase 8 — Additional representations | Remaining | Individually justified representation families |
 | Phase 9 — Diversity and islands | Remaining | Accurate definitions, deterministic migration, persistence |
