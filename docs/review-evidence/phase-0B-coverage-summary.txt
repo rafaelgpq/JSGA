@@ -1,0 +1,35 @@
+# Phase 0B Coverage Summary (R8B)
+
+Status: R8B READY FOR REVIEW; Phase 0B final review pending.
+This summary supersedes docs/phase-reports/phase-0B-coverage-summary.txt. Its older counts are not current.
+
+## Run identity
+
+- Tested starting commit: 8698498e8aa02514cb1ec722ce3085990ec1fc8a (tree 1221e3b7db24602279bca1f443ec501a6811641e)
+- Evidence commit: recorded externally; this file cannot name its own SHA
+- Run window: 2026-11-26T00:23:36Z through 2026-11-26T00:23:47Z (November 25, 2026, America/New_York)
+- Java: 25.0.1 (Oracle Corporation; Java(TM) SE Runtime Environment; Java HotSpot(TM) 64-Bit Server VM), compiler release 17
+- Maven: 3.9.6
+- Configured: JaCoCo 0.8.13, Surefire 3.2.5, maven-compiler-plugin 3.13.0 (release 17); full inventory in `phase-0B-test-summary.txt`
+- Source manifest: `docs/review-evidence/phase-0B-source-manifest.txt`, SHA-256 `3559357d07d275ac69095c02f26f7bf59a47f89f9890a1a15f6a20c94c8a7fd4`. Scope: tracked `src/` (including tests and resources), `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`, `.github/`, and `jsga.properties` when present. Generated evidence and build output are excluded.
+
+## Source of measurement
+
+- Report: target/site/jacoco/jacoco.xml (fresh, from the ./mvnw clean verify run below)
+- Tested starting commit: 8698498e8aa02514cb1ec722ce3085990ec1fc8a (tree 1221e3b7db24602279bca1f443ec501a6811641e)
+- Build: ./mvnw clean verify, exit code 0; JaCoCo check executed and passed (BUNDLE level)
+- Method: direct report-level counter elements (not summed from package or class rows)
+- Instrumented scope: production classes per the unchanged POM; GoldenRunSphereTest and ScriptedRandomGenerator are test code and are not production metrics
+
+## Results
+
+| Counter | Covered | Missed | Total (covered + missed) | Ratio (covered / total) | Percentage (display only) | Required | Outcome |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| LINE | 3272 | 71 | 3343 | 0.9787615914 | 97.88% | >= 0.95 | PASS |
+| BRANCH | 2115 | 243 | 2358 | 0.8969465649 | 89.69% | >= 0.85 | PASS |
+
+Decisions use the unrounded ratios. Maven reported "All coverage checks have been met."
+
+## Limits
+
+These are counts from one clean build of the tested commit. They do not prove original-C equivalence or complete lifecycle replay.

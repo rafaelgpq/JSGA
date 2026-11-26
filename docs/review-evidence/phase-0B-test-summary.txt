@@ -1,0 +1,75 @@
+# Phase 0B Test Summary (R8B)
+
+Status: R8B READY FOR REVIEW; Phase 0B final review pending.
+This summary supersedes docs/phase-reports/phase-0B-test-summary.txt. Its older counts are not current.
+
+## Evidence identity
+
+- Tested starting commit: 8698498e8aa02514cb1ec722ce3085990ec1fc8a (R8A approved)
+- Tested tree: 1221e3b7db24602279bca1f443ec501a6811641e
+- Evidence commit: recorded externally (the commit that adds this file cannot name its own SHA)
+- Run window: 2026-11-26T00:23:36Z to 2026-11-26T00:23:47Z (November 25, 2026, 19:23:36 to 19:23:47 America/New_York)
+- Build command: ./mvnw clean verify
+- Exit code: 0 (MAVEN_EXIT=0; BUILD SUCCESS; "All coverage checks have been met")
+- Build JVM (observed in Surefire properties): java.version 25.0.1; java.vendor Oracle Corporation; java.runtime.name Java(TM) SE Runtime Environment; java.runtime.version 25.0.1+8-LTS-27; java.vm.name Java HotSpot(TM) 64-Bit Server VM. Compiler plugin release 17 (class-file major version 61 observed on MainSimulator). No other JDK/runtime is certified by this run.
+- Maven: 3.9.6 (via ./mvnw)
+- Configured versions (pom.xml / wrapper): Maven wrapper 3.3.4 (not separately verified; mvnw reported Maven 3.9.6); maven-compiler-plugin 3.13.0 (release 17); Surefire 3.2.5; JaCoCo 0.8.13; JUnit Jupiter 5.9.3; Mockito 5.2.0; AssertJ 3.24.2; make-it-easy 4.0.1
+- Raw evidence: target/surefire-reports/TEST-*.xml (45 files, all newer than run start); not committed
+
+## Per-suite results (Surefire, fresh run)
+
+| Suite | Tests | Failures | Errors | Skipped |
+| --- | ---: | ---: | ---: | ---: |
+| com.rafaelgpq.jsga.GeneticOperatorIntegrationTest | 10 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.MainSimulatorProblemTest | 4 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.MainSimulatorTest | 11 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.analysis.ConvergenceCheckerTest | 10 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.checkpoint.CheckpointRoundTripTest | 6 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.config.FlagConfiguratorTest | 41 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.config.InputParserTest | 2 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.core.DoneCheckerTest | 3 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.diversity.DiversityStrategyTest | 11 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.dpe.DPEConfigurationTest | 3 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.dpe.DPEngineTest | 8 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.elitism.ElitismHandlerTest | 4 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.evaluation.FitnessEvaluatorTest | 6 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.gaucsdcompat.GoldenRunSphereTest | 1 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.init.ManualInitializerTest | 4 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.init.RandomInitializerTest | 3 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.measure.MeasureEngineTest | 8 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.model.PopulationFactoryTest | 3 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.model.SimpleIndividualTest | 3 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.model.SimplePopulationTest | 5 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.optimization.OptimizationFrameworkTest | 4 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.optimization.ProblemCatalogTest | 5 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.optimization.ProblemCatalogVerificationTest | 2 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.optimization.problems.OptimizationProblemsTest | 17 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.problem.ParameterizedProblemTest | 1 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.problem.ProblemTest | 3 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.recombine.core.RecombinationTest | 8 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.recombine.crossover.CrossoverOperatorTest | 6 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.recombine.mutation.MutationOperatorTest | 14 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.report.GaOutputWriterTest | 4 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.report.ReportGeneratorTest | 6 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.schema.SchemaAnalyzerTest | 6 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.selection.FitnessWeightedSelectorTest | 6 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.selection.GapHandlerTest | 13 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.selection.RankSelectorRngConsumptionTest | 6 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.selection.ScriptedRandomGeneratorTest | 17 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.selection.SelectionWeightsTest | 2 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.selection.StochasticUniversalSamplingSelectorRngConsumptionTest | 7 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.track.BestSetManagerTest | 2 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.track.impl.BasicStatsTrackerTest | 3 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.track.impl.DummyStatsTest | 1 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.util.BestIndividualPrinterTest | 2 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.util.DebugUtilsTest | 4 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.util.EncodingUtilitiesTest | 5 | 0 | 0 | 0 |
+| com.rafaelgpq.jsga.util.LogManagerTest | 3 | 0 | 0 | 0 |
+
+Project totals: 45 suites, 293 tests, 0 failures, 0 errors, 0 skipped.
+
+Passing means zero failures and errors with no unexplained skips. The "tests" counts are declared Surefire executions, not source-method counts.
+
+## Limits
+
+This is observed verification of the tested commit within its stated scope. It does not establish original-C equivalence, complete checkpoint replay, or completion of the GAlib-inspired roadmap.

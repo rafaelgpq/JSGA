@@ -1,65 +1,31 @@
 # JSGA Project Status & Continuation Guide
 
-**Date:** October 8, 2026  
-**Current Commit:** ac6d82e (Add Phase 0B closure completion report)  
-**Previous Review Baseline:** 246034a (Phase 0B: Capture golden run fixture for Sphere problem)
+**Current checkpoint:** R8B clean verification evidence on tested commit `8698498e8aa02514cb1ec722ce3085990ec1fc8a`. Status: **R8B READY FOR REVIEW; Phase 0B final review pending.** Phase 0B is not accepted and Phase 2 has not started.
 
-## ✅ Completed Work
+## ✅ Approved in this chat
 
-### Phase 0B Closure (Complete)
-- **Golden Run Test:** Replaced pseudo-GA implementation with real `MainSimulator` execution
-  - Uses actual production lifecycle
-  - Fixture captures deterministic behavior (seed 42, 3 generations)
-  - Test automatically reads and verifies fixture
-  - Fixture corruption causes test failure
-  
-- **RNG Consumption Tests:** Strengthened with exact verification
-  - Created `ScriptedRandomGenerator` test helper
-  - RankSelector: proves exactly 100 draws for 100 children
-  - SUS selector: proves exactly 1 offset draw
-  - Tests prove RNG injection works and global state is ignored
-  
-- **Verification Results:**
-  - ✓ 268 tests pass (0 failures)
-  - ✓ JaCoCo coverage gates passed
-  - ✓ No production code changes
-  - ✓ Clean git history with attribution
+- R1–R5 approved; R6 checkpoint evidence accepted for its bounded purpose.
+- R7 subsystem classification and R8A compatibility documentation reconciliation approved.
 
-- **Deliverables Ready:**
-  - `JSGA-Phase-0B-Closure-Review.tar.gz` (217 KB, clean archive)
-  - `docs/phase-reports/phase-0B-closure-completion.md` (full report)
+## 📏 R8B observed measurements (pending packet approval)
 
-### Phase 0A Documentation (Complete)
-- **Factual Error Corrections:**
-  1. ✓ DPE terminology: Dynamic Parameter Encoding (not Deme-Parallel)
-  2. ✓ Selection classification: Separated original GAucsd SUS from extensions
-  3. ✓ Tournament selection: Clarified deterministic minimization
-  4. ✓ Best-set tracking: Corrected terminology (minimization, lower is better)
-  5. ✓ Initialization: Marked super-uniform claim as unverified
-  6. ✓ RNG injection: Noted Phase 0B fixes for Rank and SUS
+One clean `./mvnw clean verify` on tested commit `8698498`, exit 0. Evidence is in `docs/review-evidence/`. The numbers below were independently re-parsed; packet approval is still pending.
 
-- **Updated Documents:**
-  - `docs/GAUCSD_COMPATIBILITY.md` — Updated with corrections
-  - `docs/adr/0001-preserve-gaucsd-binary-engine.md` — Preserved from Phase 0A
+Measured results (tested commit `8698498`):
+- Tests: 45 suites, 293 tests, 0 failures, 0 errors, 0 skipped.
+- LINE: 3272 covered / 71 missed, ratio 0.97876 (gate ≥ 0.95, pass).
+- BRANCH: 2115 covered / 243 missed, ratio 0.89695 (gate ≥ 0.85, pass).
+- Fixture `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt`: SHA-256 `9db61b69…e867`, 1315 bytes.
 
-- **Commit:** 4bd1887 (Phase 0A: Fix factual errors in compatibility documentation)
+Superseded: the earlier "268 tests" and "296 tests" figures, and the Oct 8 completion claims in this file, are not current.
 
-## 📊 Test Status
+## 🔄 Remaining gates
 
-```
-Total tests:    268
-Passing:        268 (100%)
-Failures:       0
-Errors:         0
-Skipped:        0
-Coverage:       Meets gates (95% line / 85% branch)
-```
+1. Rafael/ChatGPT review of R8B and final Phase 0B review.
+2. R9 packaging, after verifying the final evidence commit against these summaries.
+3. Phase 2 only after Phase 0B approval.
 
-Key test additions:
-- `GoldenRunSphereTest` — 2 tests (golden run verification, production output)
-- `RankSelectorRngConsumptionTest` — 5 tests (exact draw counts, global state isolation)
-- `StochasticUniversalSamplingSelectorRngConsumptionTest` — 5 tests (same verification)
-- `ScriptedRandomGenerator` — Test helper class
+Retained limits: original-C equivalence is not established; checkpoint replay is limited (see `docs/GAUCSD_COMPATIBILITY.md` Section 9.2); the GAlib-inspired feature roadmap is not complete.
 
 ## 🎯 Implementation Adherence to JSGA Charter
 
@@ -156,24 +122,15 @@ JSGA/
 
 ## 🔍 Quality Gates
 
-**Compilation:**
-- `./mvnw clean compile` — ✓ Success
-- No warnings in source code
+**Testing (R8B, tested commit `8698498`):**
+- `./mvnw clean verify` — exit 0; 293 tests, 0 failures, 0 errors, 0 skipped
+- Coverage gates: LINE 0.97876 (≥ 0.95) and BRANCH 0.89695 (≥ 0.85), both passing
 
-**Testing:**
-- `./mvnw clean test` — ✓ 268/268 passing
-- No skipped tests
-- No known failures
+**Scope:** A passing Maven run is not a static-analysis or architectural audit.
 
-**Coverage (JaCoCo):**
-- `./mvnw clean verify` — ✓ Gates passed
-- Line coverage: ≥95%
-- Branch coverage: ≥85%
-
-**Code Quality:**
-- `git diff --check` — ✓ No whitespace violations
-- All changes have commit attribution
-- No generated files committed
+**Repository hygiene:**
+- Generated review evidence under `docs/review-evidence/` is intentionally committed.
+- No `target/` or compiled build output added by R8B.
 
 ## 📋 Verification Commands
 
@@ -188,32 +145,25 @@ cd /Users/rafaelpadron/IdeaProjects/JSGA
 # Run RNG consumption tests
 ./mvnw test -Dtest="RankSelectorRngConsumptionTest,StochasticUniversalSamplingSelectorRngConsumptionTest"
 
-# View coverage report
-open target/jacoco-report/index.html
+# View coverage report (after ./mvnw clean verify)
+open target/site/jacoco/index.html
 
 # Check git status
 git status --short
 git log --oneline -10
 ```
 
-## 📝 Review Process
+## 📝 Current Status and Review Process
 
-**Current State:**
-1. ✓ Phase 0B closure complete
-2. ✓ Archive created and ready
-3. ⏳ Awaiting ChatGPT review
-4. ⏳ Awaiting Rafael approval
+R8B verification ran on commit `8698498e8aa02514cb1ec722ce3085990ec1fc8a`; its numerical evidence has been independently checked. R8B documentation corrections remain pending review. R9 has not run. The final exact-commit verification, git archive, forbidden-content check, checksum, and final Phase 0B review remain outstanding. Phase 2 has not started.
 
-**Next Steps After Approval:**
-1. Phase 0A documentation corrections approved (concurrent with 0B review)
-2. Phase 2 development begins (pending 0B approval)
-3. Each phase produces report + archive + stop for review
-4. Cycle repeats until all phases complete
+No review archive exists or has been verified yet; archive locations will be recorded only after they are produced.
 
-**Archive Locations:**
-- `/Users/rafaelpadron/IdeaProjects/JSGA-Phase-0B-Closure-Review.tar.gz`
-- `/Users/rafaelpadron/IdeaProjects/JSGA-REVIEW-SUMMARY.txt`
-- Phase report in archive: `JSGA/docs/phase-reports/phase-0B-closure-completion.md`
+**Next steps:**
+1. Rafael/ChatGPT review of the R8B correction and measurements.
+2. R9 exact-commit verification and packaging.
+3. Final Phase 0B review.
+4. Phase 2 only after Phase 0B approval.
 
 ## 🛠️ Engineering Standards Applied
 
@@ -226,15 +176,9 @@ git log --oneline -10
 7. **Documentation:** Updates paired with code changes
 8. **Clean History:** Logical commits with clear messages
 
-## 🚀 Ready for Continuation
+## 🚀 Continuation
 
-This checkpoint is stable:
-- All tests pass
-- Documentation accurate
-- Archive clean and verified
-- Charter adherence maintained
-
-Continuation can proceed with confidence following the sequential phase-gate model.
+Status: **R8B READY FOR REVIEW; Phase 0B final review pending.** Continuation follows the sequential phase-gate model; no later phase is authorized until Phase 0B is approved.
 
 ---
 
