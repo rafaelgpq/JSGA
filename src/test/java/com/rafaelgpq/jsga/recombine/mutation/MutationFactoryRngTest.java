@@ -8,10 +8,38 @@ import com.rafaelgpq.jsga.util.RandomUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
+import java.util.List;
+import java.util.random.RandomGenerator;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MutationFactoryRngTest {
+
+    private static final double RATE = 0.4;
+    private static final int LENGTH = 13;
+    private static final byte[] PARENT_GENE = {0x55, 0x05};
+    private static final long REFERENCE_SEED = 1001L;
+    private static final long RESEED_TARGET = 2002L;
+    private static final long REPLACEMENT_SOURCE_SEED = 3003L;
+    private static final int ADVANCE_DRAWS = 25;
+    private static final long LEGACY_SEED_A = 4004L;
+    private static final long LEGACY_SEED_B = 5005L;
+    private static final long CHECKPOINT_SEED = 6006L;
+
+    private enum Route { DIRECT, FACTORY }
+
+    private enum Replacement { RESEED, RESTORE }
+
+    private record Variant(String type, boolean adaptive) {
+    }
+
+    private static final List<Variant> VARIANTS = List.of(
+            new Variant("bitflip", false),
+            new Variant("adaptivebitflip", true),
+            new Variant("adaptivebitflip", false),
+            new Variant("swap", false),
+            new Variant("gaussian", false));
 
     @Test
     void bitFlipForwardsSuppliedGeneratorAndDrawsPerBit() {
@@ -91,36 +119,153 @@ class MutationFactoryRngTest {
 
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
-    void legacyFactoryOverloadIsLateBoundAcrossReseedAndRestore() {
-        long[] before = RandomUtils.snapshot();
+    void injectedInstancesIgnoreLaterGlobalReplacement() {
+        long[] globalBefore = RandomUtils.snapshot();
         try {
-            Individual parent = individual(13, new byte[]{0, 0});
-            Mutation legacy = MutationFactory.create("bitflip", 0.5, 13, false);
+            for (Variant variant : VARIANTS) {
+                for (Route route : Route.values()) {
+                    for (Replacement replacement : Replacement.values()) {
+                        String diagnostic = describe(variant, route, replacement.name());
 
-            RandomUtils.initialize(555L);
-            StatefulRandom reference = new StatefulRandom(555L);
-            byte[] expected = new byte[2];
-            for (int bit = 0; bit < 13; bit++) {
-                if (reference.nextDouble() < 0.5) {
-                    expected[bit / 8] |= (byte) (1 << (bit % 8));
+                        StatefulRandom referenceRandom = new StatefulRandom(REFERENCE_SEED);
+                        Individual expected = build(variant, route, referenceRandom)
+                                .mutate(individual(PARENT_GENE));
+                        long[] expectedState = referenceRandom.snapshot();
+
+                        StatefulRandom suppliedRandom = new StatefulRandom(REFERENCE_SEED);
+                        Mutation mutation = build(variant, route, suppliedRandom);
+                        replaceGlobal(replacement);
+                        long[] globalBeforeMutation = RandomUtils.snapshot();
+
+                        Individual parent = individual(PARENT_GENE);
+                        Individual actual = mutation.mutate(parent);
+
+                        assertThat(actual.getGene()).as(diagnostic).containsExactly(expected.getGene());
+                        assertThat(actual.needsEvaluation()).as(diagnostic).isEqualTo(expected.needsEvaluation());
+                        assertThat(suppliedRandom.snapshot()).as(diagnostic).containsExactly(expectedState);
+                        assertThat(RandomUtils.snapshot()).as(diagnostic).containsExactly(globalBeforeMutation);
+                        assertParentUnchanged(parent, PARENT_GENE, diagnostic);
+                    }
                 }
             }
-            assertThat(legacy.mutate(parent).getGene()).containsExactly(expected);
-            assertThat(RandomUtils.snapshot()).containsExactly(reference.snapshot());
-
-            long[] afterRun = RandomUtils.snapshot();
-            RandomUtils.restore(before);
-            RandomUtils.initialize(555L);
-            assertThat(legacy.mutate(parent).getGene()).containsExactly(expected);
-            RandomUtils.restore(afterRun);
         } finally {
-            RandomUtils.restore(before);
+            RandomUtils.restore(globalBefore);
         }
+    }
+
+    @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
+    @Test
+    void legacyInstancesFollowReseedsAndUseRestoredStateWithoutReinitializing() {
+        long[] globalBefore = RandomUtils.snapshot();
+        try {
+            for (Variant variant : VARIANTS) {
+                for (Route route : Route.values()) {
+                    String diagnostic = describe(variant, route, "legacy");
+                    Mutation legacy = build(variant, route, null);
+
+                    RandomUtils.initialize(LEGACY_SEED_A);
+                    assertLegacyMatchesSeed(variant, route, legacy, LEGACY_SEED_A, diagnostic + " reseed A");
+
+                    RandomUtils.initialize(LEGACY_SEED_B);
+                    assertLegacyMatchesSeed(variant, route, legacy, LEGACY_SEED_B, diagnostic + " reseed B");
+
+                    long[] checkpoint = checkpointSnapshot();
+                    StatefulRandom referenceRandom = StatefulRandom.restore(checkpoint);
+                    Individual expected = build(variant, route, referenceRandom).mutate(individual(PARENT_GENE));
+                    long[] expectedState = referenceRandom.snapshot();
+
+                    RandomUtils.initialize(REPLACEMENT_SOURCE_SEED);
+                    RandomUtils.restore(checkpoint);
+
+                    Individual parent = individual(PARENT_GENE);
+                    Individual actual = legacy.mutate(parent);
+
+                    assertThat(actual.getGene()).as(diagnostic + " restored").containsExactly(expected.getGene());
+                    assertThat(actual.needsEvaluation()).as(diagnostic + " restored")
+                            .isEqualTo(expected.needsEvaluation());
+                    assertThat(RandomUtils.snapshot()).as(diagnostic + " restored").containsExactly(expectedState);
+                    assertParentUnchanged(parent, PARENT_GENE, diagnostic + " restored");
+                }
+            }
+        } finally {
+            RandomUtils.restore(globalBefore);
+        }
+    }
+
+    private static void assertLegacyMatchesSeed(Variant variant, Route route, Mutation legacy,
+                                                long seed, String diagnostic) {
+        StatefulRandom referenceRandom = new StatefulRandom(seed);
+        Individual expected = build(variant, route, referenceRandom).mutate(individual(PARENT_GENE));
+        Individual actual = legacy.mutate(individual(PARENT_GENE));
+
+        assertThat(actual.getGene()).as(diagnostic).containsExactly(expected.getGene());
+        assertThat(actual.needsEvaluation()).as(diagnostic).isEqualTo(expected.needsEvaluation());
+        assertThat(RandomUtils.snapshot()).as(diagnostic).containsExactly(referenceRandom.snapshot());
+    }
+
+    private static void replaceGlobal(Replacement replacement) {
+        if (replacement == Replacement.RESEED) {
+            RandomUtils.initialize(RESEED_TARGET);
+            return;
+        }
+        StatefulRandom advanced = new StatefulRandom(REPLACEMENT_SOURCE_SEED);
+        for (int draw = 0; draw < ADVANCE_DRAWS; draw++) {
+            advanced.nextDouble();
+        }
+        RandomUtils.restore(advanced.snapshot());
+    }
+
+    /** Snapshot with a pending Gaussian partner, so restoring it exercises cache continuation. */
+    private static long[] checkpointSnapshot() {
+        StatefulRandom checkpoint = new StatefulRandom(CHECKPOINT_SEED);
+        checkpoint.nextGaussian();
+        checkpoint.nextDouble();
+        long[] state = checkpoint.snapshot();
+        assertThat(state[2]).as("pending Gaussian partner").isEqualTo(1L);
+        return state;
+    }
+
+    /** Builds a mutation; a null random selects the legacy global-source constructor. */
+    private static Mutation build(Variant variant, Route route, RandomGenerator random) {
+        if (route == Route.FACTORY) {
+            return random == null
+                    ? MutationFactory.create(variant.type(), RATE, LENGTH, variant.adaptive())
+                    : MutationFactory.create(variant.type(), RATE, LENGTH, variant.adaptive(), random);
+        }
+        return switch (variant.type()) {
+            case "bitflip" -> random == null
+                    ? new BitFlipMutation(RATE, LENGTH)
+                    : new BitFlipMutation(RATE, LENGTH, random);
+            case "adaptivebitflip" -> random == null
+                    ? new AdaptiveBitFlipMutation(RATE, LENGTH, variant.adaptive())
+                    : new AdaptiveBitFlipMutation(RATE, LENGTH, variant.adaptive(), random);
+            case "swap" -> random == null
+                    ? new SwapMutation(RATE, LENGTH)
+                    : new SwapMutation(RATE, LENGTH, random);
+            case "gaussian" -> random == null
+                    ? new GaussianMutation(RATE, LENGTH)
+                    : new GaussianMutation(RATE, LENGTH, random);
+            default -> throw new IllegalArgumentException("Unknown variant: " + variant.type());
+        };
+    }
+
+    private static String describe(Variant variant, Route route, String mode) {
+        return String.format("type=%s adaptive=%s path=%s mode=%s",
+                variant.type(), variant.adaptive(), route, mode);
+    }
+
+    private static void assertParentUnchanged(Individual parent, byte[] gene, String diagnostic) {
+        assertThat(parent.getGene()).as(diagnostic).containsExactly(gene);
+        assertThat(parent.needsEvaluation()).as(diagnostic).isFalse();
+    }
+
+    private static Individual individual(byte[] gene) {
+        return individual(LENGTH, gene);
     }
 
     private static Individual individual(int geneLength, byte[] gene) {
         Individual individual = PopulationFactory.create(1, geneLength).get(0);
-        individual.setGene(gene);
+        individual.setGene(gene.clone());
         individual.setFitness(-2.0);
         individual.setNeedsEvaluation(false);
         return individual;
