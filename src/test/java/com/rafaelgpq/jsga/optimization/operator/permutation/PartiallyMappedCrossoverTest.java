@@ -44,6 +44,14 @@ class PartiallyMappedCrossoverTest {
         assertThat(pmx.crossover(first, second, 0, 0)).isEqualTo(second);
         assertThat(pmx.crossover(first, second, 7, 7)).isEqualTo(second);
         assertThat(pmx.crossover(first, second, 0, 7)).isEqualTo(first);
+
+        Permutation empty = Permutation.of();
+        assertThat(pmx.crossover(empty, empty, 0, 0)).isEqualTo(empty);
+
+        Permutation singleton = Permutation.of(Integer.MIN_VALUE);
+        assertThat(pmx.crossover(singleton, singleton, 0, 0)).isEqualTo(singleton);
+        assertThat(pmx.crossover(singleton, singleton, 1, 1)).isEqualTo(singleton);
+        assertThat(pmx.crossover(singleton, singleton, 0, 1)).isEqualTo(singleton);
     }
 
     @Test
