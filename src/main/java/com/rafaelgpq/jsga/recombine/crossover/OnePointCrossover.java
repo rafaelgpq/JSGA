@@ -4,12 +4,31 @@ import com.rafaelgpq.jsga.model.Individual;
 import com.rafaelgpq.jsga.recombine.GeneticOperatorSupport;
 import com.rafaelgpq.jsga.util.RandomUtils;
 
+import java.util.Objects;
+import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
+
 public class OnePointCrossover implements Crossover {
 
     private final int chromosomeLength;
+    private final Supplier<RandomGenerator> randomSource;
 
+    /**
+     * Uses the legacy global generator, resolved each time crossover runs so that
+     * later seeding or restoration of RandomUtils is respected.
+     */
     public OnePointCrossover(int chromosomeLength) {
         this.chromosomeLength = GeneticOperatorSupport.requireGeneLength(chromosomeLength);
+        this.randomSource = RandomUtils::getInstance;
+    }
+
+    /**
+     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+     */
+    public OnePointCrossover(int chromosomeLength, RandomGenerator random) {
+        RandomGenerator fixed = Objects.requireNonNull(random, "Random generator must not be null.");
+        this.chromosomeLength = GeneticOperatorSupport.requireGeneLength(chromosomeLength);
+        this.randomSource = () -> fixed;
     }
 
     @Override
@@ -17,7 +36,7 @@ public class OnePointCrossover implements Crossover {
         byte[] gene1 = GeneticOperatorSupport.copyGene(parent1, chromosomeLength);
         byte[] gene2 = GeneticOperatorSupport.copyGene(parent2, chromosomeLength);
         int crossoverPoint = chromosomeLength == 1
-                ? 1 : 1 + RandomUtils.nextInt(chromosomeLength - 1);
+                ? 1 : 1 + randomSource.get().nextInt(chromosomeLength - 1);
 
         for (int i = crossoverPoint; i < chromosomeLength; i++) {
             int byteIndex = i / 8;
