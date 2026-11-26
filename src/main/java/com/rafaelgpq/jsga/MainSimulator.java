@@ -24,6 +24,7 @@ import com.rafaelgpq.jsga.model.PopulationFactory;
 import com.rafaelgpq.jsga.problem.ParameterizedProblem;
 import com.rafaelgpq.jsga.problem.Problem;
 import com.rafaelgpq.jsga.problem.ProblemFactory;
+import com.rafaelgpq.jsga.random.StatefulRandom;
 import com.rafaelgpq.jsga.recombine.crossover.*;
 import com.rafaelgpq.jsga.recombine.mutation.*;
 import com.rafaelgpq.jsga.report.GaOutputWriter;
@@ -62,7 +63,7 @@ public class MainSimulator {
         double crossoverRate = config.getDouble("crossover.rate", Constants.DEFAULT_CROSSOVER_RATE);
         boolean elitismEnabled = config.getBoolean("elitism.enabled", Constants.DEFAULT_ELITISM_ENABLED);
         long seed = config.getLong("seed", Constants.DEFAULT_SEED);
-        RandomUtils.initialize(seed);
+        StatefulRandom runRandom = new StatefulRandom(seed);
 
         int fewThreshold = config.getInt("convergence.few.threshold", Constants.DEFAULT_FEW_THRESHOLD);
         boolean convergenceEnabled = config.getBoolean("convergence.enabled", Constants.DEFAULT_CONV_ENABLED);
@@ -79,30 +80,6 @@ public class MainSimulator {
                 "termination.stagnation.generations", Constants.DEFAULT_STAGNATION_GENERATIONS);
         long trialLimit = config.getLong("termination.trial_limit", Constants.DEFAULT_TRIAL_LIMIT);
 
-        DiversityStrategy diversityStrategy = null;
-        String diversityType = config.getString("diversity.strategy", "").toLowerCase(Locale.ROOT);
-        if (config.getBoolean("diversity.enabled", false) && !"fitness_sharing".equals(diversityType)) {
-            switch (diversityType) {
-                case "random_immigrants":
-                    diversityStrategy = new RandomImmigrantsStrategy(
-                            config.getInt("random_immigrants.count", 0), geneLength);
-                    break;
-                case "crowding":
-                    diversityStrategy = new CrowdingStrategy(geneLength,
-                            config.getDouble("crowding.similarity.threshold", 0.3));
-                    break;
-                case "island_model":
-                    diversityStrategy = new IslandModelStrategy(
-                            config.getInt("island.count", 2),
-                            config.getInt("island.migration.interval", 10),
-                            config.getInt("island.migration.size", 1),
-                            geneLength, popSize);
-                    break;
-                default:
-                    throw new IllegalArgumentException("Unsupported diversity strategy: " + diversityType);
-            }
-        }
-
         Population population;
         int firstGeneration = 0;
         long restoredEvaluationCount = -1L;
@@ -113,7 +90,7 @@ public class MainSimulator {
             firstGeneration = state.getGeneration();
             restoredEvaluationCount = state.getEvaluationCount();
             if (state.getRandomState() != null) {
-                RandomUtils.restore(state.getRandomState());
+                runRandom = StatefulRandom.restore(state.getRandomState());
             }
             if (firstGeneration >= maxGenerations) {
                 throw new IllegalArgumentException("Checkpoint generation must be less than max.generations.");
@@ -129,25 +106,50 @@ public class MainSimulator {
                         .forEach(initialGenes::add);
                 new ManualInitializer(initialGenes).initialize(population);
             } else {
-                new RandomInitializer(RandomUtils.getInstance()).initialize(population);
+                new RandomInitializer(runRandom).initialize(population);
+            }
+        }
+
+        DiversityStrategy diversityStrategy = null;
+        String diversityType = config.getString("diversity.strategy", "").toLowerCase(Locale.ROOT);
+        if (config.getBoolean("diversity.enabled", false) && !"fitness_sharing".equals(diversityType)) {
+            switch (diversityType) {
+                case "random_immigrants":
+                    diversityStrategy = new RandomImmigrantsStrategy(
+                            config.getInt("random_immigrants.count", 0), geneLength, runRandom);
+                    break;
+                case "crowding":
+                    diversityStrategy = new CrowdingStrategy(geneLength,
+                            config.getDouble("crowding.similarity.threshold", 0.3), runRandom);
+                    break;
+                case "island_model":
+                    diversityStrategy = new IslandModelStrategy(
+                            config.getInt("island.count", 2),
+                            config.getInt("island.migration.interval", 10),
+                            config.getInt("island.migration.size", 1),
+                            geneLength, popSize);
+                    break;
+                default:
+                    throw new IllegalArgumentException("Unsupported diversity strategy: " + diversityType);
             }
         }
 
         Crossover crossover = CrossoverFactory.create(
                 config.getString("crossover.type", Constants.DEFAULT_CROSSOVER_TYPE).toLowerCase(Locale.ROOT),
-                geneLength);
+                geneLength, runRandom);
         Mutation mutation = MutationFactory.create(
                 config.getString("mutation.type", Constants.DEFAULT_MUTATION_TYPE).toLowerCase(Locale.ROOT),
                 mutationRate,
                 geneLength,
-                config.getBoolean("mutation.adaptive", false)
+                config.getBoolean("mutation.adaptive", false),
+                runRandom
         );
         String selectionType = config.getString("selection.type", Constants.DEFAULT_SELECTION_TYPE)
                 .toLowerCase(Locale.ROOT);
         double selectionParam = config.getDouble("selection.parameter", Constants.DEFAULT_SELECTION_PARAMETER);
         Selection selection = SelectionFactory.create(selectionType, selectionParam);
 
-        Recombination recombination = new Recombination();
+        Recombination recombination = new Recombination(runRandom);
         recombination.configure(crossover, crossoverRate, mutation);
 
         ElitismHandler elitism = new ElitismHandler(elitismEnabled);
@@ -168,7 +170,7 @@ public class MainSimulator {
                     config.getInt("dpe.frequency", 10),
                     config.getInt("dpe.few.threshold", Constants.DEFAULT_FEW_THRESHOLD),
                     popSize,
-                    config.getString("dpe.log", "dpe.log"));
+                    config.getString("dpe.log", "dpe.log"), runRandom);
         }
         final DPEngine activeDpeEngine = dpeEngine;
         boolean sharingEnabled = config.getBoolean("fitness_sharing.enabled", false);
@@ -230,7 +232,7 @@ public class MainSimulator {
             if (checkpointWriter != null && (generation % checkpointInterval == 0
                     || generation + 1 >= maxGenerations)) {
                 checkpointWriter.writeCheckpoint(checkpointPath, population, generation,
-                        null, RandomUtils.snapshot(), 0, null, true, totalEvaluations);
+                        null, runRandom.snapshot(), 0, null, true, totalEvaluations);
             }
 
             if (reportEnabled && (generation % reportInterval == 0 || generation + 1 >= maxGenerations)) {
@@ -272,8 +274,8 @@ public class MainSimulator {
                 break;
             }
 
-            selection.select(population, nextGen, (java.util.random.RandomGenerator) RandomUtils.getInstance());
-            int offspringCount = gapHandler.applyGap(population, nextGen, gapSize, (java.util.random.RandomGenerator) RandomUtils.getInstance());
+            selection.select(population, nextGen, runRandom);
+            int offspringCount = gapHandler.applyGap(population, nextGen, gapSize, runRandom);
             recombination.apply(nextGen, generation, maxGenerations, offspringCount);
             if (activeDpeEngine != null) {
                 activeDpeEngine.apply(nextGen, generation + 1, totalEvaluations);
