@@ -1,22 +1,43 @@
 package com.rafaelgpq.jsga.optimization;
 
+import com.rafaelgpq.jsga.optimization.operator.CrossoverOperator;
+import com.rafaelgpq.jsga.optimization.operator.MutationOperator;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 
 /**
- * Runs a GA while delegating representation and variation to each problem. The objective
- * direction comes from {@link OptimizationProblem#objectiveDirection()} and defaults to minimization.
+ * Runs a GA. Representation and initialization come from the problem; the objective direction comes
+ * from {@link OptimizationProblem#objectiveDirection()} and defaults to minimization. Variation comes
+ * from the problem's own operators or from caller-supplied operators; both paths share one implementation.
  */
 public final class GeneticAlgorithm {
 
+    /**
+     * Runs the GA with the problem's own {@link OptimizationProblem#crossover} and
+     * {@link OptimizationProblem#mutate} operators.
+     */
     public <S> OptimizationResult<S> solve(OptimizationProblem<S> problem, OptimizationConfig config) {
+        Objects.requireNonNull(problem, "Optimization problem must not be null.");
+        return solve(problem, config, problem::crossover, problem::mutate);
+    }
+
+    /**
+     * Runs the GA with caller-selected variation. The supplied operators replace the problem's
+     * legacy crossover and mutation for this run. Both operators are required even when a rate is zero.
+     */
+    public <S> OptimizationResult<S> solve(OptimizationProblem<S> problem, OptimizationConfig config,
+                                           CrossoverOperator<S> crossoverOperator,
+                                           MutationOperator<S> mutationOperator) {
         Objects.requireNonNull(problem, "Optimization problem must not be null.");
         Objects.requireNonNull(config, "Optimization configuration must not be null.");
         if (problem.name() == null || problem.name().trim().isEmpty()) {
             throw new IllegalArgumentException("Optimization problem name must not be empty.");
         }
+        Objects.requireNonNull(crossoverOperator, "Crossover operator must not be null.");
+        Objects.requireNonNull(mutationOperator, "Mutation operator must not be null.");
         ObjectiveDirection direction = Objects.requireNonNull(problem.objectiveDirection(),
                 "Objective direction must not be null.");
         Random random = new Random(config.getSeed());
@@ -43,10 +64,10 @@ public final class GeneticAlgorithm {
                 S first = select(population, config.getTournamentSize(), random, direction).solution;
                 S second = select(population, config.getTournamentSize(), random, direction).solution;
                 S child = random.nextDouble() < config.getCrossoverRate()
-                        ? problem.crossover(first, second, random)
+                        ? crossoverOperator.crossover(first, second, random)
                         : first;
                 child = Objects.requireNonNull(child, "Problem generated a null crossover result.");
-                child = Objects.requireNonNull(problem.mutate(child, config.getMutationRate(), random),
+                child = Objects.requireNonNull(mutationOperator.mutate(child, config.getMutationRate(), random),
                         "Problem generated a null mutant.");
                 double fitness = evaluate(problem, child);
                 next.add(new ScoredSolution<>(child, fitness));
