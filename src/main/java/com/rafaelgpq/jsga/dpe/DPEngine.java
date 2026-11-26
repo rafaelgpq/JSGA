@@ -12,6 +12,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Objects;
+import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
 
 /**
  * Implements Dynamic Parameter Encoding (DPE) logic.
@@ -27,11 +29,37 @@ public class DPEngine {
     private final int fewThreshold;
     private final int popSize;
     private final String dpeLogFile;
+    private final Supplier<RandomGenerator> randomSource;
 
     private int lastZoom = 0;
 
+    /**
+     * Creates an engine whose zoom-tail draws use the global {@link RandomUtils} generator,
+     * resolved on each apply call.
+     */
     public DPEngine(int[] gaPosn, double[] gaFact, double[] gaBase, double[] dpeHist,
                     int gaGenes, int dpeFreq, int fewThreshold, int popSize, String dpeLogFile) {
+        this(gaPosn, gaFact, gaBase, dpeHist, gaGenes, dpeFreq, fewThreshold, popSize, dpeLogFile,
+                (Supplier<RandomGenerator>) () -> RandomUtils.getInstance());
+    }
+
+    /**
+     * Creates an engine whose zoom-tail draws use the supplied generator exclusively.
+     * The engine keeps the array references it is given; configuration factories copy arrays per engine.
+     *
+     * @param random generator for zoom-tail draws; must not be null
+     * @throws NullPointerException if random is null
+     */
+    public DPEngine(int[] gaPosn, double[] gaFact, double[] gaBase, double[] dpeHist,
+                    int gaGenes, int dpeFreq, int fewThreshold, int popSize, String dpeLogFile,
+                    RandomGenerator random) {
+        this(gaPosn, gaFact, gaBase, dpeHist, gaGenes, dpeFreq, fewThreshold, popSize, dpeLogFile,
+                requireRandom(random));
+    }
+
+    private DPEngine(int[] gaPosn, double[] gaFact, double[] gaBase, double[] dpeHist,
+                     int gaGenes, int dpeFreq, int fewThreshold, int popSize, String dpeLogFile,
+                     Supplier<RandomGenerator> randomSource) {
         Objects.requireNonNull(gaPosn, "DPE positions must not be null.");
         Objects.requireNonNull(gaFact, "DPE factors must not be null.");
         Objects.requireNonNull(gaBase, "DPE bases must not be null.");
@@ -65,6 +93,12 @@ public class DPEngine {
         this.fewThreshold = fewThreshold;
         this.popSize = popSize;
         this.dpeLogFile = dpeLogFile;
+        this.randomSource = Objects.requireNonNull(randomSource, "Random source must not be null.");
+    }
+
+    private static Supplier<RandomGenerator> requireRandom(RandomGenerator random) {
+        RandomGenerator validatedRandom = Objects.requireNonNull(random, "Random generator must not be null.");
+        return () -> validatedRandom;
     }
 
     public void apply(Population population, int generation, long trials) throws IOException {
@@ -95,6 +129,7 @@ public class DPEngine {
             }
         }
 
+        RandomGenerator random = randomSource.get();
         int posn = 0;
 
         for (int j = 0; j < gaGenes; j++) {
@@ -163,7 +198,7 @@ public class DPEngine {
                     gene[focus] &= ~(1 << bitTail);
                     gene[focus] |= twoBits & (1 << bitTail);
 
-                    if (RandomUtils.nextDouble() < 0.5) gene[focus] ^= (1 << bitTail);
+                    if (random.nextDouble() < 0.5) gene[focus] ^= (1 << bitTail);
                     ind.setNeedsEvaluation(true);
                 }
 

@@ -1,5 +1,8 @@
 package com.rafaelgpq.jsga.util;
 
+import java.util.Objects;
+import java.util.random.RandomGenerator;
+
 /**
  * Utility methods for decoding packed gene arrays into usable forms.
  */
@@ -73,17 +76,39 @@ public class DecodeUtils {
 
     /**
      * Converts binary boolean[] to a double value interpreted as an integer.
+     * When aliasFlag is set, one draw from the global {@link RandomUtils} generator is added.
      */
     public static double binaryToDouble(boolean[] bits, boolean aliasFlag) {
+        double value = accumulateBits(bits);
+        if (aliasFlag) {
+            value += RandomUtils.nextDouble();
+        }
+        return value;
+    }
+
+    /**
+     * Converts binary boolean[] to a double value interpreted as an integer.
+     * When aliasFlag is set, exactly one draw from the supplied generator is added; otherwise no draws occur.
+     *
+     * @param random generator used only for the alias draw; must not be null
+     * @throws NullPointerException if random is null
+     */
+    public static double binaryToDouble(boolean[] bits, boolean aliasFlag, RandomGenerator random) {
+        double value = accumulateBits(bits);
+        Objects.requireNonNull(random, "Random generator must not be null.");
+        if (aliasFlag) {
+            value += random.nextDouble();
+        }
+        return value;
+    }
+
+    private static double accumulateBits(boolean[] bits) {
         if (bits == null) {
             throw new IllegalArgumentException("Binary input must not be null.");
         }
         double value = 0.0;
         for (boolean bit : bits) {
             value = value * 2 + (bit ? 1 : 0);
-        }
-        if (aliasFlag) {
-            value += RandomUtils.nextDouble();
         }
         return value;
     }

@@ -2,6 +2,9 @@ package com.rafaelgpq.jsga.dpe;
 
 import com.rafaelgpq.jsga.config.FlagConfigurator;
 
+import java.util.Objects;
+import java.util.random.RandomGenerator;
+
 /**
  * Validated DPE segment boundaries and parameter scaling from runtime settings.
  */
@@ -43,9 +46,27 @@ public final class DPEConfiguration {
         return new DPEConfiguration(positions, factors, bases);
     }
 
+    /**
+     * Creates a legacy engine with its own copies of the configured positions, factors, and bases, so zooms
+     * in one engine do not alter another. The engine resolves the global generator when it applies zooms.
+     */
     public DPEngine createEngine(int frequency, int fewThreshold, int populationSize, String logFile) {
-        return new DPEngine(positions, factors, bases, new double[positions.length * 2],
+        return new DPEngine(positions.clone(), factors.clone(), bases.clone(), new double[positions.length * 2],
                 positions.length, frequency, fewThreshold, populationSize, logFile);
+    }
+
+    /**
+     * Creates an engine with its own copies of the configured positions, factors, and bases, using the supplied
+     * generator for zoom-tail draws. The configuration's arrays remain an unmodified template.
+     *
+     * @param random generator for this engine's zoom-tail draws; must not be null
+     * @throws NullPointerException if random is null
+     */
+    public DPEngine createEngine(int frequency, int fewThreshold, int populationSize, String logFile,
+                                 RandomGenerator random) {
+        Objects.requireNonNull(random, "Random generator must not be null.");
+        return new DPEngine(positions.clone(), factors.clone(), bases.clone(), new double[positions.length * 2],
+                positions.length, frequency, fewThreshold, populationSize, logFile, random);
     }
 
     private static int[] parseInts(String value, String key) {
