@@ -1,6 +1,6 @@
 # Permutation Guide
 
-This guide covers JSGA's typed permutation values, the PMX, OX, and swap operators, and the typed TSP adapter. The legacy list-based TSP remains available and unchanged.
+This guide covers JSGA's typed permutation values, the PMX, OX, and swap operators, and the typed TSP, N-Queens, and VRP adapters. The legacy list-based TSP, N-Queens, and VRP problems remain available. Their stochastic variation trajectories are not claimed to equal the typed paths.
 
 ## Permutation values
 
@@ -11,7 +11,7 @@ This guide covers JSGA's typed permutation values, the PMX, OX, and swap operato
 - Equality and `hashCode` are ordered: `[1, 0, 2]` and `[0, 1, 2]` are different values.
 - `hasSameElementsAs(other)` compares the identifier universe while ignoring order. Operators require this precondition.
 
-Identifiers are arbitrary distinct integers. They are never used as indices or sentinels.
+`Permutation` and the generic permutation operators accept arbitrary distinct `int` identifiers. Domain adapters impose their own canonical index universes: TSP city indices `0..n-1`, N-Queens positions `0..size-1`, and VRP customer IDs `0..n-1`.
 
 ## Crossover operators
 
@@ -52,7 +52,43 @@ Local search runs after the adapter's variation callbacks (`crossover` and `muta
 new GeneticAlgorithm().solve(problem, config, problem::crossover, problem::mutate);
 ```
 
-The generic runner minimizes TSP distance, uses tournament selection, keeps one elite, and stops after `maxGenerations`. It has no configurable elitism count, fitness scaling, evaluation-budget termination, or checkpoint support.
+## Typed N-Queens adapter
+
+`PermutationNQueensProblem` represents a board as a permutation: position is the column and value is the row. The universe is exactly `0..size-1`, and the minimum size is four.
+
+- `(size)` uses OX crossover and swap mutation.
+- `(size, crossover, mutation)` accepts selected typed operators.
+
+Fitness is the diagonal-conflict count, which is minimized. A board is solved exactly when `fitness == 0.0`.
+
+## Typed VRP adapter
+
+`PermutationVehicleRoutingProblem` takes locations and per-customer demands. Customer IDs `0..n-1` map to location indices `id+1`; location 0 is the depot. At least one customer is required.
+
+A permutation is a customer order with no vehicle separators. The adapter copies its configuration and splits the order greedily: a customer starts a new route when adding its demand would exceed capacity. The comparison uses `(long) load + demand > capacity`, so large demands do not overflow. Each vehicle beyond `maxVehicles` adds a soft penalty, so fitness is the penalized objective value, not travel distance alone.
+
+- `(locations, demands, capacity, maxVehicles)` uses OX crossover and swap mutation.
+- The six-argument overload accepts selected typed operators.
+
+The legacy `VehicleRoutingProblem` received the same overflow-safe comparison. This is an intentional boundary correction, so historical scores for overflowing demands are not expected to be unchanged.
+
+## Objective and stopping semantics
+
+| Domain | Fitness minimized | Solved predicate | Important consequence |
+| --- | --- | --- | --- |
+| TSP | Closed-tour distance | No solved shortcut | Runs configured generation budget |
+| N-Queens | Diagonal-conflict count | Exactly fitness == 0.0 | Can stop immediately after initialization or at a generation boundary |
+| VRP | Greedy split distance plus excess-vehicle penalties | No solved shortcut, including at 0.0 | A zero-score singleton still runs the configured generation budget |
+
+The generic runner (`GeneticAlgorithm`) uses tournament selection and keeps one elite. It stops after `maxGenerations`, or at a generation boundary once the domain reports the best solution as solved. Its evaluation count is `evaluations = N + generations * (N - 1)`: N initial objective calls, then one elite preserved and N-1 children evaluated per executed generation. When N-Queens stops early, use the actual executed generation count. Internal local-search distance calculations are not extra objective callbacks.
+
+The two-argument `solve(problem, config)` uses the problem's configured callbacks. The four-argument `solve(problem, config, crossover, mutation)` replaces them. For TSP, raw operators bypass adapter local search, as described above.
+
+The generic runner has no configurable elitism count, fitness scaling, evaluation-budget termination, or generic checkpoint support. The binary engine's checkpoint capability does not extend to this runner.
+
+## Run RNG and operator contracts
+
+Each run uses the `Random` it owns for initialization and for both operators. Calling `solve` again with the same seed creates fresh RNG state and reproduces the same result. Solutions are immutable. The built-in permutation operators are stateless. A custom operator must document and satisfy its own state and thread-safety obligations.
 
 ## Configuration order
 
@@ -67,7 +103,7 @@ The generic runner minimizes TSP distance, uses tournament selection, keeps one 
 | 5 | `mutationRate` | `getMutationRate()` | 0.25 |
 | 6 | `seed` | `getSeed()` | 73 |
 
-## Complete example
+## Complete example: TSP
 
 The block below is compiled and run as-is. It is not a tracked source file in this repository.
 
@@ -120,19 +156,84 @@ PMX/TWO_OPT tour=[1, 0, 3, 2] distance=14.000000 generations=5 evaluations=43
 
 Matching outcomes on this easy rectangle do not establish equivalent operators or comparative performance. The evaluation count is 8 initial evaluations plus 5 generations of 7 nonelite evaluations, which is 43. This formula describes this runner and configuration without early termination. Local-search distance calculations are not additional runner objective callbacks.
 
+## Complete example: reuse across domains
+
+This second example runs typed N-Queens and VRP problems through the same runner, with OX and PMX, plus two stopping cases. It is compiled and run as-is. It is not a tracked source file in this repository.
+
+```java
+import com.rafaelgpq.jsga.optimization.GeneticAlgorithm;
+import com.rafaelgpq.jsga.optimization.OptimizationConfig;
+import com.rafaelgpq.jsga.optimization.OptimizationProblem;
+import com.rafaelgpq.jsga.optimization.operator.CrossoverOperator;
+import com.rafaelgpq.jsga.optimization.operator.permutation.OrderedCrossover;
+import com.rafaelgpq.jsga.optimization.operator.permutation.PartiallyMappedCrossover;
+import com.rafaelgpq.jsga.optimization.operator.permutation.SwapMutation;
+import com.rafaelgpq.jsga.optimization.problems.PermutationNQueensProblem;
+import com.rafaelgpq.jsga.optimization.problems.PermutationVehicleRoutingProblem;
+import com.rafaelgpq.jsga.optimization.problems.TspProblem;
+import com.rafaelgpq.jsga.representation.Permutation;
+
+import java.util.List;
+import java.util.Locale;
+
+public final class PermutationReuseExample {
+    public static void main(String[] args) {
+        var config = new OptimizationConfig(8, 5, 3, 1.0, 0.25, 73L);
+        var locations = List.of(new TspProblem.City(0, 0), new TspProblem.City(1, 0),
+                new TspProblem.City(2, 0), new TspProblem.City(3, 0), new TspProblem.City(4, 0));
+        for (boolean pmx : new boolean[]{false, true}) {
+            CrossoverOperator<Permutation> crossover = pmx
+                    ? new PartiallyMappedCrossover() : new OrderedCrossover();
+            String label = pmx ? "PMX" : "OX";
+            run("NQUEENS/" + label,
+                    new PermutationNQueensProblem(8, crossover, new SwapMutation()), config);
+            run("VRP/" + label, new PermutationVehicleRoutingProblem(
+                    locations, new int[]{2, 1, 2, 1}, 3, 2, crossover, new SwapMutation()), config);
+        }
+        run("NQUEENS/INITIAL", new PermutationNQueensProblem(4),
+                new OptimizationConfig(8, 5, 3, 1.0, 0.25, 8L));
+        run("VRP/ZERO_SINGLETON", new PermutationVehicleRoutingProblem(List.of(
+                new TspProblem.City(0, 0), new TspProblem.City(0, 0)), new int[]{1}, 1, 1), config);
+    }
+
+    private static void run(String label, OptimizationProblem<Permutation> problem,
+                            OptimizationConfig config) {
+        var result = new GeneticAlgorithm().solve(problem, config);
+        System.out.printf(Locale.US,
+                "%s solution=%s fitness=%.6f generations=%d evaluations=%d%n",
+                label, result.getBestSolution(), result.getBestFitness(),
+                result.getGenerations(), result.getEvaluations());
+    }
+}
+```
+
+Expected output for these exact fixtures and seeds:
+
+```text
+NQUEENS/OX solution=[1, 4, 6, 0, 3, 5, 7, 2] fitness=1.000000 generations=5 evaluations=43
+VRP/OX solution=[2, 3, 1, 0] fitness=12.000000 generations=5 evaluations=43
+NQUEENS/PMX solution=[2, 7, 6, 1, 3, 5, 0, 4] fitness=1.000000 generations=5 evaluations=43
+VRP/PMX solution=[2, 3, 1, 0] fitness=12.000000 generations=5 evaluations=43
+NQUEENS/INITIAL solution=[1, 3, 0, 2] fitness=0.000000 generations=0 evaluations=8
+VRP/ZERO_SINGLETON solution=[0] fitness=0.000000 generations=5 evaluations=43
+```
+
+The two size-8 N-Queens runs finish with one diagonal conflict rather than a solved board. No universal convergence guarantee is claimed. The size-4 initialization example demonstrates immediate solved stopping. The zero-score VRP singleton deliberately demonstrates the different stopping semantics: it still runs the full generation budget. Matching outputs on this easy routing fixture do not prove equivalent operators, optimality in general, or comparative performance.
+
 ## Compile and run
 
-The commands below assume the repository root and a local build (`bash ./mvnw clean verify`), which produces `target/jsga-1.0-SNAPSHOT.jar`. Save the example as `PermutationTspExample.java` in a folder outside the repository, then set `JSGA_P4E_EXAMPLE` to that folder.
+The commands below assume the repository root and a local build (`bash ./mvnw clean verify`), which produces `target/jsga-1.0-SNAPSHOT.jar`. Save each example as its own `.java` file (`PermutationTspExample.java` and `PermutationReuseExample.java`) in a folder outside the repository, then set `EXAMPLE_DIR` to that folder.
 
 ```bash
-JSGA_P4E_JAR="$(pwd)/target/jsga-1.0-SNAPSHOT.jar"
-mkdir -p "$JSGA_P4E_EXAMPLE/classes"
-javac --release 17 -cp "$JSGA_P4E_JAR" -d "$JSGA_P4E_EXAMPLE/classes" "$JSGA_P4E_EXAMPLE/PermutationTspExample.java"
-java -Duser.language=en -Duser.country=US -cp "$JSGA_P4E_EXAMPLE/classes:$JSGA_P4E_JAR" PermutationTspExample
+JSGA_JAR="$(pwd)/target/jsga-1.0-SNAPSHOT.jar"
+mkdir -p "$EXAMPLE_DIR/classes"
+javac --release 17 -cp "$JSGA_JAR" -d "$EXAMPLE_DIR/classes" "$EXAMPLE_DIR/PermutationTspExample.java" "$EXAMPLE_DIR/PermutationReuseExample.java"
+java -Duser.language=en -Duser.country=US -cp "$EXAMPLE_DIR/classes:$JSGA_JAR" PermutationTspExample
+java -Duser.language=en -Duser.country=US -cp "$EXAMPLE_DIR/classes:$JSGA_JAR" PermutationReuseExample
 ```
 
 The classpath separator is `:` on macOS and Linux. On Windows, use `;`.
 
-The example uses `Locale.US` explicitly in `printf`. A German host locale must not change its output. The library does not set the JVM default locale, and neither should callers.
+Both examples use `Locale.US` explicitly in `printf`. A German host locale must not change their output; the `de`/`DE` run below is a regression environment only. The library does not set the JVM default locale, and callers should not either.
 
 Compiling with `--release 17` verifies source and API compatibility with Java 17, but it does not certify runtime behavior on a Java 17 JVM.
