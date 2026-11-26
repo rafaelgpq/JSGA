@@ -41,6 +41,19 @@ class PermutationVehicleRoutingProblemTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new PermutationVehicleRoutingProblem(cities(0, 0, 1, 0), new int[]{1}, 1, 0))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PermutationVehicleRoutingProblem(cities(0, 0, 1, 0), null, 1, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PermutationVehicleRoutingProblem(cities(0, 0, 1, 0), new int[]{1, 1}, 1, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PermutationVehicleRoutingProblem(cities(0, 0, 1, 0), new int[]{1}, 0, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PermutationVehicleRoutingProblem(cities(0, 0, 1, 0), new int[]{0}, 1, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PermutationVehicleRoutingProblem(cities(0, 0, 1, 0), new int[]{-1}, 1, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PermutationVehicleRoutingProblem(
+                Arrays.asList(new TspProblem.City(0, 0), null), new int[]{1}, 1, 1))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new PermutationVehicleRoutingProblem(cities(0, 0, 1, 0), new int[]{1}, 1, 1,
                 null, new SwapMutation())).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new PermutationVehicleRoutingProblem(cities(0, 0, 1, 0), new int[]{1}, 1, 1,
@@ -134,6 +147,8 @@ class PermutationVehicleRoutingProblemTest {
         Permutation oxChild = problem.crossover(perm(0, 1, 2, 3), perm(2, 0, 3, 1), ox);
         assertThat(oxChild).isEqualTo(perm(0, 1, 3, 2));
         assertThat(problem.evaluate(oxChild)).isEqualTo(12.0, withinZero());
+        assertThat(ox.intBounds).containsExactly(5, 4);
+        assertThat(ox.events).containsExactly("I(5)", "I(4)");
         assertExhausted(ox);
 
         PermutationVehicleRoutingProblem pmx = new PermutationVehicleRoutingProblem(fourCustomerLocations(),
@@ -142,6 +157,8 @@ class PermutationVehicleRoutingProblemTest {
         Permutation pmxChild = pmx.crossover(perm(0, 1, 2, 3), perm(2, 0, 3, 1), pmxRandom);
         assertThat(pmxChild).isEqualTo(perm(2, 1, 3, 0));
         assertThat(pmx.evaluate(pmxChild)).isEqualTo(14.0, withinZero());
+        assertThat(pmxRandom.intBounds).containsExactly(5, 4);
+        assertThat(pmxRandom.events).containsExactly("I(5)", "I(4)");
         assertExhausted(pmxRandom);
 
         ScriptedRandom swap = new ScriptedRandom(new int[]{1, 1}, new double[]{0.1});
@@ -159,14 +176,23 @@ class PermutationVehicleRoutingProblemTest {
 
     @Test
     void singletonCrossoverAndMutationConsumeNoDraws() {
-        PermutationVehicleRoutingProblem problem = new PermutationVehicleRoutingProblem(
-                cities(0, 0, 2, 0), new int[]{1}, 1, 1);
-        ScriptedRandom strict = new ScriptedRandom(new int[0], new double[0]);
-        assertThat(problem.randomSolution(strict)).isEqualTo(perm(0));
-        assertThat(problem.crossover(perm(0), perm(0), strict)).isEqualTo(perm(0));
-        assertThat(problem.mutate(perm(0), 1.0, strict)).isEqualTo(perm(0));
-        assertThat(strict.events).isEmpty();
-        assertThatThrownBy(() -> problem.randomSolution(null)).isInstanceOf(NullPointerException.class);
+        for (boolean pmx : new boolean[]{false, true}) {
+            CrossoverOperator<Permutation> crossover = pmx
+                    ? new PartiallyMappedCrossover() : new OrderedCrossover();
+            PermutationVehicleRoutingProblem problem = new PermutationVehicleRoutingProblem(
+                    cities(0, 0, 2, 0), new int[]{1}, 1, 1, crossover, new SwapMutation());
+            ScriptedRandom strict = new ScriptedRandom(new int[0], new double[0]);
+            assertThat(problem.randomSolution(strict)).isEqualTo(perm(0));
+            assertThat(problem.crossover(perm(0), perm(0), strict)).isEqualTo(perm(0));
+            assertThat(problem.mutate(perm(0), 1.0, strict)).isEqualTo(perm(0));
+            assertThat(strict.events).isEmpty();
+            assertExhausted(strict);
+            assertThatThrownBy(() -> problem.randomSolution(null)).isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> problem.crossover(perm(0), perm(0), null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> problem.mutate(perm(0), 1.0, null))
+                    .isInstanceOf(NullPointerException.class);
+        }
     }
 
     @Test
@@ -185,8 +211,11 @@ class PermutationVehicleRoutingProblemTest {
         assertThat(crossover.second).isSameAs(second);
         assertThat(crossover.random).isSameAs(random);
 
-        for (double rate : new double[]{0.0, 0.37, -0.0}) {
+        double[] rates = {0.0, 0.37, -0.0};
+        for (int i = 0; i < rates.length; i++) {
+            double rate = rates[i];
             problem.mutate(first, rate, random);
+            assertThat(mutation.calls).isEqualTo(i + 1);
             assertThat(Double.doubleToRawLongBits(mutation.rate)).isEqualTo(Double.doubleToRawLongBits(rate));
             assertThat(mutation.solution).isSameAs(first);
             assertThat(mutation.random).isSameAs(random);
@@ -221,6 +250,16 @@ class PermutationVehicleRoutingProblemTest {
         }
         assertThatThrownBy(() -> problem.mutate(null, 0.5, strict)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> problem.mutate(perm(0, 1, 2, 3), 0.5, null)).isInstanceOf(NullPointerException.class);
+        for (Permutation invalid : List.of(perm(), perm(0, 1, 2), perm(0, 1, 2, 4),
+                perm(-1, 0, 1, 2), perm(1, 2, 3, 4))) {
+            assertThatThrownBy(() -> problem.evaluate(invalid)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> problem.crossover(invalid, perm(0, 1, 2, 3), strict))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> problem.crossover(perm(0, 1, 2, 3), invalid, strict))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> problem.mutate(invalid, 0.5, strict))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
         assertThat(crossover.calls).isZero();
         assertThat(mutation.calls).isZero();
         assertThat(strict.events).isEmpty();
@@ -228,29 +267,26 @@ class PermutationVehicleRoutingProblemTest {
 
     @Test
     void rejectsInvalidCallbackResultsIncludingRateZeroMutation() {
-        for (Permutation bad : List.of(perm(0, 1, 2))) {
+        ScriptedRandom strict = new ScriptedRandom(new int[0], new double[0]);
+        for (Permutation bad : List.of(perm(), perm(0, 1, 2), perm(0, 1, 2, 4), perm(-1, 0, 1, 2))) {
             CrossoverOperator<Permutation> crossover = (first, second, random) -> bad;
             MutationOperator<Permutation> mutation = (solution, rate, random) -> bad;
             PermutationVehicleRoutingProblem problem = new PermutationVehicleRoutingProblem(
                     fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2, crossover, mutation);
-            assertThatThrownBy(() -> problem.crossover(perm(0, 1, 2, 3), perm(3, 2, 1, 0), new Random(1L)))
+            assertThatThrownBy(() -> problem.crossover(perm(0, 1, 2, 3), perm(3, 2, 1, 0), strict))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> problem.mutate(perm(0, 1, 2, 3), 0.0, new Random(1L)))
+            assertThatThrownBy(() -> problem.mutate(perm(0, 1, 2, 3), 0.0, strict))
                     .isInstanceOf(IllegalArgumentException.class);
         }
-        CrossoverOperator<Permutation> nullCrossover = (first, second, random) -> null;
-        MutationOperator<Permutation> nullMutation = (solution, rate, random) -> null;
-        PermutationVehicleRoutingProblem problem = new PermutationVehicleRoutingProblem(
-                fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2, nullCrossover, nullMutation);
-        assertThatThrownBy(() -> problem.crossover(perm(0, 1, 2, 3), perm(3, 2, 1, 0), new Random(1L)))
+        PermutationVehicleRoutingProblem nullResults = new PermutationVehicleRoutingProblem(
+                fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2,
+                (first, second, random) -> null, (solution, rate, random) -> null);
+        assertThatThrownBy(() -> nullResults.crossover(perm(0, 1, 2, 3), perm(3, 2, 1, 0), strict))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> problem.mutate(perm(0, 1, 2, 3), 0.0, new Random(1L)))
+        assertThatThrownBy(() -> nullResults.mutate(perm(0, 1, 2, 3), 0.0, strict))
                 .isInstanceOf(NullPointerException.class);
-        CrossoverOperator<Permutation> negativeCrossover = (first, second, random) -> perm(-1, 0, 1, 2);
-        PermutationVehicleRoutingProblem negative = new PermutationVehicleRoutingProblem(
-                fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2, negativeCrossover, new SwapMutation());
-        assertThatThrownBy(() -> negative.crossover(perm(0, 1, 2, 3), perm(3, 2, 1, 0), new Random(1L)))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(strict.events).isEmpty();
+        assertExhausted(strict);
     }
 
     @Test
@@ -276,16 +312,52 @@ class PermutationVehicleRoutingProblemTest {
     void solvePathsAgreeAcrossConfiguredAndRawOperators() {
         OptimizationConfig config = new OptimizationConfig(8, 5, 3, 1.0, 0.25, 73L);
         for (boolean pmx : new boolean[]{false, true}) {
-            ObservedRun observed = runObserved(pmx);
-            PermutationVehicleRoutingProblem raw = pmx
-                    ? new PermutationVehicleRoutingProblem(fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2,
-                    new PartiallyMappedCrossover(), new SwapMutation())
-                    : new PermutationVehicleRoutingProblem(fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2);
-            OptimizationResult<Permutation> rawResult = new GeneticAlgorithm().solve(raw, config);
-            assertSameResult(rawResult, observed.result());
-            assertThat(new PermutationVehicleRoutingProblem(fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2)
-                    .evaluate(observed.result().getBestSolution()))
-                    .isEqualTo(observed.result().getBestFitness(), withinZero());
+            ObservedRun first = runObserved(pmx);
+            ObservedRun replay = runObserved(pmx);
+            assertSameResult(first.result(), replay.result());
+            assertThat(replay.random()).isNotSameAs(first.random());
+            CrossoverOperator<Permutation> crossover = pmx
+                    ? new PartiallyMappedCrossover() : new OrderedCrossover();
+            PermutationVehicleRoutingProblem problem = new PermutationVehicleRoutingProblem(
+                    fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2, crossover, new SwapMutation());
+            GeneticAlgorithm ga = new GeneticAlgorithm();
+            OptimizationResult<Permutation> configured = ga.solve(problem, config);
+            OptimizationResult<Permutation> raw = ga.solve(problem, config, crossover, new SwapMutation());
+            OptimizationResult<Permutation> delegated = ga.solve(problem, config,
+                    problem::crossover, problem::mutate);
+            assertSameResult(first.result(), configured);
+            assertSameResult(configured, raw);
+            assertSameResult(configured, delegated);
+        }
+    }
+
+    @Test
+    void zeroScoreSingletonStillRunsFullBudgetAndCallsSelectedOperators() {
+        for (boolean pmx : new boolean[]{false, true}) {
+            CrossoverOperator<Permutation> realCrossover = pmx
+                    ? new PartiallyMappedCrossover() : new OrderedCrossover();
+            SwapMutation realMutation = new SwapMutation();
+            int[] calls = {0, 0};
+            CrossoverOperator<Permutation> crossover = (first, second, random) -> {
+                calls[0]++;
+                return realCrossover.crossover(first, second, random);
+            };
+            MutationOperator<Permutation> mutation = (solution, rate, random) -> {
+                calls[1]++;
+                return realMutation.mutate(solution, rate, random);
+            };
+            ObservedProblem observed = new ObservedProblem(new PermutationVehicleRoutingProblem(
+                    cities(0, 0, 0, 0), new int[]{1}, 1, 1, crossover, mutation));
+            OptimizationResult<Permutation> result = new GeneticAlgorithm().solve(observed,
+                    new OptimizationConfig(8, 5, 3, 1.0, 0.25, 73L));
+            assertThat(result.getBestSolution()).isEqualTo(perm(0));
+            assertThat(result.getBestFitness()).isEqualTo(0.0, withinZero());
+            assertThat(result.getGenerations()).isEqualTo(5);
+            assertThat(result.getEvaluations()).isEqualTo(43);
+            assertThat(observed.initializations).isEqualTo(8);
+            assertThat(observed.evaluations).isEqualTo(43);
+            assertThat(calls[0]).isEqualTo(35);
+            assertThat(calls[1]).isEqualTo(35);
         }
     }
 
@@ -388,19 +460,34 @@ class PermutationVehicleRoutingProblemTest {
         CrossoverOperator<Permutation> crossover = (first, second, random) -> {
             calls[0]++;
             crossoverRandoms.add(random);
-            return realCrossover.crossover(first, second, random);
+            int[] firstRows = first.toArray();
+            int[] secondRows = second.toArray();
+            int firstHash = first.hashCode();
+            int secondHash = second.hashCode();
+            Permutation child = realCrossover.crossover(first, second, random);
+            assertThat(first.toArray()).containsExactly(firstRows);
+            assertThat(second.toArray()).containsExactly(secondRows);
+            assertThat(first.hashCode()).isEqualTo(firstHash);
+            assertThat(second.hashCode()).isEqualTo(secondHash);
+            return child;
         };
         MutationOperator<Permutation> mutation = (solution, rate, random) -> {
             calls[1]++;
             mutationRandoms.add(random);
-            return realMutation.mutate(solution, rate, random);
+            int[] rows = solution.toArray();
+            int hash = solution.hashCode();
+            Permutation mutant = realMutation.mutate(solution, rate, random);
+            assertThat(solution.toArray()).containsExactly(rows);
+            assertThat(solution.hashCode()).isEqualTo(hash);
+            return mutant;
         };
         ObservedProblem observed = new ObservedProblem(new PermutationVehicleRoutingProblem(
                 fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2, crossover, mutation));
         OptimizationResult<Permutation> result = new GeneticAlgorithm().solve(observed,
                 new OptimizationConfig(8, 5, 3, 1.0, 0.25, 73L));
 
-        assertThat(result.getGenerations()).isBetween(1, 5);
+        assertThat(result.getGenerations()).isEqualTo(5);
+        assertThat(result.getEvaluations()).isEqualTo(43);
         assertThat(observed.initializations).isEqualTo(8);
         assertThat(observed.evaluations).isEqualTo(result.getEvaluations());
         assertThat(result.getEvaluations()).isEqualTo(8L + 7L * result.getGenerations());
@@ -414,6 +501,9 @@ class PermutationVehicleRoutingProblemTest {
         assertThat(mutationRandoms.iterator().next()).isSameAs(owned);
         assertThat(Arrays.stream(result.getBestSolution().toArray()).sorted().toArray())
                 .containsExactly(0, 1, 2, 3);
+        assertThat(new VehicleRoutingProblem(fourCustomerLocations(), new int[]{2, 1, 2, 1}, 3, 2)
+                .evaluate(toList(result.getBestSolution())))
+                .isEqualTo(result.getBestFitness(), withinZero());
         return new ObservedRun(result, owned);
     }
 
