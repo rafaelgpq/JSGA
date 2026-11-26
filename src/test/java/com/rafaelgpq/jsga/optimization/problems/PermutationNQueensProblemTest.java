@@ -1,7 +1,9 @@
 package com.rafaelgpq.jsga.optimization.problems;
 
 import com.rafaelgpq.jsga.optimization.GeneticAlgorithm;
+import com.rafaelgpq.jsga.optimization.ObjectiveDirection;
 import com.rafaelgpq.jsga.optimization.OptimizationConfig;
+import com.rafaelgpq.jsga.optimization.OptimizationProblem;
 import com.rafaelgpq.jsga.optimization.OptimizationResult;
 import com.rafaelgpq.jsga.optimization.operator.CrossoverOperator;
 import com.rafaelgpq.jsga.optimization.operator.MutationOperator;
@@ -13,8 +15,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -77,6 +82,7 @@ class PermutationNQueensProblemTest {
 
         assertThat(initial.toArray()).containsExactly(1, 2, 3, 0);
         assertThat(scripted.intBounds).containsExactly(4, 3, 2);
+        assertExhausted(scripted);
 
         Permutation seeded = problem.randomSolution(new Random(42L));
         assertThat(seeded.toArray()).containsExactly(3, 1, 0, 2);
@@ -92,6 +98,8 @@ class PermutationNQueensProblemTest {
         assertThat(child.toArray()).containsExactly(0, 1, 3, 2);
         assertThat(problem.evaluate(child)).isEqualTo(2.0, withinZero());
         assertThat(scripted.intBounds).containsExactly(5, 4);
+        assertExhausted(scripted);
+        assertExhausted(scripted);
     }
 
     @Test
@@ -104,6 +112,8 @@ class PermutationNQueensProblemTest {
 
         assertThat(child.toArray()).containsExactly(2, 1, 3, 0);
         assertThat(problem.evaluate(child)).isEqualTo(1.0, withinZero());
+        assertThat(scripted.intBounds).containsExactly(5, 4);
+        assertExhausted(scripted);
     }
 
     @Test
@@ -116,6 +126,7 @@ class PermutationNQueensProblemTest {
         assertThat(mutated.toArray()).containsExactly(0, 2, 1, 3);
         assertThat(problem.evaluate(mutated)).isEqualTo(2.0, withinZero());
         assertThat(scripted.events).containsExactly("D", "I(4)", "I(3)");
+        assertExhausted(scripted);
     }
 
     @Test
@@ -144,16 +155,19 @@ class PermutationNQueensProblemTest {
         Permutation second = perm(2, 0, 3, 1);
 
         problem.crossover(first, second, random);
-        problem.mutate(first, 0.0, random);
-
         assertThat(crossover.calls).isEqualTo(1);
         assertThat(crossover.first).isSameAs(first);
         assertThat(crossover.second).isSameAs(second);
         assertThat(crossover.random).isSameAs(random);
-        assertThat(mutation.calls).isEqualTo(1);
-        assertThat(mutation.solution).isSameAs(first);
-        assertThat(mutation.rate).isEqualTo(0.0);
-        assertThat(mutation.random).isSameAs(random);
+
+        double[] rates = {0.0, 0.37, -0.0};
+        for (int i = 0; i < rates.length; i++) {
+            problem.mutate(first, rates[i], random);
+            assertThat(mutation.calls).isEqualTo(i + 1);
+            assertThat(mutation.solution).isSameAs(first);
+            assertThat(Double.doubleToRawLongBits(mutation.rate)).isEqualTo(Double.doubleToRawLongBits(rates[i]));
+            assertThat(mutation.random).isSameAs(random);
+        }
     }
 
     @Test
@@ -162,46 +176,69 @@ class PermutationNQueensProblemTest {
         RecordingMutation mutation = new RecordingMutation();
         PermutationNQueensProblem problem = new PermutationNQueensProblem(4, crossover, mutation);
         Permutation valid = perm(0, 1, 2, 3);
-        Random random = new Random(3L);
+        Permutation otherParent = perm(2, 0, 3, 1);
+        ScriptedRandom strict = new ScriptedRandom(new int[0], new double[0]);
 
         assertThatThrownBy(() -> problem.randomSolution(null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> problem.crossover(null, valid, random)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> problem.crossover(valid, null, random)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> problem.crossover(null, valid, strict)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> problem.crossover(valid, null, strict)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> problem.crossover(valid, valid, null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> problem.crossover(perm(0, 1, 2), valid, random))
+        assertThatThrownBy(() -> problem.crossover(perm(0, 1, 2), valid, strict))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> problem.mutate(null, 0.5, random)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> problem.mutate(null, 0.5, strict)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> problem.mutate(valid, 0.5, null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> problem.mutate(perm(0, 1, 2, 4), 0.5, random))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> problem.mutate(perm(0, 1, 2, -1), 0.5, random))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> problem.mutate(perm(1, 2, 3, 4), 0.5, random))
-                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> problem.evaluate(null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> problem.evaluate(perm(0, 1, 2))).isInstanceOf(IllegalArgumentException.class);
 
+        int[][] invalidRows = {{0, 1, 2}, {0, 1, 2, 4}, {0, 1, 2, -1}, {1, 2, 3, 4}};
+        for (int[] rows : invalidRows) {
+            Permutation invalid = perm(rows);
+            assertThatThrownBy(() -> problem.evaluate(invalid)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> problem.crossover(invalid, otherParent, strict))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> problem.crossover(valid, invalid, strict))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> problem.mutate(invalid, 0.5, strict))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
         for (double rate : new double[]{Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, -0.1, 1.1}) {
-            assertThatThrownBy(() -> problem.mutate(valid, rate, random)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> problem.mutate(valid, rate, strict)).isInstanceOf(IllegalArgumentException.class);
         }
 
         assertThat(crossover.calls).isZero();
         assertThat(mutation.calls).isZero();
+        assertThat(strict.events).isEmpty();
     }
 
     @Test
     void validatesOperatorOutputsIncludingZeroRateMutation() {
-        Permutation valid = perm(0, 1, 2, 3);
-        Random random = new Random(4L);
+        assertCrossoverOutputRejected(null, NullPointerException.class);
+        assertCrossoverOutputRejected(perm(0, 1, 2), IllegalArgumentException.class);
+        assertCrossoverOutputRejected(perm(0, 1, 2, 4), IllegalArgumentException.class);
+        assertCrossoverOutputRejected(perm(0, 1, 2, -1), IllegalArgumentException.class);
 
-        assertThatThrownBy(() -> new PermutationNQueensProblem(4, (a, b, r) -> null, new SwapMutation())
-                .crossover(valid, valid, random)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new PermutationNQueensProblem(4, (a, b, r) -> perm(0, 1, 2), new SwapMutation())
-                .crossover(valid, valid, random)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new PermutationNQueensProblem(4, new OrderedCrossover(), (s, rate, r) -> null)
-                .mutate(valid, 0.0, random)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new PermutationNQueensProblem(4, new OrderedCrossover(), (s, rate, r) -> perm(0, 1, 4, 3))
-                .mutate(valid, 0.0, random)).isInstanceOf(IllegalArgumentException.class);
+        assertMutationOutputRejected(null, NullPointerException.class);
+        assertMutationOutputRejected(perm(0, 1, 2), IllegalArgumentException.class);
+        assertMutationOutputRejected(perm(0, 1, 2, 4), IllegalArgumentException.class);
+        assertMutationOutputRejected(perm(0, 1, 2, -1), IllegalArgumentException.class);
+    }
+
+    private static void assertCrossoverOutputRejected(Permutation output, Class<? extends Throwable> type) {
+        ScriptedRandom strict = new ScriptedRandom(new int[0], new double[0]);
+        PermutationNQueensProblem problem = new PermutationNQueensProblem(4, (a, b, r) -> output, new SwapMutation());
+
+        assertThatThrownBy(() -> problem.crossover(perm(0, 1, 2, 3), perm(2, 0, 3, 1), strict))
+                .isInstanceOf(type);
+        assertThat(strict.events).isEmpty();
+    }
+
+    private static void assertMutationOutputRejected(Permutation output, Class<? extends Throwable> type) {
+        ScriptedRandom strict = new ScriptedRandom(new int[0], new double[0]);
+        PermutationNQueensProblem problem = new PermutationNQueensProblem(4, new OrderedCrossover(), (s, rate, r) -> output);
+
+        assertThatThrownBy(() -> problem.mutate(perm(0, 1, 2, 3), 0.0, strict)).isInstanceOf(type);
+        assertThat(strict.events).isEmpty();
     }
 
     @Test
@@ -218,13 +255,15 @@ class PermutationNQueensProblemTest {
     void solvedDuringInitializationSkipsVariation() {
         CountingCrossover crossover = new CountingCrossover();
         CountingMutation mutation = new CountingMutation();
-        PermutationNQueensProblem problem = new PermutationNQueensProblem(4, crossover, mutation);
+        ObservedProblem observed = new ObservedProblem(new PermutationNQueensProblem(4, crossover, mutation));
 
         OptimizationResult<Permutation> result = new GeneticAlgorithm()
-                .solve(problem, new OptimizationConfig(8, 5, 3, 1.0, 0.25, 8L), crossover, mutation);
+                .solve(observed, new OptimizationConfig(8, 5, 3, 1.0, 0.25, 8L));
 
         assertThat(result.getGenerations()).isZero();
         assertThat(result.getEvaluations()).isEqualTo(8L);
+        assertThat(observed.initializations).isEqualTo(8);
+        assertThat(observed.evaluations).isEqualTo(result.getEvaluations());
         assertThat(result.getBestFitness()).isEqualTo(0.0, withinZero());
         assertThat(crossover.calls).isZero();
         assertThat(mutation.calls).isZero();
@@ -234,13 +273,15 @@ class PermutationNQueensProblemTest {
     void fullBudgetRunWithoutVariationUsesExactCounts() {
         CountingCrossover crossover = new CountingCrossover();
         CountingMutation mutation = new CountingMutation();
-        PermutationNQueensProblem problem = new PermutationNQueensProblem(8, crossover, mutation);
+        ObservedProblem observed = new ObservedProblem(new PermutationNQueensProblem(8, crossover, mutation));
 
         OptimizationResult<Permutation> result = new GeneticAlgorithm()
-                .solve(problem, new OptimizationConfig(8, 5, 3, 0.0, 0.0, 73L), crossover, mutation);
+                .solve(observed, new OptimizationConfig(8, 5, 3, 0.0, 0.0, 73L));
 
         assertThat(result.getGenerations()).isEqualTo(5);
         assertThat(result.getEvaluations()).isEqualTo(43L);
+        assertThat(observed.initializations).isEqualTo(8);
+        assertThat(observed.evaluations).isEqualTo(result.getEvaluations());
         assertThat(result.getBestFitness()).isEqualTo(4.0, withinZero());
         assertThat(crossover.calls).isZero();
         assertThat(mutation.calls).isEqualTo(35);
@@ -253,15 +294,15 @@ class PermutationNQueensProblemTest {
             PermutationNQueensProblem problem = new PermutationNQueensProblem(8, crossover, new SwapMutation());
             OptimizationConfig config = new OptimizationConfig(8, 5, 3, 1.0, 0.25, 73L);
 
-            OptimizationResult<Permutation> first = new GeneticAlgorithm().solve(problem, config, crossover, new SwapMutation());
-            OptimizationResult<Permutation> second = new GeneticAlgorithm().solve(problem, config, crossover, new SwapMutation());
+            OptimizationResult<Permutation> first = new GeneticAlgorithm().solve(problem, config);
+            OptimizationResult<Permutation> second = new GeneticAlgorithm().solve(problem, config);
 
             assertThat(first.getBestSolution()).isEqualTo(second.getBestSolution());
             assertThat(first.getBestFitness()).isEqualTo(second.getBestFitness(), withinZero());
             assertThat(first.getGenerations()).isEqualTo(second.getGenerations());
             assertThat(first.getEvaluations()).isEqualTo(second.getEvaluations());
             assertThat(first.getEvaluations()).isEqualTo(8L + 7L * first.getGenerations());
-            assertThat(first.getGenerations()).isBetween(0, 5);
+            assertThat(first.getGenerations()).isBetween(1, 5);
             if (first.getGenerations() < 5) {
                 assertThat(problem.isSolved(first.getBestFitness())).isTrue();
             }
@@ -271,18 +312,13 @@ class PermutationNQueensProblemTest {
 
     @Test
     void sharedRngIsPassedToInitializationAndBothOperators() {
-        ObservedCrossover crossover = new ObservedCrossover();
-        ObservedMutation mutation = new ObservedMutation();
-        PermutationNQueensProblem problem = new PermutationNQueensProblem(8, crossover, mutation);
-        OptimizationConfig config = new OptimizationConfig(8, 5, 3, 1.0, 0.25, 73L);
+        for (boolean pmx : new boolean[]{false, true}) {
+            ObservedRun first = runObserved(pmx);
+            ObservedRun replay = runObserved(pmx);
 
-        OptimizationResult<Permutation> result = new GeneticAlgorithm().solve(problem, config, crossover, mutation);
-
-        assertThat(crossover.calls).isEqualTo(7 * result.getGenerations());
-        assertThat(mutation.calls).isEqualTo(7 * result.getGenerations());
-        assertThat(crossover.random).isNotNull();
-        assertThat(mutation.random).isSameAs(crossover.random);
-        assertThat(problem.isSolved(result.getBestFitness()) || result.getGenerations() == 5).isTrue();
+            assertSameResult(first.result(), replay.result());
+            assertThat(replay.random()).isNotSameAs(first.random());
+        }
     }
 
     @Test
@@ -297,11 +333,8 @@ class PermutationNQueensProblemTest {
         OptimizationResult<Permutation> delegated = new GeneticAlgorithm().solve(problem, config,
                 problem::crossover, problem::mutate);
 
-        assertThat(configured.getBestSolution()).isEqualTo(raw.getBestSolution());
-        assertThat(configured.getBestFitness()).isEqualTo(raw.getBestFitness(), withinZero());
-        assertThat(configured.getEvaluations()).isEqualTo(raw.getEvaluations());
-        assertThat(delegated.getBestSolution()).isEqualTo(configured.getBestSolution());
-        assertThat(delegated.getEvaluations()).isEqualTo(configured.getEvaluations());
+        assertSameResult(configured, raw);
+        assertSameResult(configured, delegated);
     }
 
     private static void assertConflicts(int size, int[] rows, double expected) {
@@ -350,6 +383,11 @@ class PermutationNQueensProblemTest {
         public double nextDouble() {
             events.add("D");
             return doubles[doubleIndex++];
+        }
+
+        @Override
+        protected int next(int bits) {
+            throw new AssertionError("unexpected inherited draw");
         }
     }
 
@@ -405,27 +443,126 @@ class PermutationNQueensProblemTest {
         }
     }
 
-    private static final class ObservedCrossover implements CrossoverOperator<Permutation> {
-        int calls;
-        Random random;
+    private static void assertExhausted(ScriptedRandom random) {
+        assertThat(random.intIndex).isEqualTo(random.ints.length);
+        assertThat(random.doubleIndex).isEqualTo(random.doubles.length);
+    }
+
+    private static ObservedRun runObserved(boolean pmx) {
+        Set<Random> crossoverRandoms = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<Random> mutationRandoms = Collections.newSetFromMap(new IdentityHashMap<>());
+        CrossoverOperator<Permutation> realCrossover = pmx
+                ? new PartiallyMappedCrossover() : new OrderedCrossover();
+        SwapMutation realMutation = new SwapMutation();
+        int[] calls = {0, 0};
+        CrossoverOperator<Permutation> crossover = (first, second, random) -> {
+            calls[0]++;
+            crossoverRandoms.add(random);
+            int[] firstRows = first.toArray();
+            int[] secondRows = second.toArray();
+            int firstHash = first.hashCode();
+            int secondHash = second.hashCode();
+            Permutation child = realCrossover.crossover(first, second, random);
+            assertThat(first.toArray()).containsExactly(firstRows);
+            assertThat(second.toArray()).containsExactly(secondRows);
+            assertThat(first.hashCode()).isEqualTo(firstHash);
+            assertThat(second.hashCode()).isEqualTo(secondHash);
+            return child;
+        };
+        MutationOperator<Permutation> mutation = (solution, rate, random) -> {
+            calls[1]++;
+            mutationRandoms.add(random);
+            int[] rows = solution.toArray();
+            int hash = solution.hashCode();
+            Permutation mutant = realMutation.mutate(solution, rate, random);
+            assertThat(solution.toArray()).containsExactly(rows);
+            assertThat(solution.hashCode()).isEqualTo(hash);
+            return mutant;
+        };
+        ObservedProblem observed = new ObservedProblem(
+                new PermutationNQueensProblem(8, crossover, mutation));
+        OptimizationResult<Permutation> result = new GeneticAlgorithm().solve(observed,
+                new OptimizationConfig(8, 5, 3, 1.0, 0.25, 73L));
+
+        assertThat(result.getGenerations()).isBetween(1, 5);
+        assertThat(observed.initializations).isEqualTo(8);
+        assertThat(observed.evaluations).isEqualTo(result.getEvaluations());
+        assertThat(result.getEvaluations()).isEqualTo(8L + 7L * result.getGenerations());
+        assertThat(calls[0]).isEqualTo(7 * result.getGenerations());
+        assertThat(calls[1]).isEqualTo(7 * result.getGenerations());
+        assertThat(observed.initializationRandoms).hasSize(1);
+        Random owned = observed.initializationRandoms.iterator().next();
+        assertThat(crossoverRandoms).hasSize(1);
+        assertThat(mutationRandoms).hasSize(1);
+        assertThat(crossoverRandoms.iterator().next()).isSameAs(owned);
+        assertThat(mutationRandoms.iterator().next()).isSameAs(owned);
+        assertThat(Arrays.stream(result.getBestSolution().toArray()).sorted().toArray())
+                .containsExactly(0, 1, 2, 3, 4, 5, 6, 7);
+        assertThat(new PermutationNQueensProblem(8).evaluate(result.getBestSolution()))
+                .isEqualTo(result.getBestFitness(), withinZero());
+        if (result.getGenerations() < 5) {
+            assertThat(observed.isSolved(result.getBestFitness())).isTrue();
+        }
+        return new ObservedRun(result, owned);
+    }
+
+    private static void assertSameResult(OptimizationResult<Permutation> expected,
+                                         OptimizationResult<Permutation> actual) {
+        assertThat(actual.getBestSolution()).isEqualTo(expected.getBestSolution());
+        assertThat(actual.getBestFitness()).isEqualTo(expected.getBestFitness(), withinZero());
+        assertThat(actual.getGenerations()).isEqualTo(expected.getGenerations());
+        assertThat(actual.getEvaluations()).isEqualTo(expected.getEvaluations());
+    }
+
+    private record ObservedRun(OptimizationResult<Permutation> result, Random random) { }
+
+    private static final class ObservedProblem implements OptimizationProblem<Permutation> {
+        private final PermutationNQueensProblem delegate;
+        private final Set<Random> initializationRandoms =
+                Collections.newSetFromMap(new IdentityHashMap<>());
+        private int initializations;
+        private long evaluations;
+
+        private ObservedProblem(PermutationNQueensProblem delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public String name() {
+            return delegate.name();
+        }
+
+        @Override
+        public ObjectiveDirection objectiveDirection() {
+            return delegate.objectiveDirection();
+        }
+
+        @Override
+        public boolean isSolved(double fitness) {
+            return delegate.isSolved(fitness);
+        }
+
+        @Override
+        public Permutation randomSolution(Random random) {
+            initializations++;
+            initializationRandoms.add(random);
+            return delegate.randomSolution(random);
+        }
+
+        @Override
+        public double evaluate(Permutation solution) {
+            evaluations++;
+            return delegate.evaluate(solution);
+        }
 
         @Override
         public Permutation crossover(Permutation first, Permutation second, Random random) {
-            calls++;
-            this.random = random;
-            return first;
+            return delegate.crossover(first, second, random);
         }
-    }
-
-    private static final class ObservedMutation implements MutationOperator<Permutation> {
-        int calls;
-        Random random;
 
         @Override
         public Permutation mutate(Permutation solution, double rate, Random random) {
-            calls++;
-            this.random = random;
-            return solution;
+            return delegate.mutate(solution, rate, random);
         }
     }
 }
