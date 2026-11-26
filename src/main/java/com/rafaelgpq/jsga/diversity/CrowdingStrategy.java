@@ -8,6 +8,8 @@ import com.rafaelgpq.jsga.util.RandomUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
 
 /**
  * Replaces members too close to the population's bitwise-majority genome.
@@ -15,8 +17,26 @@ import java.util.Objects;
 public class CrowdingStrategy implements DiversityStrategy {
     private final int geneLength;
     private final double similarityThreshold;
+    private final Supplier<RandomGenerator> randomSource;
 
+    /**
+     * Creates a strategy that draws from the global {@link RandomUtils} generator, resolved on each apply.
+     */
     public CrowdingStrategy(int geneLength, double similarityThreshold) {
+        this(geneLength, similarityThreshold, (Supplier<RandomGenerator>) () -> RandomUtils.getInstance());
+    }
+
+    /**
+     * Creates a strategy whose replacement draws use the supplied generator exclusively.
+     *
+     * @param random generator for replacement genomes; must not be null
+     * @throws NullPointerException if random is null
+     */
+    public CrowdingStrategy(int geneLength, double similarityThreshold, RandomGenerator random) {
+        this(geneLength, similarityThreshold, requireRandom(random));
+    }
+
+    private CrowdingStrategy(int geneLength, double similarityThreshold, Supplier<RandomGenerator> randomSource) {
         if (geneLength <= 0) {
             throw new IllegalArgumentException("Gene length must be greater than zero.");
         }
@@ -25,6 +45,12 @@ public class CrowdingStrategy implements DiversityStrategy {
         }
         this.geneLength = geneLength;
         this.similarityThreshold = similarityThreshold;
+        this.randomSource = Objects.requireNonNull(randomSource, "Random source must not be null.");
+    }
+
+    private static Supplier<RandomGenerator> requireRandom(RandomGenerator random) {
+        RandomGenerator validatedRandom = Objects.requireNonNull(random, "Random generator must not be null.");
+        return () -> validatedRandom;
     }
 
     @Override
@@ -64,9 +90,10 @@ public class CrowdingStrategy implements DiversityStrategy {
         if (replacementCount == individuals.size()) {
             replace[bestIndex] = false;
         }
+        RandomGenerator random = randomSource.get();
         for (int i = 0; i < replace.length; i++) {
             if (replace[i]) {
-                nextGen.set(i, randomIndividual());
+                nextGen.set(i, randomIndividual(random));
             }
         }
     }
@@ -97,11 +124,11 @@ public class CrowdingStrategy implements DiversityStrategy {
         return distance;
     }
 
-    private Individual randomIndividual() {
+    private Individual randomIndividual(RandomGenerator random) {
         Individual individual = PopulationFactory.create(1, geneLength).get(0);
         byte[] gene = individual.getGene();
         for (int i = 0; i < gene.length; i++) {
-            gene[i] = (byte) RandomUtils.nextInt(256);
+            gene[i] = (byte) random.nextInt(256);
         }
         int usedBits = geneLength % Byte.SIZE;
         if (usedBits != 0) {
