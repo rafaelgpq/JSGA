@@ -19,6 +19,20 @@ class StatefulRandomTest {
             498451, 404953, 291371, 143935, 669165,
             505597, 21582, 343863, 996347, 180124
     };
+    // Recorded from the original nested generator at commit 1ab2b70:
+    // seed 42; ten nextInt(1_000_000) calls; then ten nextDouble calls.
+    private static final long[] SEED_42_DOUBLE_BITS_AFTER_TEN_INTS = {
+            4596550386974101824L,
+            4602799480711478459L,
+            4604166442863075990L,
+            4592127731104628736L,
+            4591396592587092608L,
+            4606798038698401078L,
+            4603577884491473838L,
+            4590008269736749560L,
+            4604858375057486832L,
+            4606659346637368568L
+    };
     private static final long[] SEED_42_FIRST_GAUSSIAN_BITS = {
             4606808325700806431L, -4617284408814775713L, -4619775757283865103L
     };
@@ -34,6 +48,12 @@ class StatefulRandomTest {
         for (int expected : SEED_42_INTS) {
             assertThat(random.nextInt(BOUND)).isEqualTo(expected);
         }
+        for (long expectedBits : SEED_42_DOUBLE_BITS_AFTER_TEN_INTS) {
+            assertThat(Double.doubleToRawLongBits(random.nextDouble()))
+                    .isEqualTo(expectedBits);
+        }
+        assertThat(random.snapshot())
+                .containsExactly(-8466692820785526112L, 30L, 0L, 0L);
     }
 
     @Test
