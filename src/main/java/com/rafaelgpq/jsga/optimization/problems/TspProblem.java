@@ -6,14 +6,32 @@ import com.rafaelgpq.jsga.optimization.OptimizationUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
-/** Euclidean TSP with ordered crossover, swap mutation, and 2-opt local improvement. */
+/**
+ * Euclidean TSP with ordered crossover and swap mutation. Variation results receive an optional
+ * local search; the one-argument constructor retains 2-opt improvement by default.
+ */
 public final class TspProblem implements OptimizationProblem<List<Integer>> {
 
+    /** Local improvement applied to crossover and mutation results. */
+    public enum LocalSearch {
+        /** Keeps variation results unchanged. */
+        NONE,
+        /** Applies first-improvement 2-opt to variation results. */
+        TWO_OPT
+    }
+
     private final List<City> cities;
+    private final LocalSearch localSearch;
 
     public TspProblem(List<City> cities) {
+        this(cities, LocalSearch.TWO_OPT);
+    }
+
+    /** Creates a TSP with the selected local-search policy applied after crossover and mutation. */
+    public TspProblem(List<City> cities, LocalSearch localSearch) {
         if (cities == null || cities.size() < 3) {
             throw new IllegalArgumentException("TSP requires at least three cities.");
         }
@@ -21,6 +39,7 @@ public final class TspProblem implements OptimizationProblem<List<Integer>> {
             throw new IllegalArgumentException("TSP cities must not be null.");
         }
         this.cities = List.copyOf(cities);
+        this.localSearch = Objects.requireNonNull(localSearch, "localSearch must not be null.");
     }
 
     @Override public String name() { return "Traveling Salesman"; }
@@ -43,12 +62,18 @@ public final class TspProblem implements OptimizationProblem<List<Integer>> {
     @Override public List<Integer> crossover(List<Integer> first, List<Integer> second, Random random) {
         validateTour(first);
         validateTour(second);
-        return improve(OptimizationUtils.orderedCrossover(first, second, random));
+        return applyLocalSearch(OptimizationUtils.orderedCrossover(first, second, random));
     }
 
     @Override public List<Integer> mutate(List<Integer> tour, double rate, Random random) {
         validateTour(tour);
-        return improve(OptimizationUtils.swapMutation(tour, rate, random));
+        return applyLocalSearch(OptimizationUtils.swapMutation(tour, rate, random));
+    }
+
+    /** Applies this problem's local-search policy to a complete tour without using randomness. */
+    public List<Integer> applyLocalSearch(List<Integer> tour) {
+        validateTour(tour);
+        return localSearch == LocalSearch.NONE ? List.copyOf(tour) : improve(tour);
     }
 
     private List<Integer> improve(List<Integer> tour) {
