@@ -5,11 +5,13 @@ import com.rafaelgpq.jsga.optimization.operator.MutationOperator;
 import com.rafaelgpq.jsga.optimization.selection.ParentSampler;
 import com.rafaelgpq.jsga.optimization.selection.ParentSelection;
 import com.rafaelgpq.jsga.optimization.selection.TournamentParentSelection;
+import com.rafaelgpq.jsga.optimization.statistics.ObjectiveStatistics;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
+import java.util.function.Consumer;
 
 /**
  * Runs a GA. Representation and initialization come from the problem; the objective direction comes
@@ -54,6 +56,34 @@ public final class GeneticAlgorithm {
                                            CrossoverOperator<S> crossoverOperator,
                                            MutationOperator<S> mutationOperator,
                                            ParentSelection parentSelection) {
+        return run(problem, config, crossoverOperator, mutationOperator, parentSelection, null);
+    }
+
+    /**
+     * Runs the GA with synchronous, opt-in population observations. The required observer is
+     * called on the calling thread after full initialization and after every completed generation,
+     * before that population's solved check. Snapshots use cached raw scores and explicit counters;
+     * no objective evaluations or RNG draws are added by observation delivery.
+     *
+     * <p>No history is retained by the runner. Observer exceptions propagate unchanged. Snapshot
+     * construction failures, including unrepresentable sample deviation, abort this observed run
+     * before delivery of the failing snapshot. Existing overloads do not compute snapshots and
+     * retain their original numeric acceptance. User callback side effects are the caller's concern.
+     */
+    public <S> OptimizationResult<S> solve(OptimizationProblem<S> problem, OptimizationConfig config,
+                                           CrossoverOperator<S> crossoverOperator,
+                                           MutationOperator<S> mutationOperator,
+                                           ParentSelection parentSelection,
+                                           Consumer<? super ObjectiveStatistics> observer) {
+        Objects.requireNonNull(observer, "Statistics observer must not be null.");
+        return run(problem, config, crossoverOperator, mutationOperator, parentSelection, observer);
+    }
+
+    private <S> OptimizationResult<S> run(OptimizationProblem<S> problem, OptimizationConfig config,
+                                           CrossoverOperator<S> crossoverOperator,
+                                           MutationOperator<S> mutationOperator,
+                                           ParentSelection parentSelection,
+                                           Consumer<? super ObjectiveStatistics> observer) {
         Objects.requireNonNull(problem, "Optimization problem must not be null.");
         Objects.requireNonNull(config, "Optimization configuration must not be null.");
         if (problem.name() == null || problem.name().trim().isEmpty()) {
@@ -76,6 +106,7 @@ public final class GeneticAlgorithm {
         }
 
         ScoredSolution<S> best = bestOf(population, direction);
+        observe(observer, population, direction, 0, evaluations);
         if (problem.isSolved(best.fitness)) {
             return result(best, 0, evaluations);
         }
@@ -110,11 +141,24 @@ public final class GeneticAlgorithm {
                 best = generationBest;
             }
             generations++;
+            observe(observer, population, direction, generations, evaluations);
             if (problem.isSolved(best.fitness)) {
                 break;
             }
         }
         return result(best, generations, evaluations);
+    }
+
+    private static <S> void observe(Consumer<? super ObjectiveStatistics> observer,
+            List<ScoredSolution<S>> population, ObjectiveDirection direction,
+            int completedGenerations, long evaluations) {
+        if (observer == null) return;
+        double[] scores = new double[population.size()];
+        for (int index = 0; index < population.size(); index++) {
+            scores[index] = population.get(index).fitness;
+        }
+        observer.accept(ObjectiveStatistics.fromObjectiveScores(
+                completedGenerations, evaluations, direction, scores));
     }
 
     private static <S> double evaluate(OptimizationProblem<S> problem, S solution) {

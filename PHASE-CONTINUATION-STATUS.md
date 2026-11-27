@@ -6,21 +6,29 @@ This living guide is the current snapshot. Historical reports keep the status an
 
 - **Last accepted checkpoint:** Phase 5 closed at `0f0ca0d0a0da59c93cf2026f6e837421b8e3e588`.
 - **Accepted and closed:** Foundation / Phase 0B, Phases 2–5.
-- **Last accepted packet:** P6-E1, statistics semantics and observation/snapshot boundary design, accepted at `9eb9e584c0dbfd3612addec78d91aa87175a4fdc`.
-- **Current packet:** P6-E2, standalone immutable `ObjectiveStatistics` snapshot of cached raw objective scores with 18 numeric/ownership/metadata tests and the E2 section in [docs/STATISTICS_SEMANTICS.md](docs/STATISTICS_SEMANTICS.md). Runners, legacy MeasureEngine statistics and default traces are unchanged. Status: **READY FOR REVIEW**. Phase 6 remains open.
+- **Last accepted packet:** P6-E2, standalone immutable `ObjectiveStatistics` snapshot of cached raw objective scores, accepted at `e0b46db645150ad2be377e022f43d01cab2da2da`.
+- **Current packet:** P6-E3, opt-in synchronous observations from the generic runner through a six-argument `solve` overload that takes a `Consumer<? super ObjectiveStatistics>`. Existing overloads stay unobserved, and no history is stored by default. The E3 section is in [docs/STATISTICS_SEMANTICS.md](docs/STATISTICS_SEMANTICS.md). Status: **READY FOR REVIEW**. Phase 6 remains open.
 - **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md) (historical; not modified).
 - **Permutation guide:** [docs/PERMUTATION_GUIDE.md](docs/PERMUTATION_GUIDE.md).
 
-## Measured results (P6-E2 verify)
+## Measured results (P6-E3 verify)
 
 Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25.0.1, compiler `release 17`. Exit code 0.
 
-- Tests: 83 suites / 645 tests (627 E1 + 18 `ObjectiveStatisticsTest`), 0 failures, 0 errors, 0 skipped.
-- Focused group before the full run: 214 tests (196 E1 + 18), 0 failures, 0 errors, 0 skipped.
-- LINE: 3,874 covered / 65 missed = 98.35% (gate 95%; global JaCoCo XML report counter).
-- BRANCH: 2,396 covered / 219 missed = 91.62% (gate 85%).
-- Change from E1: +73 lines covered and +43 branches covered, from the new classes; the missed count rose by one branch in `ObjectiveStatistics` (41/1 branches, 67/0 lines); `ObjectiveStatistics$CompensatedSum` is 6/0 lines and 2/0 branches. The one missed branch is not yet identified.
+- Tests: 84 suites / 659 tests (645 E2 + 14 `GeneticAlgorithmObservationTest`), 0 failures, 0 errors, 0 skipped.
+- Focused group before the full run: exit 0 (includes the 14 new observation tests).
+- LINE: 3,885 covered / 65 missed = 98.35% (gate 95%; global JaCoCo XML report counter).
+- BRANCH: 2,400 covered / 219 missed = 91.64% (gate 85%).
+- `GeneticAlgorithm` runner: 81/0 lines, 33/1 branches. The one missed runner branch is not yet identified.
+- E2 baseline: 3,874/65 lines, 2,396/219 branches. The E2 status text's "91.62%" truncated the exact value; this packet uses normal rounding.
+- Golden fixture `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt` SHA-256 unchanged: `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867`.
 - E1 baseline: 3,801/65 lines, 2,353/218 branches; `MeasureEngine` is 94/1 lines and 51/5 branches (unchanged, not 100% class coverage).
+
+## Measured results (P6-E2 verify, historical)
+
+- Tests: 83 suites / 645 tests (627 E1 + 18 `ObjectiveStatisticsTest`), 0 failures, 0 errors, 0 skipped.
+- LINE: 3,874 covered / 65 missed = 98.35%. BRANCH: 2,396 covered / 219 missed = 91.62% (as recorded in E2).
+- `ObjectiveStatistics`: 67/0 lines, 41/1 branches; `ObjectiveStatistics$CompensatedSum` is 6/0 lines and 2/0 branches.
 - `LinearRankParentSelection` (P6-C3 baseline): 38/38 lines and 20/20 branches covered; its anonymous sampler: 11/11 lines and 6/6 branches covered.
 - `StochasticUniversalParentSelection`: 12/12 lines and 4/4 branches covered; its anonymous sampler: 13/13 lines and 8/8 branches covered.
 - `RouletteParentSelection`: 12/12 lines and 4/4 branches covered; its anonymous sampler: 14/14 lines and 6/6 branches covered.
@@ -32,7 +40,7 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 - **Binary engine:** packed-binary GAucsd-derived engine, DPE, schema analysis, and checkpoint replay (limited, see `docs/GAUCSD_COMPATIBILITY.md`).
 - **Typed permutation family:** immutable `Permutation`, PMX, OX, swap mutation, typed TSP, typed N-Queens, and typed VRP adapters. Legacy list-based TSP, N-Queens, and VRP remain available.
 - **Domain stopping:** TSP runs the configured generation budget. N-Queens stops when fitness is exactly `0.0`. VRP has no solved shortcut, so a zero-score singleton still runs the full budget.
-- **Accounting and statistics contracts:** [docs/EVALUATION_ACCOUNTING.md](docs/EVALUATION_ACCOUNTING.md) and [docs/STATISTICS_SEMANTICS.md](docs/STATISTICS_SEMANTICS.md) characterize existing behavior. E1 added no runtime snapshot, observer, maximization support to MeasureEngine, or stopping policy. E2 adds a standalone immutable `ObjectiveStatistics` value for cached raw objective scores, with no runner, observer, or MeasureEngine change.
+- **Accounting and statistics contracts:** [docs/EVALUATION_ACCOUNTING.md](docs/EVALUATION_ACCOUNTING.md) and [docs/STATISTICS_SEMANTICS.md](docs/STATISTICS_SEMANTICS.md) characterize existing behavior. E1 added no runtime snapshot, observer, maximization support to MeasureEngine, or stopping policy. E2 adds a standalone immutable `ObjectiveStatistics` value for cached raw objective scores, with no runner, observer, or MeasureEngine change. E3 adds an opt-in six-argument generic-runner overload that delivers `ObjectiveStatistics` snapshots synchronously; legacy overloads stay unobserved and no history is stored.
 - **Generic runner scope:** caller-supplied `ParentSelection` through the five-argument `solve`; the default with-replacement tournament remains. Optional `RouletteParentSelection` (with-replacement, shared direction-aware weights) `StochasticUniversalParentSelection` (one phase per correlated round, shared weights), and `LinearRankParentSelection` (with-replacement linear ranks N..1, equal-score groups receive their mean rank, original-index sampling) are available. One elite and a generation limit. Configurable elitism, evaluation-budget termination, and generic checkpoints are pending.
 
 ## Remaining steps
@@ -55,8 +63,11 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 6 / P6-C3 | Accepted, closed | Optional `LinearRankParentSelection` with N..1 ordinal weights, equal-score mean ranks, original-index wheel, and fixed runner traces (`66fd555…`) |
 | Phase 6 / P6-D1 | Accepted, closed | Evaluation-accounting contracts and audit, no production change (`1aa2a18…`) |
 | Phase 6 / P6-E1 | Accepted, closed | Eight statistics contract tests and observation/snapshot boundary design; no production change (`9eb9e58…`) |
-| Phase 6 / P6-E2 | Ready for review | Standalone immutable `ObjectiveStatistics` for cached raw objective scores with explicit metadata, MIN/MAX best/worst, sample deviation and 18 tests; runners unchanged |
-| Phase 6 / P6-E3 | Next after E2 review; not started | Opt-in generic-runner observations using cached scores; preserve existing outputs, RNG draws and evaluation counts |
+| Phase 6 / P6-E2 | Accepted, closed | Standalone immutable `ObjectiveStatistics` for cached raw objective scores with explicit metadata, MIN/MAX best/worst, sample deviation and 18 tests (`e0b46db…`) |
+| Phase 6 / P6-E3 | Ready for review | Opt-in six-argument generic-runner observation overload delivering `ObjectiveStatistics` snapshots; legacy overloads unobserved; 14 tests; no default history |
+| Phase 6 / P6-F | Planned; scope after E3 review | Stopping and evaluation-budget contracts/implementation |
+| Phase 6 final gate | Planned | Integration, documentation, compatibility and measured evidence |
+| Phases 7–11 | Remaining | Evolution policies; justified representations; diversity/islands; release readiness; measured optimization |
 | Phase 6 — Remaining shared semantics | Open | Evaluation counts, statistics, stopping, and the final Phase 6 gate |
 | Phase 7 — Evolution policies | Remaining | Precise replacement policies and justified alternatives |
 | Phase 8 — Additional representations | Remaining | Individually justified representation families |
