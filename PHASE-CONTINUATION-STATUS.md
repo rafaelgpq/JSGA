@@ -4,20 +4,24 @@ This living guide is the current snapshot. Historical reports keep the status an
 
 ## Current snapshot
 
-- **Last accepted checkpoint:** Phase 5 closed at `0f0ca0d0a0da59c93cf2026f6e837421b8e3e588`.
-- **Accepted and closed:** Foundation / Phase 0B, Phases 2–5.
-- **Last accepted packet:** P6-F, optional direct-evaluation budgets and explicit termination reasons, accepted at `a5dff3ff50e7eb9dff596acc03e58329a2af0b02`. E2 and E3 remain accepted; neither is being repeated.
-- **Current packet:** P6-G, final Phase 6 integration/documentation/evidence gate. Status: **READY FOR FINAL REVIEW** after the checks recorded in [the Phase 6 report](docs/phase-reports/phase-6-shared-semantics-review.md). Phase 6 remains open until reviewer acceptance. No production, test, build or fixture change is part of this packet.
+- **Last accepted checkpoint:** Phase 6 closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`.
+- **Accepted and closed:** Foundation / Phase 0B, Phases 2–6.
+- **Last accepted packet:** P6-G, final Phase 6 gate, accepted at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`. Phase 6 is closed.
+- **Current packet:** P7-A, standalone evaluated-solution and generational replacement contracts. Status: **READY FOR REVIEW**; Phase 7 is open. `EvaluatedSolution`, `ReplacementPolicy` and `GenerationalReplacement` are standalone: default one elite, configurable E with E<N, exact N-E children appended in supplied order. **GeneticAlgorithm is not yet wired to use them**; runner replacement, budgets, observations and binary behavior are unchanged. Scope and rules: [docs/EVOLUTION_POLICIES.md](docs/EVOLUTION_POLICIES.md).
+- **Next packet:** P7-B, explicit opt-in runner wiring, after P7-A review. P7-C and P7-D are planned; Phases 8–11 remain.
 - **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md) (historical; not modified).
 - **Permutation guide:** [docs/PERMUTATION_GUIDE.md](docs/PERMUTATION_GUIDE.md).
 
-## Measured results (accepted P6-F build reused by P6-G)
+## Measured results (P7-A configured run)
 
-P6-G reuses this successful configured run after checking its complete tested inputs, source hashes, logs and XML. No duplicate Maven run or new JUnit test count is claimed. Standalone public-JAR and unchanged guide-example executions are recorded separately in the Phase 6 report.
+Command: `bash ./mvnw clean verify` (recorded by `run-p7a.py`), Maven wrapper 3.9.6, Java/javac 25.0.1, compiler `release 17`. Verify exit 0, VERIFY_PASSED.
 
-Command: `bash ./mvnw clean verify` (recorded by `run-p6f.py`), Maven wrapper 3.9.6, runtime Oracle Java 25.0.1, compiler `release 17`. Exit code 0, BUILD SUCCESS.
+- Tests: 87 suites / 693 tests (676 accepted + 2 `EvaluatedSolutionTest` + 15 `GenerationalReplacementTest`), 0 failures, 0 errors, 0 skipped.
+- Global JaCoCo: LINE 3,947 covered / 65 missed; BRANCH 2,432 covered / 219 missed.
+- New classes: `EvaluatedSolution` LINE 5/0, BRANCH 2/0; `GenerationalReplacement` LINE 38/0, BRANCH 20/0.
+- Golden SHA-256 unchanged: `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867`.
 
-- Tests: 85 suites / 676 tests (659 E3 + 17 `GeneticAlgorithmEvaluationBudgetTest`), 0 failures, 0 errors, 0 skipped.
+Earlier P6-F numbers are kept in the Phase 6 history report.
 - Focused group: exit 0.
 - LINE: 3,904 covered / 65 missed = 98.36% (gate 95%). BRANCH: 2,410 covered / 219 missed = 91.67% (gate 85%).
 - `GeneticAlgorithm` runner: 88/0 lines, 37/1 branches. The remaining missed branch is the null-name arm at the name guard (informational, as in E3).
@@ -78,10 +82,11 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 6 / P6-E2 | Accepted, closed | Standalone immutable `ObjectiveStatistics` for cached raw objective scores with explicit metadata, MIN/MAX best/worst, sample deviation and 18 tests (`e0b46db…`) |
 | Phase 6 / P6-E3 | Accepted | Opt-in six-argument generic-runner observation overload delivering `ObjectiveStatistics` snapshots; legacy overloads unobserved; 14 tests; no default history |
 | Phase 6 / P6-F | Accepted, closed | Optional hard direct-evaluation cap and explicit TerminationReason; 676 tests pass; cap is not a total-runtime or callback-work meter (`a5dff3f…`) |
-| Phase 6 / P6-G — Final gate | Ready for final review | Documentation consistency, public-JAR/guide-example checks and complete traceable evidence; no production changes |
+| Phase 6 / P6-G — Final gate | Accepted, closed | Documentation consistency, public-JAR/guide-example checks and complete traceable evidence (`b55b24a…`) |
+| Phase 7 / P7-A | Ready for review | Standalone evaluated-solution and generational replacement contracts; 17 new tests; runner not wired (`docs/EVOLUTION_POLICIES.md`) |
 | Phases 7–11 | Remaining | Evolution policies; justified representations; diversity/islands; release readiness; measured optimization |
-| Phase 6 — Shared semantics | Final review pending | Weights, prepared selection, accounting, snapshots, observations and budgeted stopping are accepted; closure awaits review of P6-G |
-| Phase 7 — Evolution policies | Remaining | Precise replacement policies and justified alternatives |
+| Phase 6 — Shared semantics | Accepted, closed | Weights, prepared selection, accounting, snapshots, observations and budgeted stopping (closed at `b55b24a…`) |
+| Phase 7 — Evolution policies | Open; P7-A ready for review | Standalone generational replacement is submitted; P7-B runner wiring is next; P7-C/P7-D planned |
 | Phase 8 — Additional representations | Remaining | Individually justified representation families |
 | Phase 9 — Diversity and islands | Remaining | Accurate definitions, deterministic migration, persistence |
 | Phase 10 — Release readiness | Remaining | Runtime/JAR consumer checks, examples, attribution, docs, benchmarks |
