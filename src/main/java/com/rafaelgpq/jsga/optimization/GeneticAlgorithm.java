@@ -2,6 +2,9 @@ package com.rafaelgpq.jsga.optimization;
 
 import com.rafaelgpq.jsga.optimization.operator.CrossoverOperator;
 import com.rafaelgpq.jsga.optimization.operator.MutationOperator;
+import com.rafaelgpq.jsga.optimization.selection.ParentSampler;
+import com.rafaelgpq.jsga.optimization.selection.ParentSelection;
+import com.rafaelgpq.jsga.optimization.selection.TournamentParentSelection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,11 +36,32 @@ public final class GeneticAlgorithm {
                                            MutationOperator<S> mutationOperator) {
         Objects.requireNonNull(problem, "Optimization problem must not be null.");
         Objects.requireNonNull(config, "Optimization configuration must not be null.");
+        return solve(problem, config, crossoverOperator, mutationOperator,
+                new TournamentParentSelection(config.getTournamentSize()));
+    }
+
+    /**
+     * Runs the GA with caller-selected variation and parent selection. The policy receives a fresh,
+     * unmodifiable raw-fitness snapshot in population order once per reproduced generation, with a
+     * budget of two parents per nonelite child. Sampling is lazy and uses the run-owned RNG shared
+     * with initialization and variation. Nothing is prepared when no offspring generation runs.
+     *
+     * <p>All collaborators are required, even for zero-generation or initially solved runs. A null
+     * prepared sampler is rejected with {@link NullPointerException}; an index outside the population
+     * is rejected with {@link IllegalArgumentException} before any variation or RNG gate for that child.
+     */
+    public <S> OptimizationResult<S> solve(OptimizationProblem<S> problem, OptimizationConfig config,
+                                           CrossoverOperator<S> crossoverOperator,
+                                           MutationOperator<S> mutationOperator,
+                                           ParentSelection parentSelection) {
+        Objects.requireNonNull(problem, "Optimization problem must not be null.");
+        Objects.requireNonNull(config, "Optimization configuration must not be null.");
         if (problem.name() == null || problem.name().trim().isEmpty()) {
             throw new IllegalArgumentException("Optimization problem name must not be empty.");
         }
         Objects.requireNonNull(crossoverOperator, "Crossover operator must not be null.");
         Objects.requireNonNull(mutationOperator, "Mutation operator must not be null.");
+        Objects.requireNonNull(parentSelection, "Parent selection must not be null.");
         ObjectiveDirection direction = Objects.requireNonNull(problem.objectiveDirection(),
                 "Objective direction must not be null.");
         Random random = new Random(config.getSeed());
@@ -58,11 +82,18 @@ public final class GeneticAlgorithm {
 
         int generations = 0;
         while (generations < config.getMaxGenerations()) {
+            List<Double> fitnessSnapshot = new ArrayList<>(population.size());
+            for (ScoredSolution<S> candidate : population) {
+                fitnessSnapshot.add(candidate.fitness);
+            }
+            ParentSampler sampler = Objects.requireNonNull(parentSelection.prepare(
+                    List.copyOf(fitnessSnapshot), direction, 2L * (population.size() - 1)),
+                    "Parent selection returned a null sampler.");
             List<ScoredSolution<S>> next = new ArrayList<>(config.getPopulationSize());
             next.add(best);
             while (next.size() < config.getPopulationSize()) {
-                S first = select(population, config.getTournamentSize(), random, direction).solution;
-                S second = select(population, config.getTournamentSize(), random, direction).solution;
+                S first = select(population, sampler, random);
+                S second = select(population, sampler, random);
                 S child = random.nextDouble() < config.getCrossoverRate()
                         ? crossoverOperator.crossover(first, second, random)
                         : first;
@@ -94,15 +125,12 @@ public final class GeneticAlgorithm {
         return fitness;
     }
 
-    private static <S> ScoredSolution<S> select(List<ScoredSolution<S>> population,
-                                                int tournamentSize, Random random,
-                                                ObjectiveDirection direction) {
-        ScoredSolution<S> winner = population.get(random.nextInt(population.size()));
-        for (int i = 1; i < tournamentSize; i++) {
-            ScoredSolution<S> candidate = population.get(random.nextInt(population.size()));
-            if (direction.isBetter(candidate.fitness, winner.fitness)) winner = candidate;
+    private static <S> S select(List<ScoredSolution<S>> population, ParentSampler sampler, Random random) {
+        int index = sampler.select(random);
+        if (index < 0 || index >= population.size()) {
+            throw new IllegalArgumentException("Parent sampler returned index outside population: " + index);
         }
-        return winner;
+        return population.get(index).solution;
     }
 
     private static <S> ScoredSolution<S> bestOf(List<ScoredSolution<S>> population,
