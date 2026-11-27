@@ -83,3 +83,13 @@ P6-E2 should implement a narrowly scoped immutable objective-score snapshot and 
 Existing tests remain in place, including `MeasureEngineTest#tracksMinimizationMetricsAndCumulativeObjectiveEvaluationCount`, `MeasureEngineTest#implicitTrialCountsAndNegativeWindowUseTheSigmaFormula`, `MeasureEngineTest#rejectsInvalidWindowsAndDoesNotCommitAnInvalidObservation`, and `EvaluationAccountingContractTest#explicitMeasurementUsesTheSuppliedLedgerWhileLegacyMeasurementCountsObservations`.
 
 The audit describes JSGA code and retained assertions. It does not independently establish equivalence with GAucsd C or GAlib, introduce maximization into MeasureEngine, or certify new runtime/JAR compatibility. Full build and coverage measurements belong to the actual packet run record and current status guide.
+
+## P6-E2 — available immutable objective-score snapshot
+
+The E1 sections above retain the inspected legacy behavior and design requirements. P6-E2 adds `com.rafaelgpq.jsga.optimization.statistics.ObjectiveStatistics` as a standalone immutable value; it does not wire snapshots into either runner.
+
+`fromObjectiveScores(completedGenerations, evaluations, direction, scores)` summarizes a nonempty finite array of cached raw objective scores. It reports explicit completed reproduction generations and cumulative evaluations, population size, MIN/MAX direction, current best/worst, arithmetic mean and sample standard deviation (n−1; singleton zero). Metadata must be nonnegative; no evaluation count is inferred from population size. Callers supply raw objective scores; the factory cannot infer whether arbitrary numeric inputs came from sharing or selection weights.
+
+The value copies its input during construction, retains only scalars and direction, and stores no solution, Population, callback, RNG or history. Strict best/worst ties retain the first score, including signed zero. Mean/deviation zero is canonical positive zero. Power-of-two scaled compensated arithmetic handles ordinary cases; a rare wide-exponent mean fallback uses exact BigDecimal input accumulation and DECIMAL128 division. Corrected residuals define sample deviation. Computed nonfinite summaries are rejected; double rounding, including underflow to zero, remains possible.
+
+There is no best-ever accumulator, online/offline aggregate, observer, default run history, checkpoint format, automatic budget enforcement or MeasureEngine replacement in E2. The existing binary measurement continues to use adjusted fitness. Opt-in generic-runner observations are planned for a separately reviewed E3 packet and must preserve existing outputs, RNG draws and evaluation counts.
