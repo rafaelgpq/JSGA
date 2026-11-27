@@ -1,0 +1,99 @@
+# Evaluation accounting in JSGA
+
+This document characterizes the implementations reviewed at `66fd555928f8b5174e27e90c35e48075bd177c62`, with P6-D1 contract tests. It defines the existing counting boundaries before later statistics and stopping work. It introduces no new runtime policy or claim of equivalence to GAucsd C.
+
+## Counting boundaries
+
+| Path | What its published count represents | What it does not establish |
+| --- | --- | --- |
+| Generic `OptimizationResult.getEvaluations()` | Successful finite objective evaluations made directly by `GeneticAlgorithm` during initialization and child production | Unique solutions, all objective work hidden inside operators, or an attempted-call ledger after failure |
+| Binary `FitnessEvaluator.evaluate(population)` | Successful finite evaluations of dirty individuals in that returned batch | Population size, clone count, sharing recalculations, or an atomic batch when a callback fails |
+| Binary `MainSimulator` cumulative ledger | Initial/load evaluations plus returned counts from subsequent evaluator batches, with saved history added when available | A strict per-call evaluation cap or reconstruction of missing checkpoint history |
+| `MeasureEngine.update(population, totalTrials)` | The explicitly supplied cumulative ledger | Objective calls made by measurement itself |
+| Legacy `MeasureEngine.update(population)` | Previous measurement trials plus the observed population size | A measured objective-call total when fitness is cached |
+
+An evaluation means one invocation at the corresponding runner/evaluator boundary. A callback can perform arbitrarily much work internally. These counts do not measure distance calculations, local-search proposals, elapsed time, or every call a custom operator might make directly to an objective.
+
+## Generic runner
+
+Source: `src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java` and `OptimizationResult.java`.
+
+All solve overloads share the same runner. Initialization evaluates the full initial population, including when the configured generation budget is zero or the initial best solution is already solved. Each completed generation retains one elite without reevaluation and evaluates every one of the other child slots once. Identity/no-op variation and repeated references to the same immutable solution do not skip those evaluations. Mutation is called even at mutation rate zero; the crossover gate and existing draw semantics are unchanged.
+
+For a successfully returned run under this current one-elite policy, population size N and G completed reproduction generations give E = N + G × (N − 1). For N=4 and G=3, E=13; for G=0, E=4. This is a characterization of this policy, not a formula for alternative replacement policies or the binary engine.
+
+Prepared selection reads cached scores. Preparing or sampling tournament, roulette, SUS, or linear rank does not add objective evaluations. Both objective directions have the same accounting rule.
+
+A solution found in the first child does not interrupt the generation. The runner completes the remaining child slots before checking its solved condition. For N=4, a first-generation solution still returns G=1 and E=7.
+
+If a callback throws or returns a nonfinite score, solve throws and publishes no `OptimizationResult`. External callback observers can record attempts, but the current API returns no partial result or attempted-call ledger. No transactional rollback is promised.
+
+Custom variation may invoke `problem.evaluate` independently. For a four-member, one-generation fixture with one extra objective call inside each of three mutation callbacks, the runner reports seven evaluations while the external observer records ten objective calls. A future evaluation budget must specify how such work is metered before claiming a universal objective-call cap.
+
+## Binary evaluation, caching, and sharing
+
+Source: `src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java`, `model/SimpleIndividual.java`, and `model/PopulationFactory.java`.
+
+Only individuals whose `needsEvaluation` flag is true invoke the objective. After a finite result, raw fitness and adjusted fitness are stored, the flag is cleared, and the successful batch count increases. Evaluating an already clean population returns zero. Cloning preserves the cached scores and dirty flag. Dirty flags, rather than uniqueness of genomes or object identities, govern reevaluation.
+
+A four-member contract fixture returns batches [4, 0, 1, 0, 0, 4]: initial evaluation, clean repeat, one explicitly dirtied individual, clean repeat, clean clone, and clone marked wholly dirty. The observed objective-call total is nine.
+
+Low-level gene edits require the appropriate invalidation by their caller. Callers must maintain dirty flags when changing genomes; DPE and genetic operators manage invalidation on their mutation paths. This audit does not introduce automatic invalidation or bless arbitrary gene edits that leave stale fitness marked clean.
+
+Fitness sharing recalculates adjusted fitness from cached raw fitness after the evaluation pass, including a pass with zero objective calls. Changing the population's composition can therefore change adjusted scores without increasing the evaluation count. The retained sharing fixture uses raw scores [-8, -8, -4], then a clean cloned subset with raw scores [-8, -4]; it observes the adjusted score changing from -6 to -8 with zero new objective calls.
+
+A later failure can leave earlier individuals successfully cached and earlier statistics callbacks applied. The failing invocation returns no batch count; the failing individual remains dirty when its nonfinite score is rejected. Retrying is not an atomic rollback/replay of the entire original batch.
+
+## Binary simulator and restart ledger
+
+Source: `src/main/java/com/rafaelgpq/jsga/MainSimulator.java` and `checkpoint/CheckpointReader.java`, `CheckpointWriter.java`, and `CheckpointState.java`.
+
+The simulator evaluates the loaded population once. With a known saved count, the starting ledger is saved history plus actual evaluations required on load. With no saved count, the ledger starts with evaluations performed on load; earlier history remains unknown. A legacy checkpoint's missing count is not evidence of zero historical work.
+
+Each produced population contributes the actual evaluator return value. DPE can dirty changed individuals. When enabled, diversity handling is followed by another evaluator pass, whose actual return value is added as well. Clean clones need not contribute new calls. Measurement, reports, best-set tracking, and checkpoint writing receive the cumulative ledger rather than estimating it from population size.
+
+Checkpoint records preserve raw fitness, adjusted fitness, and dirty flags. Known evaluation counts round-trip in the header. The legacy format can omit the count and RNG snapshot; count-history availability and RNG fallback are separate concerns.
+
+The binary simulator observes generation indices from zero through `max.generations - 1`; it does not reproduce after the final observation. A fresh uninterrupted run with no early stop therefore has one fewer reproduction step than observed generations. The generic result's generations instead count completed reproduction steps. Their names do not imply interchangeable iteration formulas.
+
+Restart remains restricted to its supported subset. Configuration validation rejects DPE, schema analysis, and unsupported stateful stagnation/convergence history on restart. Generic runner checkpoints are not implemented. This packet does not extend persistence support.
+
+## Measurement, statistics, and stopping
+
+Source: `src/main/java/com/rafaelgpq/jsga/measure/MeasureEngine.java`, `track/StatisticsTracker.java`, `core/DoneChecker.java`, and `config/FlagConfigurator.java`.
+
+The explicit measurement overload accepts a nondecreasing cumulative total. Repeated observations can keep that total unchanged while incrementing the number of observations. The legacy overload adds population size for each observation. With four clean individuals and two observations, explicit totals can remain four while the legacy overload reaches eight; neither measurement call invokes an objective.
+
+MeasureEngine's online/offline aggregates summarize population observations. Optional FitnessEvaluator statistics hooks run for successful dirty evaluations. Those sampling boundaries differ; detailed statistics names and consolidation belong in the following statistics packet. MainSimulator uses the explicit measurement overload.
+
+When enabled, binary done checking compares the cumulative ledger with a positive trial limit at observation boundaries. It occurs after initialization or completed produced-population evaluation passes. The limit is not enforced before each callback, so a batch can cross the configured threshold. A zero trial limit disables that particular limit. The generic runner currently offers a generation budget and a solved predicate, not an evaluation-budget setting.
+
+No strict evaluation cap, configurable generic elitism, generic checkpoint support, or new stopping criterion is introduced here. They require separately scoped semantics and tests.
+
+## Retained evidence
+
+The new `EvaluationAccountingContractTest` directly asserts the following behavior without Mockito, reflection, global RNG edits, locale changes, or output capture:
+
+- Generic counts across both directions, all solve overloads, and all four prepared selection policies, with shared immutable solution references and zero-rate variation.
+- Zero-generation and initially solved initialization; completion of the generation after a solved first child.
+- Binary dirty-cache/clone batches, sharing on a clean subset, and explicit versus legacy measurement totals.
+- Partial binary failure, generic failure without a result, and custom-operator objective calls outside the runner's own counter.
+
+Existing integration evidence includes:
+
+- `FitnessEvaluatorTest#evaluatesOnlyDirtyIndividualsAndReturnsTheNumberOfObjectiveCalls`
+- `FitnessEvaluatorTest#countsAndReportsEverySuccessfulEvaluationToStatistics`
+- `FitnessEvaluatorTest#rejectsNonFiniteFitnessAndLeavesIndividualDirty`
+- `FitnessEvaluatorTest#fitnessSharingRecalculatesEveryAdjustedScoreFromCachedRawFitness`
+- `MeasureEngineTest#tracksMinimizationMetricsAndCumulativeObjectiveEvaluationCount`
+- `MeasureEngineTest#implicitTrialCountsAndNegativeWindowUseTheSigmaFormula`
+- `MainSimulatorTest#mainRunsFromTheSuppliedConfigurationAndHonorsTheGenerationCap`
+- `MainSimulatorTest#mainStopsAtConfiguredObjectiveEvaluationLimit`
+- `MainSimulatorProblemTest#simulatorWritesCheckpointAndResumesAtSavedGeneration`
+- `MainSimulatorProblemTest#checkpointRestartReplaysTheSameNextGenerationAsAnUninterruptedRun`
+- `MainSimulatorRngTest#gaussianCacheSurvivesRestartAndMatchesUninterruptedRun`
+- `CheckpointRoundTripTest#roundTripsRandomSnapshotAndEvaluationCount`
+- `FlagConfiguratorTest#restartRejectsStatefulTerminationHistory`
+- `FlagConfiguratorTest#validateRequiresRestartCheckpointAndValidSchemaOutput`
+
+These are JSGA behavior assertions. The descriptions of source-only boundaries above remain explicitly scoped to the reviewed implementation. This document contains no claim of Java 17 runtime certification, new full-suite measurements, or direct GAucsd C equivalence.
