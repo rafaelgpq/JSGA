@@ -6,13 +6,14 @@ This living guide is the current snapshot. Historical reports keep the status an
 
 - **Last accepted checkpoint:** Phase 5 closed at `0f0ca0d0a0da59c93cf2026f6e837421b8e3e588`.
 - **Accepted and closed:** Foundation / Phase 0B, Phases 2–5.
-- **Last accepted packet:** P6-E2, standalone immutable `ObjectiveStatistics` snapshot of cached raw objective scores, accepted at `e0b46db645150ad2be377e022f43d01cab2da2da`.
-- **Last accepted packet (E3):** opt-in synchronous observations from the generic runner through a six-argument `solve` overload that takes a `Consumer<? super ObjectiveStatistics>`. Accepted at `8eae9e8bc4c51b9c8d2c77eefd0f6bff4448e6d8`. The E3 section is in [docs/STATISTICS_SEMANTICS.md](docs/STATISTICS_SEMANTICS.md).
-- **Current packet:** P6-F, optional hard direct-evaluation cap (seventh `OptimizationConfig` argument `maxEvaluations`, 0 = disabled) and an explicit `TerminationReason` (`SOLVED`, `GENERATION_LIMIT`, `EVALUATION_BUDGET`) on `OptimizationResult`. The cap counts only successful finite objective calls made directly by the generic runner; work hidden in callbacks, operators or local search is not metered. The F section is in [docs/EVALUATION_ACCOUNTING.md](docs/EVALUATION_ACCOUNTING.md). Status: **READY FOR REVIEW**. Phase 6 remains open.
+- **Last accepted packet:** P6-F, optional direct-evaluation budgets and explicit termination reasons, accepted at `a5dff3ff50e7eb9dff596acc03e58329a2af0b02`. E2 and E3 remain accepted; neither is being repeated.
+- **Current packet:** P6-G, final Phase 6 integration/documentation/evidence gate. Status: **READY FOR FINAL REVIEW** after the checks recorded in [the Phase 6 report](docs/phase-reports/phase-6-shared-semantics-review.md). Phase 6 remains open until reviewer acceptance. No production, test, build or fixture change is part of this packet.
 - **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md) (historical; not modified).
 - **Permutation guide:** [docs/PERMUTATION_GUIDE.md](docs/PERMUTATION_GUIDE.md).
 
-## Measured results (P6-F verify)
+## Measured results (accepted P6-F build reused by P6-G)
+
+P6-G reuses this successful configured run after checking its complete tested inputs, source hashes, logs and XML. No duplicate Maven run or new JUnit test count is claimed. Standalone public-JAR and unchanged guide-example executions are recorded separately in the Phase 6 report.
 
 Command: `bash ./mvnw clean verify` (recorded by `run-p6f.py`), Maven wrapper 3.9.6, runtime Oracle Java 25.0.1, compiler `release 17`. Exit code 0, BUILD SUCCESS.
 
@@ -20,7 +21,7 @@ Command: `bash ./mvnw clean verify` (recorded by `run-p6f.py`), Maven wrapper 3.
 - Focused group: exit 0.
 - LINE: 3,904 covered / 65 missed = 98.36% (gate 95%). BRANCH: 2,410 covered / 219 missed = 91.67% (gate 85%).
 - `GeneticAlgorithm` runner: 88/0 lines, 37/1 branches. The remaining missed branch is the null-name arm at the name guard (informational, as in E3).
-- Protected files (E2/E3 Java, E3 test, statistics document, golden fixture) unchanged.
+- Protected E2 snapshot class/test, E3 observation test, statistics document and golden fixture are unchanged; the generic runner itself changed intentionally in F.
 
 ## Measured results (P6-E3 verify, historical)
 
@@ -50,9 +51,9 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 
 - **Binary engine:** packed-binary GAucsd-derived engine, DPE, schema analysis, and checkpoint replay (limited, see `docs/GAUCSD_COMPATIBILITY.md`).
 - **Typed permutation family:** immutable `Permutation`, PMX, OX, swap mutation, typed TSP, typed N-Queens, and typed VRP adapters. Legacy list-based TSP, N-Queens, and VRP remain available.
-- **Domain stopping:** TSP runs the configured generation budget. N-Queens stops when fitness is exactly `0.0`. VRP has no solved shortcut, so a zero-score singleton still runs the full budget.
+- **Domain stopping:** N-Queens reports solved at fitness exactly `0.0`; TSP and VRP have no solved shortcut. All use the generic generation limit and, when configured, the optional direct-evaluation cap. The six-argument configuration used by existing examples leaves evaluation budgets disabled; a zero-score VRP singleton then runs its full generation limit.
 - **Accounting and statistics contracts:** [docs/EVALUATION_ACCOUNTING.md](docs/EVALUATION_ACCOUNTING.md) and [docs/STATISTICS_SEMANTICS.md](docs/STATISTICS_SEMANTICS.md) characterize existing behavior. E1 added no runtime snapshot, observer, maximization support to MeasureEngine, or stopping policy. E2 adds a standalone immutable `ObjectiveStatistics` value for cached raw objective scores, with no runner, observer, or MeasureEngine change. E3 adds an opt-in six-argument generic-runner overload that delivers `ObjectiveStatistics` snapshots synchronously; legacy overloads stay unobserved and no history is stored.
-- **Generic runner scope:** caller-supplied `ParentSelection` through the five-argument `solve`; the default with-replacement tournament remains. Optional `RouletteParentSelection` (with-replacement, shared direction-aware weights) `StochasticUniversalParentSelection` (one phase per correlated round, shared weights), and `LinearRankParentSelection` (with-replacement linear ranks N..1, equal-score groups receive their mean rank, original-index sampling) are available. One elite and a generation limit. Configurable elitism, evaluation-budget termination, and generic checkpoints are pending.
+- **Generic runner scope:** caller-supplied `ParentSelection` through the five-argument `solve`; the default with-replacement tournament remains. Optional `RouletteParentSelection` (with-replacement, shared direction-aware weights) `StochasticUniversalParentSelection` (one phase per correlated round, shared weights), and `LinearRankParentSelection` (with-replacement linear ranks N..1, equal-score groups receive their mean rank, original-index sampling) are available. One elite, a generation limit, optional complete-generation direct-evaluation budget admission, and explicit result termination reasons are available. The six-argument config defaults to an unlimited evaluation budget. Configurable elitism and generic checkpoints remain outside Phase 6 scope.
 
 ## Remaining steps
 
@@ -76,10 +77,10 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 6 / P6-E1 | Accepted, closed | Eight statistics contract tests and observation/snapshot boundary design; no production change (`9eb9e58…`) |
 | Phase 6 / P6-E2 | Accepted, closed | Standalone immutable `ObjectiveStatistics` for cached raw objective scores with explicit metadata, MIN/MAX best/worst, sample deviation and 18 tests (`e0b46db…`) |
 | Phase 6 / P6-E3 | Accepted | Opt-in six-argument generic-runner observation overload delivering `ObjectiveStatistics` snapshots; legacy overloads unobserved; 14 tests; no default history |
-| Phase 6 / P6-F | Ready for review | Optional hard direct-evaluation cap and explicit `TerminationReason`; 676 tests pass; cap is not a total-runtime or callback-work meter |
-| Phase 6 final gate | Planned | Integration, documentation, compatibility and measured evidence |
+| Phase 6 / P6-F | Accepted, closed | Optional hard direct-evaluation cap and explicit TerminationReason; 676 tests pass; cap is not a total-runtime or callback-work meter (`a5dff3f…`) |
+| Phase 6 / P6-G — Final gate | Ready for final review | Documentation consistency, public-JAR/guide-example checks and complete traceable evidence; no production changes |
 | Phases 7–11 | Remaining | Evolution policies; justified representations; diversity/islands; release readiness; measured optimization |
-| Phase 6 — Remaining shared semantics | Open | Evaluation counts, statistics, stopping, and the final Phase 6 gate |
+| Phase 6 — Shared semantics | Final review pending | Weights, prepared selection, accounting, snapshots, observations and budgeted stopping are accepted; closure awaits review of P6-G |
 | Phase 7 — Evolution policies | Remaining | Precise replacement policies and justified alternatives |
 | Phase 8 — Additional representations | Remaining | Individually justified representation families |
 | Phase 9 — Diversity and islands | Remaining | Accurate definitions, deterministic migration, persistence |

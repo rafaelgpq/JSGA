@@ -2,24 +2,13 @@
 
 [![Build Status](https://github.com/rafaelgpq/JSGA/actions/workflows/ci.yml/badge.svg)](https://github.com/rafaelgpq/JSGA/actions/workflows/ci.yml)
 
-**JSGA** ("Java Simple Genetic Algorithm") is a faithful, well-tested Java port
-and modernization of **GAucsd 1.4**, the classic C genetic algorithm toolkit
-written by John Grefenstette and later maintained by Nicol Schraudolph at
-UC San Diego. Where GAucsd was a single-purpose research tool tied to global C
-variables, hand-rolled random number generators, and platform-specific file
-formats, JSGA re-expresses the *same proven algorithms* — selection, crossover,
-mutation, elitism, gap replacement, convergence detection, checkpoint/restart,
-distributed parameter encoding (DPE), schema analysis, and per-generation
-reporting — as clean, dependency-injectable, unit-tested Java classes that any
-modern JVM project can embed, extend, or learn from.
+**JSGA** ("Java Simple Genetic Algorithm") provides a GAucsd-derived packed-binary engine alongside a separate, typed optimization runner. The project preserves characterized JSGA behavior while adding explicit objective directions, typed variation, prepared selection, objective statistics, and optional evaluation budgets.
+
+The [GAucsd compatibility map](docs/GAUCSD_COMPATIBILITY.md) defines the evidence and limitations for the binary engine. Direct C/Java equivalence has not been established in this snapshot. The typed runner is a JSGA addition; its APIs and counters must not be treated as interchangeable with the binary simulator's.
 
 ## Why JSGA?
 
-- **Battle-tested algorithms, modern engineering.** Every GAucsd behavior
-  (gap sizing, tournament fractions, adaptive mutation, Gray-coded DPE
-  segments, `report.c`-style output columns) was cross-checked against the
-  original C source and is covered by regression tests — so you get
-  decades-proven GA theory without inheriting 1990s C quirks.
+- **Explicit compatibility boundaries.** Regression tests characterize seeded JSGA behavior, including gap sizing, adaptive mutation, Gray-coded DPE and reports. The compatibility map distinguishes inspected Java behavior, intentional differences and unverified original-C equivalence; passing Java tests does not establish C parity.
 - **Batteries included.** 15 ready-to-run example problems (see
   [docs/PROBLEM_GUIDE.md](docs/PROBLEM_GUIDE.md)) show OneMax, Knapsack, TSP,
   Graph Coloring, Continuous Optimization, N-Queens, Job-Shop Scheduling,
@@ -30,19 +19,13 @@ modern JVM project can embed, extend, or learn from.
 - **Two APIs, two engines (for now).** Use the modern, generic
   `OptimizationProblem<S>` interface with the lightweight `GeneticAlgorithm`
   engine to plug in *any* solution representation (bit strings, permutations,
-  real vectors, trees) in a few methods — or drive the classic GAucsd-parity
+  real vectors, trees) in a few methods — or drive the GAucsd-derived packed-binary
   `MainSimulator` from a `.properties` file with no code at all. These are
   currently two independent evolutionary loops (`optimization.GeneticAlgorithm`
   and `MainSimulator`); unifying them behind one reusable engine is tracked as
   follow-up work.
-- **Production-friendly.** Deterministic seeded execution, checkpoint/restart
-  for long runs, optional diversity strategies (random immigrants, crowding,
-  island migration, fitness sharing) to fight premature convergence, schema
-  analysis for research, and a report pipeline for tracking convergence over
-  time.
-- **Extensively tested.** 250+ JUnit 5 tests, ~98% line and ~90% branch
-  coverage (see `./mvnw verify` below), including small-instance
-  exhaustive-search verification for every bundled example problem.
+- **Reproducible runs with scoped persistence.** Seeded execution, supported binary checkpoint/restart, diversity strategies, schema analysis and report processing are available. Checkpoints apply to the binary simulator's supported subset; the generic runner does not have checkpoint support. These features do not establish release readiness or a universal convergence guarantee.
+- **Measured verification.** The accepted P6-F configured build passed 676 JUnit tests in 85 suites, with 98.36% line and 91.67% branch coverage. The existing gates remain 95% line / 85% branch. See `./mvnw verify`, the current status guide and phase reports for measurements and their limits. Catalog checks use exhaustive or lower-bound comparisons where appropriate, and explicit tolerances for continuous examples.
 - **Approachable by design.** Clear package boundaries
   (`config`, `core`, `selection`, `recombine`, `diversity`, `dpe`,
   `checkpoint`, `report`, `analysis`, `schema`, `optimization`), consistent
@@ -61,8 +44,8 @@ an independent, from-scratch Java implementation informed by and functionally
 modeled on **GAucsd 1.4** (1993), originally developed as **GENESIS** by John
 J. Grefenstette and later extended/maintained as GAucsd by Nicol N.
 Schraudolph at UC San Diego (source: https://nic.schraudolph.org/pubs/GAucsd.sh.gz).
-No original GAucsd/GENESIS C source is redistributed here — every behavior
-was re-implemented in Java and independently unit-tested. See
+No original GAucsd/GENESIS C source is redistributed here. Java regression
+tests characterize JSGA behavior; original-C equivalence remains unverified. See
 [LICENSE](LICENSE) for the full attribution and provenance notice, including
 a note on GAucsd's own (informal, non-SPDX) distribution terms.
 
@@ -83,13 +66,16 @@ The configured seed is used by initialization and the genetic operators.
 `max.generations` is the hard generation cap. Optional early termination can
 also use `termination.trial_limit` (objective evaluations) or
 `termination.stagnation.generations`; both default to `0` (disabled).
+The binary trial limit is checked at observation boundaries and a completed
+batch can cross it; it is not the typed runner's hard direct-evaluation cap.
 When `convergence.enabled=true`, `convergence.maxconv` enables fitness
 stagnation termination after that many consecutive generations without a
 fitness improvement; `0` disables that check. `convergence.threshold`
 specifies the maximum absolute fitness change treated as stagnation.
 `gap.size` controls the fraction replaced by selected offspring each generation
-and defaults to `1.0`; the replacement count truncates `gap.size * population.size`
-to match GAucsd. Unselected slots carry forward randomly sampled parent survivors.
+and defaults to `1.0`; the replacement count truncates `gap.size * population.size`.
+This characterizes JSGA's gap rule; equivalence to original C remains unverified.
+Unselected slots carry forward randomly sampled parent survivors.
 Tournament `selection.parameter` is a tournament-size fraction of the source
 population and must be in `(0, 1]`.
 
@@ -230,27 +216,27 @@ part of the simulator checkpoint format.
 
 Setting `report.enabled=true` makes the simulator append one performance row
 per `report.interval` generations to `report.file` (default `ga_output.txt`),
-mirroring GAucsd's `measure.c`/`report.c` output: `Gen Trials Lost Conv Bias
-Online Offline Best Average`. `Lost`, `Conv`, and `Bias` reflect the
-convergence analysis and are always zero when `convergence.enabled=false`,
-just as GAucsd reports zero when its `Convflag` is off. Summarize one or more
-report files with `com.rafaelgpq.jsga.report.ReportGenerator`, which computes
-the per-column mean and sample variance, the same statistics GAucsd's
-`report` utility produces.
+using GAucsd-style columns: `Gen Trials Lost Conv Bias Online Offline Best Average`.
+`Lost`, `Conv`, and `Bias` reflect JSGA's convergence analysis and are zero
+when `convergence.enabled=false`. Summarize one or more report files with
+`com.rafaelgpq.jsga.report.ReportGenerator`, which computes per-column means
+and sample variances. These are characterized Java reporting behaviors;
+original-C report-utility equivalence remains unverified.
 
 After the run completes, `MainSimulator` prints a ranked "best solutions"
 summary drawn from a `BestSetManager` archive maintained across every
 generation (not just the final population): the top individuals ever seen,
 each with its chromosome, fitness, and the generation/trial where it was
-found, followed by the single overall best ("champion"). JSGA minimizes
-fitness internally, so the numerically smallest (most negative) value is
-always the best solution, even for problems phrased as maximization (they
-negate their score before reporting it).
+found, followed by the single overall best ("champion"). The binary
+MainSimulator minimizes its fitness values, including domain wrappers that
+negate a maximization score. The separate typed GeneticAlgorithm instead
+honors ObjectiveDirection.MINIMIZE or MAXIMIZE, with minimization as the
+backward-compatible default. Its raw objective statistics are distinct from
+the binary engine's adjusted fitness and online/offline observations.
 
 ## Architecture: how GAucsd maps onto JSGA
 
-JSGA was built by porting GAucsd feature-by-feature, in five phases, each
-verified against the original C source and covered by unit tests:
+This table is a historical subsystem mapping used during Java implementation, not evidence that each subsystem was executed against the original C source. Current preservation claims and their limits are in the compatibility map:
 
 | Phase | Focus | GAucsd source | JSGA packages |
 |---|---|---|---|
@@ -260,13 +246,20 @@ verified against the original C source and covered by unit tests:
 | 4 | Selection & diversity | `select.c`, `gap.c`, `measure.c`, `schema.c` | `selection` (including `selection.GapHandler`), `measure`, `schema`, `diversity` |
 | 5 | Advanced features | `dpe.c`, `random.c`, `decode.c`/`encode.c`, `report.c`, `converge.c`, `done.c` | `dpe`, `util.RandomUtils`, `util.DecodeUtils`/`EncodeUtils`, `report`, `analysis.ConvergenceChecker`, `core.DoneChecker` |
 
-The reusable `optimization` package (the `OptimizationProblem<S>`/
-`GeneticAlgorithm` API and the 15 example problems) is a JSGA-native addition
-built on top of this ported core. It is a separate, independent evolutionary
-loop from `MainSimulator` — not the same engine — that reuses the same GA
-theory to solve problems GAucsd itself never targeted — permutations, trees,
-and real-valued vectors — without any C equivalent to port from. Unifying
-both loops behind one shared engine is planned follow-up work.
+The reusable `optimization` package (`OptimizationProblem<S>`, `GeneticAlgorithm` and the bundled example problems) is a JSGA-native addition alongside the binary engine. Its typed loop and MainSimulator remain independent. Shared semantics are consolidated gradually while preserving the specialized binary behavior; this is not a claim of full engine unification or full GAlib integration.
+
+## Typed runner: shared semantics
+
+The typed runner supports MIN/MAX objectives, caller-selected variation and prepared tournament, roulette, stochastic-universal or linear-rank parent selection. Each run owns its seeded Random. The default selection remains with-replacement tournament, with one elite. Existing two-, four- and five-argument solve overloads remain unobserved. A six-argument solve adds a required synchronous Consumer of immutable ObjectiveStatistics after initialization and each completed generation, with no default history store.
+
+The original six-argument OptimizationConfig constructor keeps evaluation budgets disabled. The seven-argument constructor appends long maxEvaluations after seed: zero disables it, and a positive value must be at least the population size N. A full offspring generation is admitted only when N-1 direct evaluations remain, so the cap can leave a remainder unused. Arbitrary objective work inside operators, observers or local search is not universally metered. OptimizationResult.getTerminationReason() reports SOLVED, GENERATION_LIMIT or EVALUATION_BUDGET. Existing solved and generation-limit precedence is specified in the accounting document.
+
+- [Current status and remaining phases](PHASE-CONTINUATION-STATUS.md)
+- [Typed permutations, domains and runnable examples](docs/PERMUTATION_GUIDE.md)
+- [Evaluation accounting, budget boundaries and termination reasons](docs/EVALUATION_ACCOUNTING.md)
+- [Statistics semantics, immutable snapshots and opt-in observation](docs/STATISTICS_SEMANTICS.md)
+
+Compiler release 17 does not by itself certify execution on a Java 17 runtime. Current configured measurements used JDK 25.0.1; explicit runtime certification remains a release-readiness task.
 
 ## Learn more
 
