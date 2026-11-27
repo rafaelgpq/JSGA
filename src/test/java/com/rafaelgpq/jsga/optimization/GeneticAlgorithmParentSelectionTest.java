@@ -167,43 +167,72 @@ class GeneticAlgorithmParentSelectionTest {
         for (boolean failPrepare : new boolean[] {true, false}) {
             Fixture f = new Fixture(ObjectiveDirection.MINIMIZE);
             RuntimeException expected = new IllegalStateException("policy failure");
-            ParentSelection policy = failPrepare
-                    ? (scores, direction, count) -> {
-                        throw expected;
-                    }
-                    : (scores, direction, count) -> random -> {
-                        throw expected;
-                    };
+            List<String> calls = new ArrayList<>();
+            ParentSelection policy = (scores, direction, count) -> {
+                calls.add("prepare");
+                if (failPrepare) {
+                    throw expected;
+                }
+                return random -> {
+                    calls.add("select");
+                    throw expected;
+                };
+            };
             assertThatThrownBy(() -> new GeneticAlgorithm().solve(f, config(1, 1.0),
                     f::cross, f::mutateChild, policy)).isSameAs(expected);
+            assertThat(calls).containsExactlyElementsOf(failPrepare
+                    ? List.of("prepare") : List.of("prepare", "select"));
+            assertThat(f.initialCalls).isEqualTo(4);
             assertThat(f.evaluationCalls).isEqualTo(4);
             assertThat(f.events).isEmpty();
+            assertThat(f.random().nextLong()).isEqualTo(new Random(42L).nextLong());
         }
     }
 
     @Test
     void rngOwnershipAndFreshSolvesReproduceTheLiteralTrace() {
+        List<List<Random>> sampledSources = new ArrayList<>();
+        ParentSelection shared = (fitness, direction, count) -> {
+            ParentSampler delegate = new TournamentParentSelection(3).prepare(fitness, direction, count);
+            List<Random> sources = new ArrayList<>();
+            sampledSources.add(sources);
+            return random -> {
+                sources.add(random);
+                return delegate.select(random);
+            };
+        };
         Fixture first = new Fixture(ObjectiveDirection.MINIMIZE);
         Fixture second = new Fixture(ObjectiveDirection.MINIMIZE);
         OptimizationResult<Candidate> firstResult = new GeneticAlgorithm().solve(first, config(1, 1.0),
-                first::cross, first::mutateChild, scripted(first, new ArrayList<>(), new ArrayList<>()));
+                first::cross, first::mutateChild, shared);
         OptimizationResult<Candidate> secondResult = new GeneticAlgorithm().solve(second, config(1, 1.0),
-                second::cross, second::mutateChild, scripted(second, new ArrayList<>(), new ArrayList<>()));
+                second::cross, second::mutateChild, shared);
 
-        assertThat(first.rngSeen).isNotEmpty();
-        for (Random seen : first.rngSeen) {
-            assertThat(seen).isSameAs(first.rngSeen.get(0));
+        assertThat(sampledSources).hasSize(2);
+        for (int i = 0; i < 2; i++) {
+            Fixture f = i == 0 ? first : second;
+            assertThat(f.rngSeen).hasSize(10);
+            assertThat(sampledSources.get(i)).hasSize(6);
+            for (Random seen : f.rngSeen) {
+                assertThat(seen).isSameAs(f.random());
+            }
+            for (Random seen : sampledSources.get(i)) {
+                assertThat(seen).isSameAs(f.random());
+            }
+            assertThat(f.parents).containsExactly(1, 1, 1, 2, 2, 1);
+            assertThat(f.random().nextLong()).isEqualTo(-4613416830416070574L);
         }
-        assertThat(second.rngSeen.get(0)).isNotSameAs(first.rngSeen.get(0));
+        assertThat(second.random()).isNotSameAs(first.random());
         assertThat(second.parents).isEqualTo(first.parents);
         assertThat(second.events).isEqualTo(first.events);
-        assertThat(secondResult.getBestFitness()).isEqualTo(firstResult.getBestFitness());
-        assertThat(second.random().nextLong()).isEqualTo(first.random().nextLong());
+        assertResult(firstResult, 1, 1, 7);
+        assertResult(secondResult, 1, 1, 7);
     }
 
     private static ParentSelection scripted(Fixture f, List<List<Double>> snapshots, List<Long> counts) {
         return (fitness, direction, parentCount) -> {
             f.events.add("P");
+            assertThat(direction).isSameAs(f.direction);
             snapshots.add(fitness);
             counts.add(parentCount);
             return new ParentSampler() {
@@ -213,7 +242,10 @@ class GeneticAlgorithmParentSelectionTest {
                 public int select(Random random) {
                     f.bind(random);
                     f.events.add("S");
-                    return PICKS[calls++ % PICKS.length];
+                    if (calls >= PICKS.length) {
+                        throw new AssertionError("Unexpected extra parent pick");
+                    }
+                    return PICKS[calls++];
                 }
             };
         };
