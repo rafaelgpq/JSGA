@@ -7,11 +7,22 @@ This living guide is the current snapshot. Historical reports keep the status an
 - **Last accepted checkpoint:** Phase 5 closed at `0f0ca0d0a0da59c93cf2026f6e837421b8e3e588`.
 - **Accepted and closed:** Foundation / Phase 0B, Phases 2–5.
 - **Last accepted packet:** P6-E2, standalone immutable `ObjectiveStatistics` snapshot of cached raw objective scores, accepted at `e0b46db645150ad2be377e022f43d01cab2da2da`.
-- **Current packet:** P6-E3, opt-in synchronous observations from the generic runner through a six-argument `solve` overload that takes a `Consumer<? super ObjectiveStatistics>`. Existing overloads stay unobserved, and no history is stored by default. The E3 section is in [docs/STATISTICS_SEMANTICS.md](docs/STATISTICS_SEMANTICS.md). Status: **READY FOR REVIEW**. Phase 6 remains open.
+- **Last accepted packet (E3):** opt-in synchronous observations from the generic runner through a six-argument `solve` overload that takes a `Consumer<? super ObjectiveStatistics>`. Accepted at `8eae9e8bc4c51b9c8d2c77eefd0f6bff4448e6d8`. The E3 section is in [docs/STATISTICS_SEMANTICS.md](docs/STATISTICS_SEMANTICS.md).
+- **Current packet:** P6-F, optional hard direct-evaluation cap (seventh `OptimizationConfig` argument `maxEvaluations`, 0 = disabled) and an explicit `TerminationReason` (`SOLVED`, `GENERATION_LIMIT`, `EVALUATION_BUDGET`) on `OptimizationResult`. The cap counts only successful finite objective calls made directly by the generic runner; work hidden in callbacks, operators or local search is not metered. The F section is in [docs/EVALUATION_ACCOUNTING.md](docs/EVALUATION_ACCOUNTING.md). Status: **READY FOR REVIEW**. Phase 6 remains open.
 - **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md) (historical; not modified).
 - **Permutation guide:** [docs/PERMUTATION_GUIDE.md](docs/PERMUTATION_GUIDE.md).
 
-## Measured results (P6-E3 verify)
+## Measured results (P6-F verify)
+
+Command: `bash ./mvnw clean verify` (recorded by `run-p6f.py`), Maven wrapper 3.9.6, runtime Oracle Java 25.0.1, compiler `release 17`. Exit code 0, BUILD SUCCESS.
+
+- Tests: 85 suites / 676 tests (659 E3 + 17 `GeneticAlgorithmEvaluationBudgetTest`), 0 failures, 0 errors, 0 skipped.
+- Focused group: exit 0.
+- LINE: 3,904 covered / 65 missed = 98.36% (gate 95%). BRANCH: 2,410 covered / 219 missed = 91.67% (gate 85%).
+- `GeneticAlgorithm` runner: 88/0 lines, 37/1 branches. The remaining missed branch is the null-name arm at the name guard (informational, as in E3).
+- Protected files (E2/E3 Java, E3 test, statistics document, golden fixture) unchanged.
+
+## Measured results (P6-E3 verify, historical)
 
 Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25.0.1, compiler `release 17`. Exit code 0.
 
@@ -64,8 +75,8 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 6 / P6-D1 | Accepted, closed | Evaluation-accounting contracts and audit, no production change (`1aa2a18…`) |
 | Phase 6 / P6-E1 | Accepted, closed | Eight statistics contract tests and observation/snapshot boundary design; no production change (`9eb9e58…`) |
 | Phase 6 / P6-E2 | Accepted, closed | Standalone immutable `ObjectiveStatistics` for cached raw objective scores with explicit metadata, MIN/MAX best/worst, sample deviation and 18 tests (`e0b46db…`) |
-| Phase 6 / P6-E3 | Ready for review | Opt-in six-argument generic-runner observation overload delivering `ObjectiveStatistics` snapshots; legacy overloads unobserved; 14 tests; no default history |
-| Phase 6 / P6-F | Planned; scope after E3 review | Stopping and evaluation-budget contracts/implementation |
+| Phase 6 / P6-E3 | Accepted | Opt-in six-argument generic-runner observation overload delivering `ObjectiveStatistics` snapshots; legacy overloads unobserved; 14 tests; no default history |
+| Phase 6 / P6-F | Ready for review | Optional hard direct-evaluation cap and explicit `TerminationReason`; 676 tests pass; cap is not a total-runtime or callback-work meter |
 | Phase 6 final gate | Planned | Integration, documentation, compatibility and measured evidence |
 | Phases 7–11 | Remaining | Evolution policies; justified representations; diversity/islands; release readiness; measured optimization |
 | Phase 6 — Remaining shared semantics | Open | Evaluation counts, statistics, stopping, and the final Phase 6 gate |

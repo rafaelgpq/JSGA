@@ -97,3 +97,29 @@ Existing integration evidence includes:
 - `FlagConfiguratorTest#validateRequiresRestartCheckpointAndValidSchemaOutput`
 
 These are JSGA behavior assertions. The descriptions of source-only boundaries above remain explicitly scoped to the reviewed implementation. This document contains no claim of Java 17 runtime certification, new full-suite measurements, or direct GAucsd C equivalence.
+
+## P6-F — current generic evaluation budgets and termination reasons
+
+This section describes the generic runner after P6-F. Earlier sections retain the P6-D1 audit at its named checkpoint; their statements that an evaluation-budget setting was not yet available are historical. Binary evaluator, measurement, trial-limit and restart semantics above remain unchanged.
+
+The original six-argument OptimizationConfig constructor disables evaluation-budget stopping (`maxEvaluations = 0`). A new seven-argument constructor appends a `long maxEvaluations` after `seed`; `getMaxEvaluations()` exposes it. Zero means unlimited. Negative values and positive values smaller than the configured population size N are rejected when the configuration is constructed. A positive budget therefore always permits the entire initial population. A zero-generation or initially solved run still evaluates all N initial slots.
+
+The hard cap covers only successful finite objective calls made directly by GeneticAlgorithm. It does not meter arbitrary objective calls inside operators, observers, local search, or the objective itself. Such work can make an external objective-call total exceed the runner's cap. This setting is not a cap on elapsed time, attempted calls on failure, unique solutions, binary evaluator batches, or all work performed by user callbacks.
+
+Under the current one-elite replacement policy, each complete reproduction generation needs N-1 direct evaluations. Before preparing selection or drawing any next-generation randomness, the runner admits that generation only if at least N-1 evaluations remain. It checks `maxEvaluations - evaluations < N - 1`, avoiding addition overflow. It returns the last complete population's incumbent rather than creating a partial generation. No sampler is prepared and no generation gate, variation, evaluation, or extra observation occurs for a denied generation. Thus E = N + G*(N-1) still holds, E never exceeds a positive cap, and an unused remainder is allowed. N=4 with cap=8 completes one generation and returns E=7; cap=6 returns the initialized population at G=0 and E=4.
+
+OptimizationResult retains its four existing public getters and adds `getTerminationReason()`, returning one of:
+
+| Reason | Meaning |
+| --- | --- |
+| `SOLVED` | The problem's existing solved predicate accepted the best fitness at a completed-population boundary |
+| `GENERATION_LIMIT` | The configured number of completed reproduction generations was reached |
+| `EVALUATION_BUDGET` | The positive budget cannot admit the next entire offspring generation |
+
+Precedence preserves the existing execution order. Deliver the initial optional observation, then check solved. If not solved, the generation limit is checked before next-generation budget admission. After any admitted complete generation, update the incumbent and counters, deliver its optional observation, then check solved. Solved therefore wins at a just-completed generation even if both limits are reached there. For an unsolved run at its generation limit, GENERATION_LIMIT wins an exact-budget tie; with maxGenerations=0 and cap=N it also wins. EVALUATION_BUDGET applies only when another generation is otherwise allowed but cannot fit. It need not mean the numeric cap was fully consumed.
+
+No mid-generation solved check is introduced. A solved first child still finishes every admitted child slot, then observes and stops. A successful observed run still delivers G+1 immutable snapshots, with no duplicate final snapshot on budget termination. Legacy unobserved overloads still do not construct ObjectiveStatistics and keep their finite-objective numeric acceptance. Observer or objective exceptions propagate; an unsuccessful solve publishes no partial OptimizationResult or termination reason.
+
+For example, `new OptimizationConfig(8, 5, 3, 0.8, 0.4, 42L, 22L)` can complete two reproduction generations, E=22, and then returns EVALUATION_BUDGET unless the problem is solved earlier. The same six-argument configuration remains unlimited by evaluations. Both objective directions and all existing solve overloads use this admission rule. Seeded reference tests retain tournament, roulette, SUS and linear-rank parent traces and RNG sentinels.
+
+No binary trial_limit behavior changes: it remains a boundary check that can be crossed by a completed batch, rather than this generic generation-admission cap. No generic CLI setting, checkpoint format, configurable elite count, stagnation/target policy, cancellation, timeout, result history, or observer-driven stopping is added in P6-F.

@@ -76,15 +76,17 @@ The legacy `VehicleRoutingProblem` received the same overflow-safe comparison. T
 
 | Domain | Fitness minimized | Solved predicate | Important consequence |
 | --- | --- | --- | --- |
-| TSP | Closed-tour distance | No solved shortcut | Runs configured generation budget |
+| TSP | Closed-tour distance | No solved shortcut | Runs configured generation budget unless an optional direct-evaluation budget stops it earlier |
 | N-Queens | Diagonal-conflict count | Exactly fitness == 0.0 | Can stop immediately after initialization or at a generation boundary |
-| VRP | Greedy split distance plus excess-vehicle penalties | No solved shortcut, including at 0.0 | A zero-score singleton still runs the configured generation budget |
+| VRP | Greedy split distance plus excess-vehicle penalties | No solved shortcut, including at 0.0 | A zero-score singleton has no solved shortcut; optional direct-evaluation limits still apply |
 
-The generic runner (`GeneticAlgorithm`) uses tournament selection and keeps one elite. It stops after `maxGenerations`, or at a generation boundary once the domain reports the best solution as solved. Its evaluation count is `evaluations = N + generations * (N - 1)`: N initial objective calls, then one elite preserved and N-1 children evaluated per executed generation. When N-Queens stops early, use the actual executed generation count. Internal local-search distance calculations are not extra objective callbacks.
+The generic runner (`GeneticAlgorithm`) defaults to tournament selection and keeps one elite. It stops after `maxGenerations`, when the domain reports the best solution as solved at a completed-population boundary, or when an optional direct-evaluation budget cannot admit another complete generation. Its evaluation count is `evaluations = N + generations * (N - 1)`: N initial objective calls, then one elite preserved and N-1 children evaluated per completed generation. Use the actual executed generation count. Internal local-search distance calculations are not extra runner objective callbacks.
+
+The six-argument OptimizationConfig constructor keeps evaluation budgets disabled. The seven-argument constructor appends `long maxEvaluations` after `seed`: zero disables the cap; a positive value must be at least N. Entire generations require N-1 remaining evaluations, so the runner never exceeds the direct-call cap and may leave a remainder unused. `OptimizationResult.getTerminationReason()` reports SOLVED, GENERATION_LIMIT, or EVALUATION_BUDGET. Solved is checked after full initialization and each completed generation, after any observation. For an unsolved run at its generation limit, GENERATION_LIMIT wins an exact-budget tie. See [EVALUATION_ACCOUNTING.md](EVALUATION_ACCOUNTING.md) for precedence, failure and callback-metering boundaries.
 
 The two-argument `solve(problem, config)` uses the problem's configured callbacks. The four-argument `solve(problem, config, crossover, mutation)` replaces them. For TSP, raw operators bypass adapter local search, as described above.
 
-The generic runner has no configurable elitism count, fitness scaling, evaluation-budget termination, or generic checkpoint support. The binary engine's checkpoint capability does not extend to this runner.
+The generic runner has no configurable elitism count, fitness scaling, or generic checkpoint support. The binary engine's checkpoint capability does not extend to this runner. Prepared selection is selectable through the five-argument solve overload; the six-argument solve overload adds opt-in synchronous observations. None of the existing examples enables an evaluation cap or changes its original outputs.
 
 ## Run RNG and operator contracts
 
@@ -102,6 +104,8 @@ Each run uses the `Random` it owns for initialization and for both operators. Ca
 | 4 | `crossoverRate` | `getCrossoverRate()` | 1.0 |
 | 5 | `mutationRate` | `getMutationRate()` | 0.25 |
 | 6 | `seed` | `getSeed()` | 73 |
+
+An optional seventh constructor parameter is `long maxEvaluations`, exposed by `getMaxEvaluations()`. For example, `new OptimizationConfig(8, 5, 3, 1.0, 0.25, 73L, 22L)` admits at most two complete reproduction generations after initialization. The six-argument example above has `getMaxEvaluations() == 0`, so its evaluation budget is unlimited.
 
 ## Complete example: TSP
 
@@ -218,7 +222,7 @@ NQUEENS/INITIAL solution=[1, 3, 0, 2] fitness=0.000000 generations=0 evaluations
 VRP/ZERO_SINGLETON solution=[0] fitness=0.000000 generations=5 evaluations=43
 ```
 
-The two size-8 N-Queens runs finish with one diagonal conflict rather than a solved board. No universal convergence guarantee is claimed. The size-4 initialization example demonstrates immediate solved stopping. The zero-score VRP singleton deliberately demonstrates the different stopping semantics: it still runs the full generation budget. Matching outputs on this easy routing fixture do not prove equivalent operators, optimality in general, or comparative performance.
+The two size-8 N-Queens runs finish with one diagonal conflict rather than a solved board. No universal convergence guarantee is claimed. The size-4 initialization example demonstrates immediate solved stopping. The zero-score VRP singleton deliberately demonstrates the different stopping semantics: with the examples' default unlimited evaluation budget, it still runs the full generation budget. Matching outputs on this easy routing fixture do not prove equivalent operators, optimality in general, or comparative performance.
 
 ## Compile and run
 

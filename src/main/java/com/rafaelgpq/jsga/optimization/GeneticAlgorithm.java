@@ -108,11 +108,18 @@ public final class GeneticAlgorithm {
         ScoredSolution<S> best = bestOf(population, direction);
         observe(observer, population, direction, 0, evaluations);
         if (problem.isSolved(best.fitness)) {
-            return result(best, 0, evaluations);
+            return result(best, 0, evaluations, TerminationReason.SOLVED);
         }
 
         int generations = 0;
+        TerminationReason terminationReason = TerminationReason.GENERATION_LIMIT;
         while (generations < config.getMaxGenerations()) {
+            long required = population.size() - 1L;
+            if (config.getMaxEvaluations() > 0
+                    && config.getMaxEvaluations() - evaluations < required) {
+                terminationReason = TerminationReason.EVALUATION_BUDGET;
+                break;
+            }
             List<Double> fitnessSnapshot = new ArrayList<>(population.size());
             for (ScoredSolution<S> candidate : population) {
                 fitnessSnapshot.add(candidate.fitness);
@@ -143,10 +150,11 @@ public final class GeneticAlgorithm {
             generations++;
             observe(observer, population, direction, generations, evaluations);
             if (problem.isSolved(best.fitness)) {
+                terminationReason = TerminationReason.SOLVED;
                 break;
             }
         }
-        return result(best, generations, evaluations);
+        return result(best, generations, evaluations, terminationReason);
     }
 
     private static <S> void observe(Consumer<? super ObjectiveStatistics> observer,
@@ -187,8 +195,9 @@ public final class GeneticAlgorithm {
     }
 
     private static <S> OptimizationResult<S> result(ScoredSolution<S> best,
-                                                    int generations, long evaluations) {
-        return new OptimizationResult<>(best.solution, best.fitness, generations, evaluations);
+                                                    int generations, long evaluations,
+                                                    TerminationReason terminationReason) {
+        return new OptimizationResult<>(best.solution, best.fitness, generations, evaluations, terminationReason);
     }
 
     private static final class ScoredSolution<S> {
