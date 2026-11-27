@@ -81,14 +81,23 @@ class TournamentParentSelectionTest {
 
     @Test
     void prepareCopiesScoresSoMutatingTheSourceListHasNoEffect() {
-        List<Double> source = new LinkedList<>(List.of(1.0, 2.0, 3.0));
-        ParentSampler sampler = new TournamentParentSelection(1)
-                .prepare(source, ObjectiveDirection.MINIMIZE, 2L);
-        source.clear();
-        source.add(-9.0);
+        for (ObjectiveDirection direction : ObjectiveDirection.values()) {
+            List<Double> source = new LinkedList<>(List.of(1.0, 2.0, 3.0));
+            ParentSampler sampler = new TournamentParentSelection(2)
+                    .prepare(source, direction, 2L);
+            assertThat(source).containsExactly(1.0, 2.0, 3.0);
+            ScriptedRandom random = new ScriptedRandom(new int[] {2, 0, 1, 2});
 
-        assertThat(sampler.select(new Random(1L))).isBetween(0, 2);
-        assertThat(sampler.select(new Random(2L))).isBetween(0, 2);
+            source.set(0, 100.0);
+            assertThat(sampler.select(random))
+                    .isEqualTo(direction == ObjectiveDirection.MINIMIZE ? 0 : 2);
+            source.clear();
+            source.add(-9.0);
+            assertThat(sampler.select(random))
+                    .isEqualTo(direction == ObjectiveDirection.MINIMIZE ? 1 : 2);
+            assertThat(random.bounds).containsExactly(3, 3, 3, 3);
+            random.assertExhausted();
+        }
     }
 
     @Test
@@ -97,11 +106,18 @@ class TournamentParentSelectionTest {
         List<Double> fitness = List.of(1.0, 2.0);
         ParentSampler first = policy.prepare(fitness, ObjectiveDirection.MINIMIZE, 1L);
         ParentSampler second = policy.prepare(fitness, ObjectiveDirection.MINIMIZE, 1L);
-        Random random = new Random(7L);
+        assertThat(second).isNotSameAs(first);
+        ScriptedRandom firstRandom = new ScriptedRandom(new int[] {1});
+        ScriptedRandom secondRandom = new ScriptedRandom(new int[] {0});
 
-        first.select(random);
-        assertThatThrownBy(() -> first.select(random)).isInstanceOf(IllegalStateException.class);
-        assertThat(second.select(new Random(7L))).isBetween(0, 1);
+        assertThat(first.select(firstRandom)).isEqualTo(1);
+        assertThatThrownBy(() -> first.select(firstRandom)).isInstanceOf(IllegalStateException.class);
+        assertThat(firstRandom.bounds).containsExactly(2);
+        firstRandom.assertExhausted();
+        assertThat(second.select(secondRandom)).isZero();
+        assertThatThrownBy(() -> second.select(secondRandom)).isInstanceOf(IllegalStateException.class);
+        assertThat(secondRandom.bounds).containsExactly(2);
+        secondRandom.assertExhausted();
     }
 
     @Test
@@ -138,12 +154,13 @@ class TournamentParentSelectionTest {
     void largeBudgetAcceptsSamplesWithoutCountBasedAllocation() {
         ParentSampler sampler = new TournamentParentSelection(1)
                 .prepare(List.of(42.0), ObjectiveDirection.MINIMIZE, Long.MAX_VALUE);
-        Random random = new Random(0L);
+        ScriptedRandom random = new ScriptedRandom(new int[] {0, 0, 0});
 
         for (int i = 0; i < 3; i++) {
             assertThat(sampler.select(random)).isZero();
         }
-        assertThat(random.nextInt(1)).isZero();
+        assertThat(random.bounds).containsExactly(1, 1, 1);
+        random.assertExhausted();
     }
 
     @Test
@@ -199,11 +216,23 @@ class TournamentParentSelectionTest {
 
         @Override
         public int nextInt(int bound) {
+            if (bound <= 0) {
+                throw new AssertionError("Unexpected non-positive bound: " + bound);
+            }
             bounds.add(bound);
             if (next >= script.length) {
                 throw new AssertionError("Unexpected extra draw.");
             }
-            return script[next++];
+            int value = script[next++];
+            if (value < 0 || value >= bound) {
+                throw new AssertionError("Scripted value outside bound: " + value + " / " + bound);
+            }
+            return value;
+        }
+
+        @Override
+        protected int next(int bits) {
+            throw new AssertionError("Unexpected inherited RNG draw (bits=" + bits + ").");
         }
 
         void assertExhausted() {
