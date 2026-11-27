@@ -6,18 +6,19 @@ This living guide is the current snapshot. Historical reports keep the status an
 
 - **Last accepted checkpoint:** Phase 5 closed at `0f0ca0d0a0da59c93cf2026f6e837421b8e3e588`.
 - **Accepted and closed:** Foundation / Phase 0B, Phases 2–5.
-- **Last accepted packet:** P6-B1/B1A at `3ae5e039805897f117fb3b8189efc46078a4d411`.
-- **Current packet:** P6-B2A, completion of P6-B2 (generic runner accepts a caller-supplied `ParentSelection` via a five-argument `solve` overload; default execution unchanged; B2 not yet accepted). Status: **READY FOR REVIEW**. Phase 6 remains open.
+- **Last accepted packet:** P6-B2/B2A at `cc931fd354d3685a8d3856fcb104dead7e45cddd` (injectable `ParentSelection` in the generic runner; default execution unchanged).
+- **Current packet:** P6-C1, prepared roulette parent selection using the shared `FitnessWeights` (optional through the five-argument `solve`; default remains with-replacement tournament). Status: **READY FOR REVIEW**. Phase 6 remains open.
 - **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md) (historical; not modified).
 - **Permutation guide:** [docs/PERMUTATION_GUIDE.md](docs/PERMUTATION_GUIDE.md).
 
-## Measured results (P6-B2A verify)
+## Measured results (P6-C1 verify)
 
 Command: `bash ./mvnw clean verify`, Oracle JDK 25.0.1, Maven wrapper 3.9.6, compiler `release 17`.
 
-- Tests: 77 suites / 580 tests (570 baseline + 10 `GeneticAlgorithmParentSelectionTest`), 0 failures, 0 errors, 0 skipped.
-- LINE: 3,703 covered / 66 missed = 98.25% (gate 95%; global JaCoCo XML report counter).
-- BRANCH: 2,304 covered / 219 missed = 91.32% (gate 85%).
+- Tests: 78 suites / 590 tests (580 baseline + 10 `RouletteParentSelectionTest`), 0 failures, 0 errors, 0 skipped.
+- LINE: 3,728 covered / 66 missed = 98.26% (gate 95%; global JaCoCo XML report counter).
+- BRANCH: 2,314 covered / 219 missed = 91.35% (gate 85%).
+- `RouletteParentSelection`: 12/12 lines and 4/4 branches covered; its anonymous sampler: 14/14 lines and 6/6 branches covered.
 - `TournamentParentSelection`: 23/23 lines and 12/12 branches covered; its anonymous sampler: 12/12 lines and 6/6 branches covered.
 - Golden fixture `src/test/resources/gaucsd/golden-run-sphere-seed-42.txt` SHA-256: `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867`.
 
@@ -26,7 +27,7 @@ Command: `bash ./mvnw clean verify`, Oracle JDK 25.0.1, Maven wrapper 3.9.6, com
 - **Binary engine:** packed-binary GAucsd-derived engine, DPE, schema analysis, and checkpoint replay (limited, see `docs/GAUCSD_COMPATIBILITY.md`).
 - **Typed permutation family:** immutable `Permutation`, PMX, OX, swap mutation, typed TSP, typed N-Queens, and typed VRP adapters. Legacy list-based TSP, N-Queens, and VRP remain available.
 - **Domain stopping:** TSP runs the configured generation budget. N-Queens stops when fitness is exactly `0.0`. VRP has no solved shortcut, so a zero-score singleton still runs the full budget.
-- **Generic runner scope:** caller-supplied `ParentSelection` through the five-argument `solve`; the default with-replacement tournament remains. One elite and a generation limit. Weighted built-in selection, configurable elitism, evaluation-budget termination, and generic checkpoints are pending.
+- **Generic runner scope:** caller-supplied `ParentSelection` through the five-argument `solve`; the default with-replacement tournament remains. Optional `RouletteParentSelection` (with-replacement, shared direction-aware weights) is available. One elite and a generation limit. SUS, rank, configurable elitism, evaluation-budget termination, and generic checkpoints are pending.
 
 ## Remaining steps
 
@@ -42,9 +43,10 @@ Command: `bash ./mvnw clean verify`, Oracle JDK 25.0.1, Maven wrapper 3.9.6, com
 | Phase 5 / P5-C | Accepted, closed | Documentation, verified examples, completion evidence |
 | Phase 6 / P6-A | Accepted, closed | Shared direction-aware fitness weights; legacy minimization bits preserved |
 | Phase 6 / P6-B1 | Accepted, closed | Prepared parent-sampling contracts and standalone with-replacement tournament (`3ae5e039…` with B1A) |
-| Phase 6 / P6-B2 | Ready for review (not accepted) | Five-argument `GeneticAlgorithm.solve` with `ParentSelection`; default tournament path preserved; index validation and lazy sampling |
-| Phase 6 / P6-B2A | Ready for review | Completes P6-B2 retained assertions (exact callback counts, shared-policy RNG ownership, direction and extra-pick guards); no production change |
-| Phase 6 / P6-C1 | Next after review | First bounded typed weighted-selection policy; not started |
+| Phase 6 / P6-B2/B2A | Accepted, closed | Five-argument `GeneticAlgorithm.solve` with `ParentSelection`; default tournament preserved; retained lifetime/RNG-ownership assertions (`cc931fd…`) |
+| Phase 6 / P6-C1 | Ready for review | Optional `RouletteParentSelection` with shared `FitnessWeights`, ordered subtraction, one double per pick, independent budgets, and runner replay coverage |
+| Phase 6 / P6-C2 | Next after review; not authorized | Prepared stochastic universal sampling, separately scoped |
+| Phase 6 — Remaining shared semantics | Open | Other justified policies, counts, statistics, stopping |
 | Phase 6 — Remaining shared semantics | Open | Weighted policies, counts, statistics, stopping |
 | Phase 7 — Evolution policies | Remaining | Precise replacement policies and justified alternatives |
 | Phase 8 — Additional representations | Remaining | Individually justified representation families |
