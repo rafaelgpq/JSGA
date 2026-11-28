@@ -246,6 +246,7 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 8 / P8-F | Submitted for review; not accepted | Integer assignment characterization: 36 new JUnit 5 tests, `docs/INTEGER_ASSIGNMENT_CHARACTERIZATION.md` |
 | Phase 8 / P8-F-R1 | Submitted for independent review; not accepted | Complete deterministic characterization: operator audit gaps, all 18 scenarios with full traces; 823 to 833 test identities; P8-F pending; Phase 8 open |
 | Phase 8 / P8-F-R2 | Submitted for independent review; not accepted | Final integer assignment characterization: 837 test identities in 96 suites; 18 scenarios executed twice against literals; operator audit gaps closed; P8-F and P8-F-R1 pending; Phase 8 open |
+| Phase 8 / P8-G | Submitted for independent review; not accepted | Immutable bounded `IntegerAssignment` value type with 24 JUnit 5 tests and `docs/INTEGER_ASSIGNMENT_REPRESENTATION.md`; 861 tests in 97 suites; no consumer migration, operators or codecs; Phase 8 open |
 | Phase 8 — Additional representations | Open; real-vector family under investigation | Other families remain individually decision-gated |
 | Phase 9 — Diversity and islands | Not started | Accurate definitions, deterministic migration and persistence |
 | Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |
