@@ -71,11 +71,11 @@ P7-A was standalone. The legacy solve entry points retain their fixed one-elite 
 
 P7-B uses the exact planned child count consistently for evaluation-budget admission, parent-pick budgets, production and accounting. Configurable generational E is available only through solveWithReplacement; the existing solve overloads remain one-elite defaults.
 
-P7-C will scope a justified steady-state alternative with explicit acceptance, victim, tie and count rules before implementation. P7-D is the planned examples/integration/final Phase 7 review gate. These are intended steps, not a promise that unspecified policies or full engine/GAlib unification are implemented.
+P7-C implements the specified strictly improving first-worst steady-state alternative below. P7-D supplies runnable examples and the final Phase 7 integration gate. No unspecified replacement policy, full engine/GAlib unification or original-C equivalence is claimed.
 
 Standalone P7-A contract tests cover finite wrappers, reference ownership, exact MIN/MAX survivors, zero/one/multiple elites, signed-zero ties, extreme/subnormal scores, invalid shapes, duplicate slots, immutable result structure and opaque solutions. Every valid standalone generational replacement call in those tests uses a Random guard that throws on any inherited draw. A 210-case grid independently fixes elite indices and child order for sizes 2..8, every permitted elite count, both directions, and ascending/descending/tied parent patterns.
 
-## P7-B — explicit runner wiring (current)
+## P7-B — accepted explicit runner wiring
 
 The existing solve(problem, config), four-argument variation, five-argument selection, and six-argument observer entry points all keep the one-elite GenerationalReplacement default. Their public signatures, fixed seeded traces, direct evaluation counts, solved/limit ordering and unobserved numeric acceptance remain unchanged.
 
@@ -104,7 +104,7 @@ Planner, selection, child, replacement, snapshot or observer failures propagate.
 
 P7-C adds the strictly improving, first-worst, one-child steady-state policy below. P7-D remains the examples/integration/final Phase 7 gate. Generic checkpoints, configurable stopping families, full engine/GAlib unification and original-C equivalence are not added here.
 
-## P7-C — deterministic one-child steady-state replacement (current)
+## P7-C — accepted deterministic one-child steady-state replacement
 
 SteadyStateReplacement<S> is a stateless ReplacementPolicy selected through the existing solveWithReplacement APIs. It adds no runner method, configuration field or change to any legacy solve default. new GenerationalReplacement<>() remains the default for all solve calls.
 
@@ -127,4 +127,12 @@ For N=4, cap=7 and maxGenerations>3, exactly three one-child cycles fit and the 
 
 Zero-generation, initial-solved, solved/limit tie precedence, shared RNG ownership, cached-score observations, best-ever tracking, failure boundaries and binary behavior remain the accepted P7-B rules. The supplied Random is required but unused and unretained by this policy. Fresh seeded observed/unobserved TSP and continuous runs are checked across all four mating policies. The unit grid independently fixes victim indices and accepted/rejected output identities in 126 cases.
 
-P7-D, the examples/integration/final Phase 7 gate, follows C review. This is one precisely defined JSGA steady-state variant, not every possible steady-state algorithm or verified original-C/GAlib behavior. No tournament victim choice, probabilistic acceptance, replacement fraction, archive injection, new persistence or full engine unification is added.
+P7-C is accepted at `4122e2d49fd58753464fa5624897c081b0f702e3`. P7-D is the examples/integration/final Phase 7 gate. This is one precisely defined JSGA steady-state variant, not every possible steady-state algorithm or verified original-C/GAlib behavior. No tournament victim choice, probabilistic acceptance, replacement fraction, archive injection, new persistence or full engine unification is added.
+
+## P7-D — runnable examples and final integration gate
+
+[REPLACEMENT_EXAMPLES.md](REPLACEMENT_EXAMPLES.md) contains a complete public-JAR example with generational E=0/1/2 and deterministic one-child steady-state. It reports actual direct evaluations and completed cycles separately, demonstrates unused evaluation-cap remainders, and retains the distinction between current population observations and the best-ever result. Its small fixtures do not constitute comparative benchmarks.
+
+The gate leaves all Java source, tests, old example blocks, binary behavior, fixtures, build inputs and thresholds unchanged. It performs a configured clean verify, inspects fresh XML/gates, compiles the new example and both existing permutation-guide programs against only the built JAR, and runs exact-output checks in two repeated English/US JVMs and a German/DE JVM. A separate external consumer checks MIN/MAX slot ordering and ties, RNG ownership, admission/counts, discarded best-ever candidates, solved/limit precedence and all four prepared parent selectors across typed TSP, N-Queens, VRP and continuous runs. Repeated observed/unobserved runs must preserve result/trace/RNG behavior; legacy solve remains the one-elite default.
+
+See [the Phase 7 review report](phase-reports/phase-7-evolution-policies-review.md) for actual gate commands, current measurements and limits. Passing this gate submits Phase 7 for review; it does not self-accept the phase or start Phase 8. Generic checkpoints, additional representation families, diversity/islands, Java 17 runtime certification, release benchmarks, original-C parity and full engine/GAlib unification remain separately scoped work.

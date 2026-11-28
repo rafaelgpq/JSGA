@@ -1,19 +1,52 @@
 # JSGA Phase Continuation Status
 
-This living guide is the current snapshot. Historical reports keep the status and measurements of their own reviews.
+This living guide is the current snapshot. Historical reports retain the evidence and limitations of their own reviews.
 
 ## Current snapshot
 
-- **Last accepted packet:** P7-B, opt-in runner wiring, accepted at `71439247d46550913175ecadfa2bee339d7a50ed`. Phase 6 remains closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`.
-- **Accepted and closed:** Foundation / Phase 0B, Phases 2–6.
-- **Historical packets:** P6-G (final Phase 6 gate, `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`); P7-A (`EvaluatedSolution`, `ReplacementPolicy`, `GenerationalReplacement`, `8ba90e8653e8582c4958d969e9fb475ddf0844b2`).
-- **Current packet:** P7-C, deterministic one-child steady-state replacement. Status: **READY FOR REVIEW**; Phase 7 is open. `SteadyStateReplacement` plans M=1 for N>=2 and selects the first worst parent (MIN: largest score; MAX: smallest). A child replaces the victim only if strictly better; ties and opposite-sign zeros are rejected, and no RNG draws occur. Rejected cycles still spend one direct evaluation and complete the cycle. The four legacy `solve` forms still use one-elite `GenerationalReplacement`; the named `solveWithReplacement` overloads are the opt-in route. Configured clean verify: 90 suites / 736 tests (716 accepted + 12 `SteadyStateReplacementTest` + 8 `GeneticAlgorithmSteadyStateTest`), 0 failures/errors/skips, Maven wrapper 3.9.6, compiler release 17. Root JaCoCo LINE 3,987 covered / 65 missed (98.4%); BRANCH 2,454 / 219 (91.8%); gates 95% line / 85% branch pass. `SteadyStateReplacement` 25/0 lines and 10/0 branches; `GeneticAlgorithm` 107/0 lines and 49/1 branches. Golden fixture SHA-256 `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867` unchanged. Scope and rules: [docs/EVOLUTION_POLICIES.md](docs/EVOLUTION_POLICIES.md).
-- **Historical P7-B measurements:** 88 suites / 716 tests; LINE 3,962 / 65 (98.39%); BRANCH 2,444 / 219 (91.78%). Named `solveWithReplacement` overloads (unobserved and observed with a required `Consumer<? super ObjectiveStatistics>`) use a shared private run. The policy is asked once per eligible cycle for a positive planned count M; admission requires `maxEvaluations - evaluations >= M` before mating; parents are prepared with 2L*M picks and exactly M children are evaluated. Survivors must be identity-supplied `EvaluatedSolution` wrappers, exactly N, and are structurally copied. Best-ever uses all directly evaluated children, while observer snapshots describe the current survivors. The four legacy `solve` forms still default to one elite (`new GenerationalReplacement<>()`) with unchanged traces. Verified with 88 suites / 716 tests (693 accepted + 23 new), 0 failures/errors/skips, under Java 25.0.1, Maven 3.9.6 and compiler release 17. Root JaCoCo LINE 3,962 covered / 65 missed (98.39%); BRANCH 2,444 / 219 (91.78%); gates 95% line / 85% branch pass. `GeneticAlgorithm` 107/0 lines and 49/1 branches; `GenerationalReplacement` 38/0 and 20/0; `EvaluatedSolution` 5/0 and 2/0. Golden fixture SHA-256 `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867` unchanged. Scope and rules: [docs/EVOLUTION_POLICIES.md](docs/EVOLUTION_POLICIES.md).
-- **Next packet:** P7-D (examples, integration and Phase 7 gate), after P7-C review. Phases 8–11 remain.
-- **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md) (historical; not modified).
-- **Permutation guide:** [docs/PERMUTATION_GUIDE.md](docs/PERMUTATION_GUIDE.md).
+- **Last accepted packet:** P7-C at `4122e2d49fd58753464fa5624897c081b0f702e3`. P7-A and P7-B remain accepted; Phase 6 is closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`.
+- **Accepted and closed:** Foundation / Phase 0B, Phases 2–6. **Phase 7 is open pending final P7-D review.**
+- **Current packet:** P7-D examples/integration/final Phase 7 gate, **READY FOR REVIEW** after successful recorded checks. It changes documentation only. All production/test/build/fixture inputs and legacy defaults remain unchanged.
+- **Current behavior:** old solve forms retain one elite. Named solveWithReplacement enables generational E or deterministic first-worst one-child steady-state. A rejected child still spends one direct evaluation and completes a cycle. Best-ever results are distinct from survivor-population statistics.
+- **Current measurements:** see the actual configured gate results below and [the Phase 7 report](docs/phase-reports/phase-7-evolution-policies-review.md). Older P7-A/P6 measurements below are historical, not this run.
+- **Next:** reviewer acceptance closes Phase 7; then scope Phase 8 individually. Phases 8–11 have not started. No completion percentage or exact future packet count is inferred.
 
-## Measured results (P7-A configured run)
+## Measured results (P7-D configured gate)
+
+Command: `bash ./mvnw clean verify`, exit 0; focused command also exit 0.
+
+Tests: 90 suites / 736 tests / 0 failures / 0 errors / 0 skips; unchanged configured baseline.
+
+Root JaCoCo: BRANCH 2454 covered / 219 missed = 91.81%; LINE 3987 covered / 65 missed = 98.40%. Gates remain 95% line / 85% branch and pass.
+
+Project classes: {"com/rafaelgpq/jsga/optimization/EvaluatedSolution": {"BRANCH": {"covered": 2, "missed": 0}, "LINE": {"covered": 5, "missed": 0}}, "com/rafaelgpq/jsga/optimization/GeneticAlgorithm": {"BRANCH": {"covered": 49, "missed": 1}, "LINE": {"covered": 107, "missed": 0}}, "com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement": {"BRANCH": {"covered": 20, "missed": 0}, "LINE": {"covered": 38, "missed": 0}}, "com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacement": {"BRANCH": {"covered": 10, "missed": 0}, "LINE": {"covered": 25, "missed": 0}}}. Remaining explained defensive misses do not imply a new defect or a 100% coverage requirement.
+
+Actual runtime/compiler/Maven version logs:
+
+```text
+java version "25.0.1" 2025-10-21 LTS
+Java(TM) SE Runtime Environment (build 25.0.1+8-LTS-27)
+Java HotSpot(TM) 64-Bit Server VM (build 25.0.1+8-LTS-27, mixed mode, sharing)
+javac 25.0.1
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by org.fusesource.jansi.internal.JansiLoader in an unnamed module (file:/Users/rafaelpadron/.m2/wrapper/dists/apache-maven-3.9.6/a53741d1/lib/jansi-2.4.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Apache Maven 3.9.6 (bc0240f3c744dd6b6ec2920b3cd08dcc295161ae)
+Maven home: /Users/rafaelpadron/.m2/wrapper/dists/apache-maven-3.9.6/a53741d1
+Java version: 25.0.1, vendor: Oracle Corporation, runtime: /Library/Java/JavaVirtualMachines/jdk-25.jdk/Contents/Home
+Default locale: en_US, platform encoding: UTF-8
+OS name: "mac os x", version: "26.1", arch: "x86_64", family: "mac"
+```
+
+Compile target: release17; project/consumer class-file major61. The runtime logs report the actual JVM; no Java17 runtime certification is inferred.
+
+All 18 commands exit0: three version commands, focused test group, configured clean verify, one external consumer compilation, and 12 exact-output JVM runs (four programs x three locale/repeat environments).
+
+Golden SHA-256: `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867`; built JAR SHA-256: `229bdda3a3c02ad063ec4372456358ada748a4e7ceb6a4b8cc4a641904a61d9e`. All source/test/build/fixture files and existing guide example blocks are unchanged.
+
+## Historical measured results (P7-A configured run)
 
 Command: `bash ./mvnw clean verify` (recorded by `run-p7a.py`), Maven wrapper 3.9.6, Java/javac 25.0.1, compiler `release 17`. Verify exit 0, VERIFY_PASSED.
 
@@ -21,6 +54,8 @@ Command: `bash ./mvnw clean verify` (recorded by `run-p7a.py`), Maven wrapper 3.
 - Global JaCoCo: LINE 3,947 covered / 65 missed; BRANCH 2,432 covered / 219 missed.
 - New classes: `EvaluatedSolution` LINE 5/0, BRANCH 2/0; `GenerationalReplacement` LINE 38/0, BRANCH 20/0.
 - Golden SHA-256 unchanged: `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867`.
+
+### Historical P6-F notes (not the current gate)
 
 Earlier P6-F numbers are kept in the Phase 6 history report.
 - Focused group: exit 0.
@@ -54,11 +89,10 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 
 ## Scope
 
-- **Binary engine:** packed-binary GAucsd-derived engine, DPE, schema analysis, and checkpoint replay (limited, see `docs/GAUCSD_COMPATIBILITY.md`).
-- **Typed permutation family:** immutable `Permutation`, PMX, OX, swap mutation, typed TSP, typed N-Queens, and typed VRP adapters. Legacy list-based TSP, N-Queens, and VRP remain available.
-- **Domain stopping:** N-Queens reports solved at fitness exactly `0.0`; TSP and VRP have no solved shortcut. All use the generic generation limit and, when configured, the optional direct-evaluation cap. The six-argument configuration used by existing examples leaves evaluation budgets disabled; a zero-score VRP singleton then runs its full generation limit.
-- **Accounting and statistics contracts:** [docs/EVALUATION_ACCOUNTING.md](docs/EVALUATION_ACCOUNTING.md) and [docs/STATISTICS_SEMANTICS.md](docs/STATISTICS_SEMANTICS.md) characterize existing behavior. E1 added no runtime snapshot, observer, maximization support to MeasureEngine, or stopping policy. E2 adds a standalone immutable `ObjectiveStatistics` value for cached raw objective scores, with no runner, observer, or MeasureEngine change. E3 adds an opt-in six-argument generic-runner overload that delivers `ObjectiveStatistics` snapshots synchronously; legacy overloads stay unobserved and no history is stored.
-- **Generic runner scope:** caller-supplied `ParentSelection` through the five-argument `solve`; the default with-replacement tournament remains. Optional `RouletteParentSelection` (with-replacement, shared direction-aware weights) `StochasticUniversalParentSelection` (one phase per correlated round, shared weights), and `LinearRankParentSelection` (with-replacement linear ranks N..1, equal-score groups receive their mean rank, original-index sampling) are available. One elite, a generation limit, optional complete-generation direct-evaluation budget admission, and explicit result termination reasons are available. The six-argument config defaults to an unlimited evaluation budget. Configurable elitism and generic checkpoints remain outside Phase 6 scope.
+- **Binary engine:** characterized packed-binary GAucsd-derived engine, supported DPE/schema behavior and restricted checkpoint replay; unchanged by Phase 7. Direct original-C equivalence remains unverified. See [compatibility boundaries](docs/GAUCSD_COMPATIBILITY.md).
+- **Typed domains:** immutable Permutation, PMX/OX/swap, typed TSP/N-Queens/VRP adapters, and existing legacy/list and continuous problems remain. No new representation or domain is added by the gate.
+- **Generic runner:** explicit MIN/MAX, typed variation, four prepared parent selectors, run-owned RNG, optional immutable survivor snapshots, direct-evaluation caps and termination reasons. Old solve overloads retain one-elite generational replacement. Named solveWithReplacement allows generational E or deterministic one-child strict first-worst steady-state. E_direct=N+sum(Mg); rejected steady children still count. Policies use cached scores; result best-ever and current-population observations remain separate. Generic checkpoints are not implemented.
+- **Contracts and examples:** [evolution policies](docs/EVOLUTION_POLICIES.md), [replacement examples](docs/REPLACEMENT_EXAMPLES.md), [permutation guide](docs/PERMUTATION_GUIDE.md), [accounting](docs/EVALUATION_ACCOUNTING.md), [statistics](docs/STATISTICS_SEMANTICS.md). Hidden callback/local-search work is not universally metered.
 
 ## Remaining steps
 
@@ -81,22 +115,19 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 6 / P6-D1 | Accepted, closed | Evaluation-accounting contracts and audit, no production change (`1aa2a18…`) |
 | Phase 6 / P6-E1 | Accepted, closed | Eight statistics contract tests and observation/snapshot boundary design; no production change (`9eb9e58…`) |
 | Phase 6 / P6-E2 | Accepted, closed | Standalone immutable `ObjectiveStatistics` for cached raw objective scores with explicit metadata, MIN/MAX best/worst, sample deviation and 18 tests (`e0b46db…`) |
-| Phase 6 / P6-E3 | Accepted | Opt-in six-argument generic-runner observation overload delivering `ObjectiveStatistics` snapshots; legacy overloads unobserved; 14 tests; no default history |
+| Phase 6 / P6-E3 | Accepted, closed | Opt-in six-argument generic-runner observation overload delivering `ObjectiveStatistics` snapshots; legacy overloads unobserved; 14 tests; no default history |
 | Phase 6 / P6-F | Accepted, closed | Optional hard direct-evaluation cap and explicit TerminationReason; 676 tests pass; cap is not a total-runtime or callback-work meter (`a5dff3f…`) |
 | Phase 6 / P6-G — Final gate | Accepted, closed | Documentation consistency, public-JAR/guide-example checks and complete traceable evidence (`b55b24a…`) |
-| Phase 7 / P7-A | Ready for review | Standalone evaluated-solution and generational replacement contracts; 17 new tests; runner not wired (`docs/EVOLUTION_POLICIES.md`) |
-| Phases 7–11 | Remaining | Evolution policies; justified representations; diversity/islands; release readiness; measured optimization |
-| Phase 6 — Shared semantics | Accepted, closed | Weights, prepared selection, accounting, snapshots, observations and budgeted stopping (closed at `b55b24a…`) |
-| Phase 7 / P7-A | Accepted, closed | Standalone `EvaluatedSolution`, `ReplacementPolicy` and `GenerationalReplacement` (`8ba90e8…`) |
-| Phase 7 / P7-B | Accepted | Named opt-in `solveWithReplacement` runner wiring; legacy solve defaults preserved; 716 tests |
-| Phase 7 / P7-C | Ready for review | Deterministic one-child first-worst strict-improvement steady-state policy; 736 tests |
-| Phase 7 — Evolution policies | Open; P7-C ready for review | P7-D (examples, integration, Phase 7 gate) is next after review |
-| Phase 8 — Additional representations | Remaining | Individually justified representation families |
-| Phase 9 — Diversity and islands | Remaining | Accurate definitions, deterministic migration, persistence |
-| Phase 10 — Release readiness | Remaining | Runtime/JAR consumer checks, examples, attribution, docs, benchmarks |
-| Phase 11 — Final optimization | Remaining | Profile measured bottlenecks and refactor with behavior preserved |
-
-No completion percentage is inferred from packet counts.
+| Phase 6 — Shared semantics | Accepted, closed | Final gate b55b24a; not reopened |
+| Phase 7 / P7-A | Accepted | Cached evaluated slots and generational replacement (8ba90e8) |
+| Phase 7 / P7-B | Accepted | Named opt-in runner integration; legacy defaults preserved (7143924) |
+| Phase 7 / P7-C | Accepted | Deterministic strict first-worst one-child replacement (4122e2d) |
+| Phase 7 / P7-D | Ready for final review | Configured verify, external-JAR consumers, exact guide output, evidence and documentation |
+| Phase 7 — Evolution policies | Open pending reviewer acceptance | Gate completion does not self-close the phase |
+| Phase 8 — Additional representations | Not started | Individually justified representation families |
+| Phase 9 — Diversity and islands | Not started | Accurate definitions, deterministic migration and persistence |
+| Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |
+| Phase 11 — Measured optimization | Not started | Profile actual bottlenecks and preserve behavior |
 
 ## Verification commands
 
@@ -106,4 +137,4 @@ git status --short
 git log --oneline -5
 ```
 
-The reuse and TSP examples in the permutation guide compile against `target/jsga-1.0-SNAPSHOT.jar` with `javac --release 17`. Runtime certification on a Java 17 JVM is not claimed.
+The final gate compiles the two unchanged permutation-guide programs, the new replacement example and a standalone integration consumer against the produced JAR only, with javac --release 17. Runtime/JAR versions, commands, exits, outputs and XML are recorded in external evidence. Compiler target/class-file checks are not Java 17 runtime certification. Source archives and checksum manifests are finalized only after the one local documentation commit. Nothing is pushed automatically.

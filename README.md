@@ -25,7 +25,7 @@ The [GAucsd compatibility map](docs/GAUCSD_COMPATIBILITY.md) defines the evidenc
   and `MainSimulator`); unifying them behind one reusable engine is tracked as
   follow-up work.
 - **Reproducible runs with scoped persistence.** Seeded execution, supported binary checkpoint/restart, diversity strategies, schema analysis and report processing are available. Checkpoints apply to the binary simulator's supported subset; the generic runner does not have checkpoint support. These features do not establish release readiness or a universal convergence guarantee.
-- **Measured verification.** The accepted P6-F configured build passed 676 JUnit tests in 85 suites, with 98.36% line and 91.67% branch coverage. The existing gates remain 95% line / 85% branch. See `./mvnw verify`, the current status guide and phase reports for measurements and their limits. Catalog checks use exhaustive or lower-bound comparisons where appropriate, and explicit tolerances for continuous examples.
+- **Measured verification.** The accepted P7-C configured build passed 736 JUnit tests in 90 suites, with 98.40% line and 91.81% branch coverage. The gates remain 95% line / 85% branch. The [current status guide](PHASE-CONTINUATION-STATUS.md) and [Phase 7 report](docs/phase-reports/phase-7-evolution-policies-review.md) record the final gate measurements and limits. Catalog checks use exhaustive or lower-bound comparisons where appropriate, and explicit tolerances for continuous examples.
 - **Approachable by design.** Clear package boundaries
   (`config`, `core`, `selection`, `recombine`, `diversity`, `dpe`,
   `checkpoint`, `report`, `analysis`, `schema`, `optimization`), consistent
@@ -248,18 +248,22 @@ This table is a historical subsystem mapping used during Java implementation, no
 
 The reusable `optimization` package (`OptimizationProblem<S>`, `GeneticAlgorithm` and the bundled example problems) is a JSGA-native addition alongside the binary engine. Its typed loop and MainSimulator remain independent. Shared semantics are consolidated gradually while preserving the specialized binary behavior; this is not a claim of full engine unification or full GAlib integration.
 
-## Typed runner: shared semantics
+## Typed runner: shared semantics and replacement
 
-The typed runner supports MIN/MAX objectives, caller-selected variation and prepared tournament, roulette, stochastic-universal or linear-rank parent selection. Each run owns its seeded Random. The default selection remains with-replacement tournament, with one elite. Existing two-, four- and five-argument solve overloads remain unobserved. A six-argument solve adds a required synchronous Consumer of immutable ObjectiveStatistics after initialization and each completed generation, with no default history store.
+The typed runner supports MIN/MAX objectives, caller-selected variation and prepared tournament, roulette, stochastic-universal or linear-rank parent selection. Each run owns its seeded Random. Default mating remains with-replacement tournament. The two-, four-, five- and six-argument `solve` overloads retain one-elite generational replacement; only the six-argument form requests a required synchronous observer. Observations contain immutable ObjectiveStatistics after initialization and each completed cycle, with no default history store.
 
-The original six-argument OptimizationConfig constructor keeps evaluation budgets disabled. The seven-argument constructor appends long maxEvaluations after seed: zero disables it, and a positive value must be at least the population size N. A full offspring generation is admitted only when N-1 direct evaluations remain, so the cap can leave a remainder unused. Arbitrary objective work inside operators, observers or local search is not universally metered. OptimizationResult.getTerminationReason() reports SOLVED, GENERATION_LIMIT or EVALUATION_BUDGET. Existing solved and generation-limit precedence is specified in the accounting document.
+Named `solveWithReplacement` overloads accept an explicit ReplacementPolicy, optionally followed by a required observer. `GenerationalReplacement(E)` keeps the best E parent slots and all N-E children, while `SteadyStateReplacement` evaluates one child and replaces the first worst parent only when the child is strictly better. Ties are rejected. Both concrete policies are deterministic and consume no RNG draws. A rejected child still counts as direct work and a completed cycle.
+
+The six-argument OptimizationConfig keeps evaluation budgets disabled. The optional seventh argument is long maxEvaluations after seed: zero disables it, and a positive cap must allow full initialization N. Each eligible cycle is admitted only when the entire planned child batch M fits. Direct evaluations are N+sum(Mg); fixed generational E gives N+G*(N-E), and steady-state gives N+G. Equal cycles are not equal work. A cap does not meter arbitrary objective work inside operators, observers or local search. OptimizationResult.getTerminationReason() reports SOLVED, GENERATION_LIMIT or EVALUATION_BUDGET. Its best-ever result can differ from the actual survivor population described by observations.
 
 - [Current status and remaining phases](PHASE-CONTINUATION-STATUS.md)
-- [Typed permutations, domains and runnable examples](docs/PERMUTATION_GUIDE.md)
+- [Evolution contracts, ordering, ties and survivor identity](docs/EVOLUTION_POLICIES.md)
+- [Runnable replacement examples and evaluation-count comparison](docs/REPLACEMENT_EXAMPLES.md)
+- [Typed permutations, domains and retained runnable examples](docs/PERMUTATION_GUIDE.md)
 - [Evaluation accounting, budget boundaries and termination reasons](docs/EVALUATION_ACCOUNTING.md)
 - [Statistics semantics, immutable snapshots and opt-in observation](docs/STATISTICS_SEMANTICS.md)
 
-Compiler release 17 does not by itself certify execution on a Java 17 runtime. Current configured measurements used JDK 25.0.1; explicit runtime certification remains a release-readiness task.
+Binary behavior and supported checkpoint/restart remain separate and unchanged; typed runner persistence and full engine/GAlib unification are not implemented. Compiler release 17 does not certify execution on a Java 17 runtime. Configured accepted measurements used JDK 25.0.1; explicit runtime/release matrix work remains Phase 10. Final Phase 7 gate acceptance is a separate review decision.
 
 ## Learn more
 
