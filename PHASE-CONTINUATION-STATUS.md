@@ -4,14 +4,23 @@ This living guide is the current snapshot. Historical reports retain the evidenc
 
 ## Current snapshot
 
-- **Last accepted packet:** P8-B at `e37d9a3b1cbeec2f36b201caa179f348d0b097a1`; immutable finite-vector value and first opt-in continuous consumer. Phase7 stays closed at `1d1e383aa24ddf0467cabce40e41c51be95021b8`; Phase6 stays closed.
+- **Last accepted packet:** P8-C at `cc57e9d39aa8a278bc6daf2288f5d4516db35f5c`; second opt-in neural-weight consumer. Phase7 stays closed at `1d1e383aa24ddf0467cabce40e41c51be95021b8`; Phase6 stays closed.
+- **Current packet:** P8-D real-vector family gate, READY FOR REVIEW after recorded checks. Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
 - **Accepted and closed:** Foundation /Phase0B, Phases2–7. **Phase8 and the real-vector family remain open.**
 - **Current packet:** P8-C second typed neural-weight consumer, READY FOR REVIEW after recorded checks. Adds only RealVectorNeuralNetworkProblem and its test, plus current design/status updates. Existing RealVector/continuous bridge, list consumers, runner/defaults/policies, binary, build and fixtures remain unchanged.
 - **Domain distinction:** neural initialization is near[-1,1], evaluation/crossover accept finite correctly sized weights without[-5,5] bounds, and mutation projects to[-5,5] even at rate0. Typed null/rate checks are explicit; legacy validation is unchanged.
-- **Current measurements:** actual configured C results below; earlier measurements remain historical.
-- **Next:** P8-D examples/public-JAR/conversion/codec decision and fair benchmark evidence after C review. Other families remain decision-gated; Phases9–11 have not started. No completion percentage or fixed future packet count is inferred.
+- **Current measurements:** actual configured D results below; earlier measurements remain historical.
+- **Next:** external review of P8-D. Do not self-close the real-vector family or Phase8. Other families remain decision-gated; Phases9–11 have not started. No completion percentage or fixed future packet count is inferred.
 
-## Measured results (P8-C configured run)
+## Measured results (P8-D configured run)
+
+Configured `bash ./mvnw clean verify`: exit 0. Fresh Surefire: 94 suites / 787 tests / 0 failures / 0 errors / 0 skips (unchanged from C; no new JUnit tests). Root JaCoCo: LINE 4046 covered / 65 missed (98.42%); BRANCH 2490 covered / 211 missed (92.19%). The existing 95/85 gates pass unchanged.
+
+Public JAR: `RealVectorFamilyExample` compiled with `--release 17` against only the copied `jsga-1.0-SNAPSHOT.jar` and ran with `PASSED`.
+
+Fair benchmark (not a speed certification): correctness mode matched 48/48 configurations on raw coordinate, fitness, generations, evaluations and termination. Timing mode ran 960 measured solves (480 pairs) over two fresh JVMs. Legacy median 1.415 ms; typed median 1.739 ms; median paired typed/legacy ratio 1.212. This sample shows no speedup. Old-example and baseline class-entry comparisons were not run.
+
+## Historical measured results (P8-C configured run)
 
 Configured `bash ./mvnw clean verify`: exit0; focused group exit0.
 
@@ -224,8 +233,8 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 7 — Evolution policies | Accepted, closed | Cached slots, generational/steady-state replacement and explicit runner integration |
 | Phase 8 / P8-A | Accepted | Exact existing consumer baseline (c39f3fc) |
 | Phase 8 / P8-B | Accepted | Immutable RealVector and opt-in continuous bridge (e37d9a3) |
-| Phase 8 / P8-C | Ready for review | Second neural-vector consumer; domain-specific bounds/RNG/MSE parity |
-| Phase 8 / P8-D family gate | Next after C review | Examples/public-JAR, conversion/codec decision, fair benchmark and per-family review |
+| Phase 8 / P8-C | Accepted | Second neural-vector consumer (cc57e9d) |
+| Phase 8 / P8-D family gate | Submitted; ready for review | Public-JAR examples, conversion/codec decision, fair benchmark (commit recorded externally) |
 | Phase 8 — Additional representations | Open; real-vector family under investigation | Other families remain individually decision-gated |
 | Phase 9 — Diversity and islands | Not started | Accurate definitions, deterministic migration and persistence |
 | Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |
