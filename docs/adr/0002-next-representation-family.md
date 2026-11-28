@@ -32,7 +32,7 @@ Correction: the withdrawn P8-E table recorded 11/39. Its raw scores (3, 2, 2, 2,
 |---|---|---|---|---|---|---|---|
 | Bounded integer assignment vector | Yes: GraphColoring and BinPacking consume `List<Integer>` (repeated values); operators duplicated; opt-in adapter possible; characterization needed | 2 → 6 (two consumers) | 2 → 6 (identical operator structure; domain 0..3 vs 0..n−1, lines 32 and 37) | 2 → 6 (adapter preserves `List<Integer>` API; draw order must be kept) | 2 → 4 (validation tests exist; no seeded exact-output test) | 2 → 4 (small type; domain bound becomes configuration) | **26/39** |
 | Typed Boolean vector | No: six consumers, but operators already shared; repeated validation is not a capability gap | — | — | — | — | — | not scored |
-| Expression / tree generalization | No: one consumer; `Expression` already immutable with depth checks | — | — | — | — | — | not scored |
+| Expression / tree generalization | No: the one existing consumer (SymbolicRegression) satisfies the consumer criterion, but no capability gap is demonstrated; `Expression` is already immutable with depth checks | — | — | — | — | — | not scored |
 | Variable-length list | No: no consumer with variable length | — | — | — | — | — | not scored |
 | Multidimensional array genome | No: matrix inputs (for example FeatureSelection `features`) are data, not genomes | — | — | — | — | — | not scored |
 | Graph genome | No: GraphColoring and MaxCut take graphs as input; their genomes are not graphs | — | — | — | — | — | not scored |
