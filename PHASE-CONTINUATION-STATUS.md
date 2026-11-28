@@ -5,14 +5,15 @@ This living guide is the current snapshot. Historical reports retain the evidenc
 ## Current snapshot
 
 - **Last accepted packet:** P8-C at `cc57e9d39aa8a278bc6daf2288f5d4516db35f5c`; second opt-in neural-weight consumer. Phase7 stays closed at `1d1e383aa24ddf0467cabce40e41c51be95021b8`; Phase6 stays closed.
-- **Last accepted packet:** P8-D-R2 final real-vector evidence gate at `c8e505038c8161d926b10371194fedd6ec407a0a` (parent `bc46815415e3e2be49fd120c7f8376b6cc334668`). Accepted and closed after independent review: adds minimal evidence export, fixes the `CountSelected` example in `docs/PROBLEM_GUIDE.md`, and records current-JAR correctness and timing (median typed/legacy ratio 1.266; no speedup claim). The real-vector family is closed; Phase 8 remains open.
-- **Current packet:** P8-E representation family decision (documentation and ADR only; ADR 0002 Proposed, pending independent P8-E acceptance). Records the accepted real-vector closure, inventories existing consumers, and selects or defers the next family. No production, test, example, build or dependency changes.
-- **Previous packet:** P8-D-R1 targeted real-vector family gate recovery, submitted for review (not accepted; family and Phase 8 remain open). Corrects the benchmark (raw-bit parity, counting wrapper, trace digests, RNG probe, solve-only timing). Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
+- **Last accepted packet:** P8-E-R1 evidence-seal recovery, accepted at `733e5eae41aa146411e9a1a97e37daf86ab0c8e4` (parent `26fa239`). ADR 0002 selects bounded integer assignment (26/39) as a decision; implementation is not authorized.
+- **Current packet:** P8-F integer assignment characterization, SUBMITTED FOR REVIEW (not accepted). Adds two JUnit 5 characterization test classes and `docs/INTEGER_ASSIGNMENT_CHARACTERIZATION.md`, and records P8-E-R1 acceptance. No production, existing test, fixture, build or dependency changes. Phase 8 remains open; P8-G has not started.
+- **Previous packet:** P8-E-R1 evidence seal recovery, accepted (see above).
+- **Earlier packet:** P8-D-R1 targeted real-vector family gate recovery, submitted for review (not accepted; family and Phase 8 remain open). Corrects the benchmark (raw-bit parity, counting wrapper, trace digests, RNG probe, solve-only timing). Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
 - **Accepted and closed:** Foundation /Phase0B, Phases2–7. **Phase8 and the real-vector family remain open.**
 - **Current packet:** P8-C second typed neural-weight consumer, READY FOR REVIEW after recorded checks. Adds only RealVectorNeuralNetworkProblem and its test, plus current design/status updates. Existing RealVector/continuous bridge, list consumers, runner/defaults/policies, binary, build and fixtures remain unchanged.
 - **Domain distinction:** neural initialization is near[-1,1], evaluation/crossover accept finite correctly sized weights without[-5,5] bounds, and mutation projects to[-5,5] even at rate0. Typed null/rate checks are explicit; legacy validation is unchanged.
 - **Current measurements:** actual configured D results below; earlier measurements remain historical.
-- **Next:** external review of P8-D. Do not self-close the real-vector family or Phase8. Other families remain decision-gated; Phases9–11 have not started. No completion percentage or fixed future packet count is inferred.
+- **Next:** independent review of P8-F characterization. Do not self-close Phase 8. Other families remain decision-gated; Phases 9–11 have not started. No completion percentage or fixed future packet count is inferred.
 
 ## Measured results (P8-D-R2 configured run)
 
@@ -241,7 +242,8 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 8 / P8-B | Accepted | Immutable RealVector and opt-in continuous bridge (e37d9a3) |
 | Phase 8 / P8-C | Accepted | Second neural-vector consumer (cc57e9d) |
 | Phase 8 / P8-D-R2 family gate | Accepted (c8e5050) | Real-vector family closed: public-JAR examples, fair benchmark, CountSelected correction; codec and performance work deferred |
-| Phase 8 / P8-E | Current; pending review | Representation family decision and ADR 0002 (Proposed) |
+| Phase 8 / P8-E | Accepted (733e5ea after P8-E-R1 seal recovery) | Representation family decision and ADR 0002 (decision accepted; implementation not authorized) |
+| Phase 8 / P8-F | Submitted for review; not accepted | Integer assignment characterization: 36 new JUnit 5 tests, `docs/INTEGER_ASSIGNMENT_CHARACTERIZATION.md` |
 | Phase 8 — Additional representations | Open; real-vector family under investigation | Other families remain individually decision-gated |
 | Phase 9 — Diversity and islands | Not started | Accurate definitions, deterministic migration and persistence |
 | Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |

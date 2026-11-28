@@ -1,6 +1,6 @@
 # ADR 0002: Next representation family after real vectors
 
-**Status:** Proposed — pending independent P8-E-R1 acceptance
+**Status:** Accepted as a decision (independent P8-E-R1 acceptance at `733e5eae41aa146411e9a1a97e37daf86ab0c8e4`). Implementation is not authorized by this ADR; P8-F characterization is submitted for review.
 
 ## Context
 
@@ -52,12 +52,12 @@ Scores are justified from source evidence only. Missing evidence is not positive
 
 ## Decision
 
-Propose the **bounded integer assignment vector** as the next family, to be introduced only as an opt-in typed value consumed first by GraphColoring and BinPacking. The decision is pending independent review. No implementation is authorized by this ADR.
+The **bounded integer assignment vector** is the next family (score 26/39), to be introduced only as an opt-in typed value consumed first by GraphColoring and BinPacking. Independent acceptance of this decision is recorded above. No implementation is authorized by this ADR. Characterization is documented in `docs/INTEGER_ASSIGNMENT_CHARACTERIZATION.md`.
 
 ## Consequences
 
 - Phase 8 stays open. The real-vector family stays closed.
-- The next packet (provisionally P8-F) would be a characterization-only step before any implementation.
+- P8-F is the characterization-only step before any implementation. It is submitted for review, not accepted.
 - Existing `List<Integer>` public APIs remain unchanged. Migration is per consumer and opt-in.
 
 ## Rejected options
