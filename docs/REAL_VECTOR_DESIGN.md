@@ -45,14 +45,15 @@ P8-A intentionally does not certify the entire floating-point input domain. Exis
 | Step | Status / outcome |
 | --- | --- |
 | P8-A | Accepted at c39f3fc21b5e7ea6df41bfb78e12b929338031eb; consumer characterization and design baseline |
-| P8-B | Current: finite immutable RealVector plus a first opt-in continuous adapter; no legacy migration or general domain/operator catalog |
-| Real-vector follow-up | Second real consumer reuse, conversion/codec decision, examples, fair benchmark evidence and per-family review |
+| P8-B | Accepted at e37d9a3b1cbeec2f36b201caa179f348d0b097a1; finite RealVector and opt-in continuous adapter |
+| P8-C | Current: second opt-in neural-weight consumer using the same immutable value |
+| P8-D family gate | Next after C review: examples/public-JAR checks, conversion/codec decision, fair benchmark evidence and per-family review |
 | Other Phase8 families | Decision-gated individually; binary/Boolean, integer, subset and tree candidates are not automatically approved |
 | Phases9–11 | Diversity/islands, release readiness/runtime certification, measured optimization remain |
 
 P8-A ended at its review stop; the existing list consumers and runner remain frozen. P8-B below is the first separately scoped opt-in slice. Phase8 and the real-vector family remain open; no server/PSGA, persistence redesign or marketing benchmark claim is added.
 
-## P8-B — first typed finite-vector consumer
+## Accepted P8-B — first typed finite-vector consumer
 
 `representation.RealVector` is a final immutable ordered finite-coordinate value. `of(double...)` and `copyOf(List<Double>)` copy their inputs; null arrays/lists/coordinates are rejected and nonfinite coordinates are rejected. `size()`, `get(index)`, defensive `toArray()` and independent unmodifiable `toList()` expose coordinates. Empty values are permitted; consumer dimensions are a separate rule. Equality and hash are ordered double-value semantics, distinguishing +0.0 from -0.0; all coordinate bits, including finite extremes and subnormals, survive conversion. This is deliberately different from objective ordering, where signed zeros tie. No RNG, objective, bounds, mutation state, registry or generic checkpoint codec is stored in the value.
 
@@ -92,4 +93,43 @@ RealVectorTest has9 methods for alias protection, order, shape-independent empty
 
 No separate public BoundedRealDomain, initializer/operator family or framework registry is added: the real consumer already supplies bounded-domain enforcement and operators through its existing callbacks. Extract a shared abstraction only after the second actual consumer establishes the needed distinction between initialization, validation and mutation projection. New adapter input checks do not impose its bounds or projection on the existing neural consumer.
 
-Next, after B review, scope an opt-in neural-vector adapter using this same value while preserving its independent initialization/evaluation/mutation rules. Then complete per-family examples, public-JAR checks, conversion/codec decisions and fair benchmark evidence before family closure. Other representations remain separately decision-gated. No generic persistence, binary behavior change, full GAlib/C equivalence, Java17 runtime certification or measured performance claim is added. Phase8 remains open.
+P8-B is accepted at e37d9a3b1cbeec2f36b201caa179f348d0b097a1. P8-C below adds the second opt-in neural-vector adapter while preserving its distinct initialization/evaluation/mutation rules. P8-D follows C review for per-family examples, public-JAR checks, conversion/codec decisions and fair benchmark evidence before family closure. Other representations remain separately decision-gated. No generic persistence, binary behavior change, full GAlib/C equivalence, Java17 runtime certification or measured performance claim is added. Phase8 remains open.
+
+## P8-C — second typed consumer: neural-network weights
+
+`optimization.problems.RealVectorNeuralNetworkProblem` implements OptimizationProblem<RealVector> and takes the same (inputs, targets, hiddenCount) constructor inputs as NeuralNetworkWeightProblem. It reuses the accepted RealVector unchanged. A private legacy delegate owns the validated/copied training data and topology, flat layout, objective, initializer and variation algorithms. No new network mathematics, second optimizer, generic domain/operator hierarchy or default catalog migration is introduced.
+
+The adapter preserves the neural consumer's separate rules: initialization uses u*2-1 for each weight; evaluator and crossover require only finite correctly sized weights, including values outside[-5,5]; arithmetic crossover has an independent alpha per weight and no mutation projection. Mutation consumes one gate per weight, calls Gaussian only for gate<rate, perturbs at scale0.25 and projects every coordinate to[-5,5], even at rate0. The inherited solved predicate remains false, including at zero MSE. This is distinct from continuous configured bounds and Sphere-only stopping.
+
+The new typed boundary requires nonnull vectors/RNGs and finite mutation rate in[0,1], accepting signed zero, consistently with the typed continuous bridge. Null/shape/rate failures occur before draws. Those explicit typed checks do not change legacy List<Double> validation. Empty vectors remain valid values but invalid neural genomes. Finite weights alone do not prove finite arithmetic for arbitrary extreme inputs/weights; the existing runner still rejects nonfinite objective scores. No additional universal numeric or convergence guarantee is made.
+
+### Minimal second-consumer use
+
+```java
+import com.rafaelgpq.jsga.optimization.GeneticAlgorithm;
+import com.rafaelgpq.jsga.optimization.OptimizationConfig;
+import com.rafaelgpq.jsga.optimization.problems.RealVectorNeuralNetworkProblem;
+import com.rafaelgpq.jsga.optimization.replacement.SteadyStateReplacement;
+import com.rafaelgpq.jsga.optimization.selection.TournamentParentSelection;
+import com.rafaelgpq.jsga.representation.RealVector;
+
+// Inside an application method; the original list-based consumer remains available.
+var problem = new RealVectorNeuralNetworkProblem(
+        new double[][] {{0}, {1}}, new double[][] {{.25}, {.75}}, 1);
+var config = new OptimizationConfig(6, 20, 3, 1.0, 0.25, 42L, 13L);
+var result = new GeneticAlgorithm().solveWithReplacement(problem, config,
+        problem::crossover, problem::mutate, new TournamentParentSelection(3),
+        new SteadyStateReplacement<RealVector>());
+RealVector bestWeights = result.getBestSolution();
+double[] independentCoordinates = bestWeights.toArray();
+```
+
+With the unchanged always-false neural solved predicate, N=6/cap13 admits seven one-child cycles: G=7, direct evaluations=13, EVALUATION_BUDGET. This is an accounting/reuse example, not a claim of exact training success or performance advantage. Both typed consumers now use the same immutable representation and accepted runner/selection/replacement/observation contracts, while keeping their domain-specific algorithms in their existing delegates.
+
+### Evidence and next gate
+
+RealVectorNeuralNetworkProblemTest contains12 methods: constructor validation; fixed metadata/solved/layout/MSE oracles; training-array ownership; literal topology initialization and alpha order; unclamped finite crossover; strict mutation gate/quarter-scale/projection; rate0/signedzero/rate1 budgets; input/rate/null-RNG failures before draws; a108-case three-topology grid; and64 three-run parity configurations. The parity matrix is2 topologies x4 parent selectors x4 replacement settings x2 seeds, with legacy observed, typed observed and typed unobserved paths. Coordinate/score traces, best result, G/E/reason, current snapshot metric bits and nextLong match exactly. All previous A/B tests and production classes remain unchanged.
+
+A separate public BoundedRealDomain or shared Gaussian operator is still not justified by this bridge alone: continuous bounds/scaling and neural finite validation/projection differ. The common value and existing typed callbacks already express the actual shared contracts. No allocation/speed improvement is claimed; immutable list conversion remains a deliberate conservative boundary.
+
+Next P8-D, after C review, records runnable examples against the public JAR, unchanged old example output, finite/signed-zero conversion round-trips and the explicit decision on codec scope, plus a bounded fair benchmark experiment with declared seeds, equal direct-work settings, warm-up/timing/environment and exact output parity. Long performance experiments stay outside ordinary CI. A conversion round-trip is not a generic checkpoint codec, and measured adapter overhead must not be advertised as an algorithmic improvement. The family remains open pending that review; other representation families stay individually decision-gated and Phases9–11 remain. No engine unification, original-C/GAlib parity, generic persistence or Java17 runtime certification follows from these adapters.
