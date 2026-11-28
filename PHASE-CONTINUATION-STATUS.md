@@ -4,11 +4,12 @@ This living guide is the current snapshot. Historical reports keep the status an
 
 ## Current snapshot
 
-- **Last accepted checkpoint:** Phase 6 closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`.
+- **Last accepted checkpoint:** Phase 6 closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`; last accepted packet P7-A at `8ba90e8653e8582c4958d969e9fb475ddf0844b2`.
 - **Accepted and closed:** Foundation / Phase 0B, Phases 2–6.
 - **Last accepted packet:** P6-G, final Phase 6 gate, accepted at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`. Phase 6 is closed.
-- **Current packet:** P7-A, standalone evaluated-solution and generational replacement contracts. Status: **READY FOR REVIEW**; Phase 7 is open. `EvaluatedSolution`, `ReplacementPolicy` and `GenerationalReplacement` are standalone: default one elite, configurable E with E<N, exact N-E children appended in supplied order. **GeneticAlgorithm is not yet wired to use them**; runner replacement, budgets, observations and binary behavior are unchanged. Scope and rules: [docs/EVOLUTION_POLICIES.md](docs/EVOLUTION_POLICIES.md).
-- **Next packet:** P7-B, explicit opt-in runner wiring, after P7-A review. P7-C and P7-D are planned; Phases 8–11 remain.
+- **Accepted packet:** P7-A, standalone `EvaluatedSolution`, `ReplacementPolicy` and `GenerationalReplacement` contracts, accepted at `8ba90e8653e8582c4958d969e9fb475ddf0844b2`.
+- **Current packet:** P7-B, opt-in runner wiring. Status: **READY FOR REVIEW**; Phase 7 is open. Named `solveWithReplacement` overloads (unobserved and observed with a required `Consumer<? super ObjectiveStatistics>`) use a shared private run. The policy is asked once per eligible cycle for a positive planned count M; admission requires `maxEvaluations - evaluations >= M` before mating; parents are prepared with 2L*M picks and exactly M children are evaluated. Survivors must be identity-supplied `EvaluatedSolution` wrappers, exactly N, and are structurally copied. Best-ever uses all directly evaluated children, while observer snapshots describe the current survivors. The four legacy `solve` forms still default to one elite (`new GenerationalReplacement<>()`) with unchanged traces. Verified with 88 suites / 716 tests (693 accepted + 23 new), 0 failures/errors/skips, under Java 25.0.1, Maven 3.9.6 and compiler release 17. Root JaCoCo LINE 3,962 covered / 65 missed (98.39%); BRANCH 2,444 / 219 (91.78%); gates 95% line / 85% branch pass. `GeneticAlgorithm` 107/0 lines and 49/1 branches; `GenerationalReplacement` 38/0 and 20/0; `EvaluatedSolution` 5/0 and 2/0. Golden fixture SHA-256 `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867` unchanged. Scope and rules: [docs/EVOLUTION_POLICIES.md](docs/EVOLUTION_POLICIES.md).
+- **Next packet:** P7-C, steady-state policy, after P7-B review. P7-D is planned; Phases 8–11 remain.
 - **Phase 5 review record:** [docs/phase-reports/phase-5-reuse-review.md](docs/phase-reports/phase-5-reuse-review.md) (historical; not modified).
 - **Permutation guide:** [docs/PERMUTATION_GUIDE.md](docs/PERMUTATION_GUIDE.md).
 
@@ -86,7 +87,9 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 7 / P7-A | Ready for review | Standalone evaluated-solution and generational replacement contracts; 17 new tests; runner not wired (`docs/EVOLUTION_POLICIES.md`) |
 | Phases 7–11 | Remaining | Evolution policies; justified representations; diversity/islands; release readiness; measured optimization |
 | Phase 6 — Shared semantics | Accepted, closed | Weights, prepared selection, accounting, snapshots, observations and budgeted stopping (closed at `b55b24a…`) |
-| Phase 7 — Evolution policies | Open; P7-A ready for review | Standalone generational replacement is submitted; P7-B runner wiring is next; P7-C/P7-D planned |
+| Phase 7 / P7-A | Accepted, closed | Standalone `EvaluatedSolution`, `ReplacementPolicy` and `GenerationalReplacement` (`8ba90e8…`) |
+| Phase 7 / P7-B | Ready for review | Named opt-in `solveWithReplacement` runner wiring; legacy solve defaults preserved; 23 new tests (716 total) |
+| Phase 7 — Evolution policies | Open; P7-B ready for review | Runner wiring submitted; P7-C steady-state policy is next after review; P7-D planned |
 | Phase 8 — Additional representations | Remaining | Individually justified representation families |
 | Phase 9 — Diversity and islands | Remaining | Accurate definitions, deterministic migration, persistence |
 | Phase 10 — Release readiness | Remaining | Runtime/JAR consumer checks, examples, attribution, docs, benchmarks |

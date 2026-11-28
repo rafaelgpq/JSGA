@@ -123,3 +123,15 @@ No mid-generation solved check is introduced. A solved first child still finishe
 For example, `new OptimizationConfig(8, 5, 3, 0.8, 0.4, 42L, 22L)` can complete two reproduction generations, E=22, and then returns EVALUATION_BUDGET unless the problem is solved earlier. The same six-argument configuration remains unlimited by evaluations. Both objective directions and all existing solve overloads use this admission rule. Seeded reference tests retain tournament, roulette, SUS and linear-rank parent traces and RNG sentinels.
 
 No binary trial_limit behavior changes: it remains a boundary check that can be crossed by a completed batch, rather than this generic generation-admission cap. No generic CLI setting, checkpoint format, configurable elite count, stagnation/target policy, cancellation, timeout, result history, or observer-driven stopping is added in P6-F.
+
+## P7-B — policy-planned direct evaluations (current explicit replacement API)
+
+The named solveWithReplacement entry points add opt-in replacement. The existing solve entry points still use the one-elite default and preserve the P6-F behavior above. This section extends that accounting to explicit policies; earlier one-elite formulas are not a universal formula for every replacement policy.
+
+An otherwise allowed cycle calls offspringCount(N) once, requiring a positive int M. Planning precedes budget admission and allocates no offspring list. A positive budget admits the cycle only when maxEvaluations-evaluations >= M; otherwise no mating preparation, child allocation/evaluation, replacement or duplicate observation occurs. The plan itself has been called. Custom M may exceed N; 2L*M is the exact long parent-pick budget. Every admitted child slot is directly evaluated once, including duplicate solution references, identity variation or a child later discarded by replacement.
+
+For completed cycles with counts M1..MG, successful results publish E=N+sum(Mg). Fixed generational E elites require M=N-E, so E_direct=N+G*(N-E). Default E=1 retains N+G*(N-1). The positive cap still must fit full initialization N; zero disables it. Unused remainder, generation-limit precedence and solved-after-complete-cycle behavior remain explicit. Neither replacement nor observation adds a direct objective evaluation by the runner. Arbitrary extra work inside custom callbacks remains outside this meter.
+
+Replacement validates a complete N-member list of supplied evaluated-wrapper identities; repeated supplied identities are permitted, while foreign or rewrapped cached-score records are rejected. All directly evaluated children count toward the best-ever result/solved check even when discarded. The published observations summarize the actual survivor population and may have a worse best score than the retained result incumbent. Failure after child evaluation returns no partial result or partial-generation snapshot and does not roll back the objective work already done.
+
+Binary dirty-flag evaluation, trial_limit boundary checks and supported checkpoint/restart semantics are unchanged. No generic persistence or universal objective-work cap is introduced.

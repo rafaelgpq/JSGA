@@ -2,6 +2,8 @@ package com.rafaelgpq.jsga.optimization;
 
 import com.rafaelgpq.jsga.optimization.operator.CrossoverOperator;
 import com.rafaelgpq.jsga.optimization.operator.MutationOperator;
+import com.rafaelgpq.jsga.optimization.replacement.GenerationalReplacement;
+import com.rafaelgpq.jsga.optimization.replacement.ReplacementPolicy;
 import com.rafaelgpq.jsga.optimization.selection.ParentSampler;
 import com.rafaelgpq.jsga.optimization.selection.ParentSelection;
 import com.rafaelgpq.jsga.optimization.selection.TournamentParentSelection;
@@ -9,6 +11,7 @@ import com.rafaelgpq.jsga.optimization.statistics.ObjectiveStatistics;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.IdentityHashMap;
 import java.util.Objects;
 import java.util.Random;
 import java.util.function.Consumer;
@@ -56,7 +59,7 @@ public final class GeneticAlgorithm {
                                            CrossoverOperator<S> crossoverOperator,
                                            MutationOperator<S> mutationOperator,
                                            ParentSelection parentSelection) {
-        return run(problem, config, crossoverOperator, mutationOperator, parentSelection, null);
+        return run(problem, config, crossoverOperator, mutationOperator, parentSelection, new GenerationalReplacement<>(), null);
     }
 
     /**
@@ -76,13 +79,49 @@ public final class GeneticAlgorithm {
                                            ParentSelection parentSelection,
                                            Consumer<? super ObjectiveStatistics> observer) {
         Objects.requireNonNull(observer, "Statistics observer must not be null.");
-        return run(problem, config, crossoverOperator, mutationOperator, parentSelection, observer);
+        return run(problem, config, crossoverOperator, mutationOperator, parentSelection, new GenerationalReplacement<>(), observer);
+    }
+
+    /**
+     * Runs with an explicit replacement policy and observations disabled. The policy plans
+     * a positive offspring count once per otherwise eligible generation, before evaluation-budget
+     * admission. Admitted generations evaluate that many children and request two parents per child.
+     * All collaborators are required, even if no reproduction occurs.
+     *
+     * <p>Replacement receives unmodifiable evaluated-parent/child lists and the same run-owned RNG
+     * used by initialization, mating and variation. It must return exactly N supplied evaluated
+     * slots by identity; repeated slots are allowed. Foreign or rewrapped slots are rejected.
+     * Results track the best of all directly evaluated candidates, including a discarded child.
+     */
+    public <S> OptimizationResult<S> solveWithReplacement(OptimizationProblem<S> problem, OptimizationConfig config,
+                                           CrossoverOperator<S> crossoverOperator,
+                                           MutationOperator<S> mutationOperator,
+                                           ParentSelection parentSelection,
+                                           ReplacementPolicy<S> replacementPolicy) {
+        return run(problem, config, crossoverOperator, mutationOperator, parentSelection, replacementPolicy, null);
+    }
+
+    /**
+     * Runs with explicit replacement and a required synchronous observer. Snapshots describe the
+     * actual survivor population, while the result/solved check uses the best directly evaluated
+     * candidate ever seen, which a custom policy may have discarded. A successful G-generation
+     * run emits G+1 snapshots; validation or callback failures return no partial result.
+     */
+    public <S> OptimizationResult<S> solveWithReplacement(OptimizationProblem<S> problem, OptimizationConfig config,
+                                           CrossoverOperator<S> crossoverOperator,
+                                           MutationOperator<S> mutationOperator,
+                                           ParentSelection parentSelection,
+                                           ReplacementPolicy<S> replacementPolicy,
+                                           Consumer<? super ObjectiveStatistics> observer) {
+        Objects.requireNonNull(observer, "Statistics observer must not be null.");
+        return run(problem, config, crossoverOperator, mutationOperator, parentSelection, replacementPolicy, observer);
     }
 
     private <S> OptimizationResult<S> run(OptimizationProblem<S> problem, OptimizationConfig config,
                                            CrossoverOperator<S> crossoverOperator,
                                            MutationOperator<S> mutationOperator,
                                            ParentSelection parentSelection,
+                                           ReplacementPolicy<S> replacementPolicy,
                                            Consumer<? super ObjectiveStatistics> observer) {
         Objects.requireNonNull(problem, "Optimization problem must not be null.");
         Objects.requireNonNull(config, "Optimization configuration must not be null.");
@@ -92,44 +131,47 @@ public final class GeneticAlgorithm {
         Objects.requireNonNull(crossoverOperator, "Crossover operator must not be null.");
         Objects.requireNonNull(mutationOperator, "Mutation operator must not be null.");
         Objects.requireNonNull(parentSelection, "Parent selection must not be null.");
+        Objects.requireNonNull(replacementPolicy, "Replacement policy must not be null.");
         ObjectiveDirection direction = Objects.requireNonNull(problem.objectiveDirection(),
                 "Objective direction must not be null.");
         Random random = new Random(config.getSeed());
-        List<ScoredSolution<S>> population = new ArrayList<>(config.getPopulationSize());
+        List<EvaluatedSolution<S>> population = new ArrayList<>(config.getPopulationSize());
         long evaluations = 0;
         for (int i = 0; i < config.getPopulationSize(); i++) {
             S solution = Objects.requireNonNull(problem.randomSolution(random),
                     "Problem generated a null solution.");
             double fitness = evaluate(problem, solution);
-            population.add(new ScoredSolution<>(solution, fitness));
+            population.add(new EvaluatedSolution<>(solution, fitness));
             evaluations++;
         }
 
-        ScoredSolution<S> best = bestOf(population, direction);
+        EvaluatedSolution<S> best = bestOf(population, direction);
         observe(observer, population, direction, 0, evaluations);
-        if (problem.isSolved(best.fitness)) {
+        if (problem.isSolved(best.fitness())) {
             return result(best, 0, evaluations, TerminationReason.SOLVED);
         }
 
         int generations = 0;
         TerminationReason terminationReason = TerminationReason.GENERATION_LIMIT;
         while (generations < config.getMaxGenerations()) {
-            long required = population.size() - 1L;
+            int required = replacementPolicy.offspringCount(population.size());
+            if (required < 1) {
+                throw new IllegalArgumentException("Replacement offspring count must be positive.");
+            }
             if (config.getMaxEvaluations() > 0
                     && config.getMaxEvaluations() - evaluations < required) {
                 terminationReason = TerminationReason.EVALUATION_BUDGET;
                 break;
             }
             List<Double> fitnessSnapshot = new ArrayList<>(population.size());
-            for (ScoredSolution<S> candidate : population) {
-                fitnessSnapshot.add(candidate.fitness);
+            for (EvaluatedSolution<S> candidate : population) {
+                fitnessSnapshot.add(candidate.fitness());
             }
             ParentSampler sampler = Objects.requireNonNull(parentSelection.prepare(
-                    List.copyOf(fitnessSnapshot), direction, 2L * (population.size() - 1)),
+                    List.copyOf(fitnessSnapshot), direction, 2L * required),
                     "Parent selection returned a null sampler.");
-            List<ScoredSolution<S>> next = new ArrayList<>(config.getPopulationSize());
-            next.add(best);
-            while (next.size() < config.getPopulationSize()) {
+            List<EvaluatedSolution<S>> offspring = new ArrayList<>(required);
+            while (offspring.size() < required) {
                 S first = select(population, sampler, random);
                 S second = select(population, sampler, random);
                 S child = random.nextDouble() < config.getCrossoverRate()
@@ -139,17 +181,19 @@ public final class GeneticAlgorithm {
                 child = Objects.requireNonNull(mutationOperator.mutate(child, config.getMutationRate(), random),
                         "Problem generated a null mutant.");
                 double fitness = evaluate(problem, child);
-                next.add(new ScoredSolution<>(child, fitness));
+                offspring.add(new EvaluatedSolution<>(child, fitness));
                 evaluations++;
             }
+            List<EvaluatedSolution<S>> next = validateReplacement(replacementPolicy.replace(
+                    List.copyOf(population), List.copyOf(offspring), direction, random), population, offspring);
+            EvaluatedSolution<S> generationBest = bestOf(offspring, direction);
             population = next;
-            ScoredSolution<S> generationBest = bestOf(population, direction);
-            if (direction.isBetter(generationBest.fitness, best.fitness)) {
+            if (direction.isBetter(generationBest.fitness(), best.fitness())) {
                 best = generationBest;
             }
             generations++;
             observe(observer, population, direction, generations, evaluations);
-            if (problem.isSolved(best.fitness)) {
+            if (problem.isSolved(best.fitness())) {
                 terminationReason = TerminationReason.SOLVED;
                 break;
             }
@@ -157,13 +201,31 @@ public final class GeneticAlgorithm {
         return result(best, generations, evaluations, terminationReason);
     }
 
+    private static <S> List<EvaluatedSolution<S>> validateReplacement(List<EvaluatedSolution<S>> result,
+            List<EvaluatedSolution<S>> parents, List<EvaluatedSolution<S>> offspring) {
+        Objects.requireNonNull(result, "Replacement policy returned a null population.");
+        if (result.size() != parents.size()) {
+            throw new IllegalArgumentException("Replacement population size must equal configured population size.");
+        }
+        List<EvaluatedSolution<S>> snapshot = List.copyOf(result);
+        IdentityHashMap<EvaluatedSolution<S>, Boolean> supplied = new IdentityHashMap<>();
+        for (EvaluatedSolution<S> row : parents) supplied.put(row, Boolean.TRUE);
+        for (EvaluatedSolution<S> row : offspring) supplied.put(row, Boolean.TRUE);
+        for (EvaluatedSolution<S> row : snapshot) {
+            if (!supplied.containsKey(row)) {
+                throw new IllegalArgumentException("Replacement survivors must be supplied evaluated slots.");
+            }
+        }
+        return snapshot;
+    }
+
     private static <S> void observe(Consumer<? super ObjectiveStatistics> observer,
-            List<ScoredSolution<S>> population, ObjectiveDirection direction,
+            List<EvaluatedSolution<S>> population, ObjectiveDirection direction,
             int completedGenerations, long evaluations) {
         if (observer == null) return;
         double[] scores = new double[population.size()];
         for (int index = 0; index < population.size(); index++) {
-            scores[index] = population.get(index).fitness;
+            scores[index] = population.get(index).fitness();
         }
         observer.accept(ObjectiveStatistics.fromObjectiveScores(
                 completedGenerations, evaluations, direction, scores));
@@ -177,36 +239,27 @@ public final class GeneticAlgorithm {
         return fitness;
     }
 
-    private static <S> S select(List<ScoredSolution<S>> population, ParentSampler sampler, Random random) {
+    private static <S> S select(List<EvaluatedSolution<S>> population, ParentSampler sampler, Random random) {
         int index = sampler.select(random);
         if (index < 0 || index >= population.size()) {
             throw new IllegalArgumentException("Parent sampler returned index outside population: " + index);
         }
-        return population.get(index).solution;
+        return population.get(index).solution();
     }
 
-    private static <S> ScoredSolution<S> bestOf(List<ScoredSolution<S>> population,
+    private static <S> EvaluatedSolution<S> bestOf(List<EvaluatedSolution<S>> population,
                                                 ObjectiveDirection direction) {
-        ScoredSolution<S> best = population.get(0);
+        EvaluatedSolution<S> best = population.get(0);
         for (int i = 1; i < population.size(); i++) {
-            if (direction.isBetter(population.get(i).fitness, best.fitness)) best = population.get(i);
+            if (direction.isBetter(population.get(i).fitness(), best.fitness())) best = population.get(i);
         }
         return best;
     }
 
-    private static <S> OptimizationResult<S> result(ScoredSolution<S> best,
+    private static <S> OptimizationResult<S> result(EvaluatedSolution<S> best,
                                                     int generations, long evaluations,
                                                     TerminationReason terminationReason) {
-        return new OptimizationResult<>(best.solution, best.fitness, generations, evaluations, terminationReason);
+        return new OptimizationResult<>(best.solution(), best.fitness(), generations, evaluations, terminationReason);
     }
 
-    private static final class ScoredSolution<S> {
-        private final S solution;
-        private final double fitness;
-
-        private ScoredSolution(S solution, double fitness) {
-            this.solution = solution;
-            this.fitness = fitness;
-        }
-    }
 }
