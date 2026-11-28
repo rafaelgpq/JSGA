@@ -479,4 +479,122 @@ class IntegerAssignmentOperatorCharacterizationTest {
         assertEquals(2.0, split);
         assertTrue(bins.isSolved(split));
     }
+
+    // ---------------------------------------------------------------- gap coverage (R1 audit)
+
+    @Test
+    void binMutationRateZeroConsumesOneDoublePerItemAndNeverReplaces() {
+        ScriptedRandom random = new ScriptedRandom()
+                .nextDoubleDraw(0.0).nextDoubleDraw(0.5).nextDoubleDraw(0.99);
+        assertEquals(list(2, 1, 0), bins3().mutate(list(2, 1, 0), 0.0, random));
+        random.assertExhausted();
+    }
+
+    @Test
+    void binMutationRateOneReplacesEveryItemWithDoubleThenIntegerPerItem() {
+        ScriptedRandom random = new ScriptedRandom()
+                .nextDoubleDraw(0.0).nextIntDraw(3, 0)
+                .nextDoubleDraw(0.0).nextIntDraw(3, 1)
+                .nextDoubleDraw(0.0).nextIntDraw(3, 2);
+        assertEquals(list(0, 1, 2), bins3().mutate(list(2, 2, 2), 1.0, random));
+        random.assertExhausted();
+    }
+
+    @Test
+    void binMutationThresholdIsStrictlyLessThanRate() {
+        // draw == rate does not replace; draw just below rate does.
+        ScriptedRandom equalAndBelow = new ScriptedRandom()
+                .nextDoubleDraw(0.5)
+                .nextDoubleDraw(0.4999).nextIntDraw(3, 1)
+                .nextDoubleDraw(0.5000001);
+        assertEquals(list(0, 1, 0), bins3().mutate(list(0, 0, 0), 0.5, equalAndBelow));
+        equalAndBelow.assertExhausted();
+    }
+
+    @Test
+    void binMutationMayRedrawTheExistingValue() {
+        // Singleton bin: the only legal redraw is bound 1, which returns the existing value 0.
+        BinPackingProblem single = new BinPackingProblem(new int[] {2}, 5);
+        ScriptedRandom random = new ScriptedRandom().nextDoubleDraw(0.0).nextIntDraw(1, 0);
+        assertEquals(list(0), single.mutate(list(0), 1.0, random));
+        random.assertExhausted();
+    }
+
+    @Test
+    void graphSingletonMutationRedrawsFourWayAndKeepsOneVertex() {
+        GraphColoringProblem single = new GraphColoringProblem(1, List.of());
+        ScriptedRandom random = new ScriptedRandom().nextDoubleDraw(0.0).nextIntDraw(4, 2);
+        assertEquals(list(2), single.mutate(list(0), 1.0, random));
+        random.assertExhausted();
+    }
+
+    @Test
+    void binDirectRateOutsideUnitIntervalFollowsObservedComparisonSemantics() {
+        // Consumer-only characterization; OptimizationConfig rejects these rates before reaching the operator.
+        ScriptedRandom negative = new ScriptedRandom().nextDoubleDraw(0.0).nextDoubleDraw(0.0).nextDoubleDraw(0.0);
+        assertEquals(list(0, 1, 2), bins3().mutate(list(0, 1, 2), -0.5, negative));
+        negative.assertExhausted();
+
+        ScriptedRandom aboveOne = new ScriptedRandom()
+                .nextDoubleDraw(0.0).nextIntDraw(3, 0)
+                .nextDoubleDraw(0.0).nextIntDraw(3, 0)
+                .nextDoubleDraw(0.0).nextIntDraw(3, 0);
+        assertEquals(list(0, 0, 0), bins3().mutate(list(1, 1, 1), 1.5, aboveOne));
+        aboveOne.assertExhausted();
+
+        ScriptedRandom nan = new ScriptedRandom().nextDoubleDraw(0.0).nextDoubleDraw(0.0).nextDoubleDraw(0.0);
+        assertEquals(list(0, 1, 2), bins3().mutate(list(0, 1, 2), Double.NaN, nan));
+        nan.assertExhausted();
+
+        ScriptedRandom posInf = new ScriptedRandom()
+                .nextDoubleDraw(0.0).nextIntDraw(3, 2)
+                .nextDoubleDraw(0.0).nextIntDraw(3, 2)
+                .nextDoubleDraw(0.0).nextIntDraw(3, 2);
+        assertEquals(list(2, 2, 2), bins3().mutate(list(0, 1, 2), Double.POSITIVE_INFINITY, posInf));
+        posInf.assertExhausted();
+
+        ScriptedRandom negInf = new ScriptedRandom().nextDoubleDraw(0.0).nextDoubleDraw(0.0).nextDoubleDraw(0.0);
+        assertEquals(list(0, 1, 2), bins3().mutate(list(0, 1, 2), Double.NEGATIVE_INFINITY, negInf));
+        negInf.assertExhausted();
+    }
+
+    @Test
+    void graphDirectNegativeInfinityRateNeverReplaces() {
+        ScriptedRandom random = new ScriptedRandom().nextDoubleDraw(0.0).nextDoubleDraw(0.0)
+                .nextDoubleDraw(0.0).nextDoubleDraw(0.0);
+        assertEquals(List.of(0, 1, 2, 3),
+                path4().mutate(list(0, 1, 2, 3), Double.NEGATIVE_INFINITY, random));
+        random.assertExhausted();
+    }
+
+    @Test
+    void constructorRejectsOutOfRangeAndNonPositiveInputs() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new GraphColoringProblem(-1, List.of()));
+        assertThrows(IllegalArgumentException.class,
+                () -> new GraphColoringProblem(3, List.of(new Edge(3, 0))));
+        assertThrows(IllegalArgumentException.class,
+                () -> new GraphColoringProblem(3, List.of(new Edge(0, -1))));
+        assertThrows(IllegalArgumentException.class,
+                () -> new BinPackingProblem(new int[] {2, 3}, -1));
+    }
+
+    @Test
+    void drawOrderIsSensitiveToKindAndBound() {
+        // Same values, swapped draw kind: the strict source must reject the call.
+        ScriptedRandom swappedKind = new ScriptedRandom().nextBooleanDraw(true).nextIntDraw(4, 0);
+        assertThrows(AssertionError.class, () -> path4().randomSolution(swappedKind));
+
+        // Same kind, wrong bound: the strict source must reject the call.
+        ScriptedRandom wrongBound = new ScriptedRandom().nextIntDraw(4, 0);
+        assertThrows(AssertionError.class, () -> bins3().randomSolution(wrongBound));
+    }
+
+    @Test
+    void strictScriptedRandomRejectsUnexpectedMethodsAndExhaustion() {
+        ScriptedRandom random = new ScriptedRandom();
+        assertThrows(AssertionError.class, random::nextInt);
+        assertThrows(AssertionError.class, () -> random.nextDouble());
+        assertThrows(AssertionError.class, () -> path4().randomSolution(random));
+    }
 }

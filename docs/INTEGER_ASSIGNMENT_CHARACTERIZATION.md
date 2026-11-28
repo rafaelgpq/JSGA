@@ -83,9 +83,17 @@ Total new executed tests: 36 (29 operator, 7 run). Two new suites.
 
 Direct evaluate calls equal the reported evaluation count in every case. Full ordered statistics are pinned for graph seed 42 default (11 snapshots) and graph seed 42 budget (3 snapshots). The other cases pin the final result only.
 
+## P8-F-R1 additions
+
+- Operator tests: 29 original methods are kept unchanged. 10 gap methods were added to `IntegerAssignmentOperatorCharacterizationTest` for mutation-rate edges, invalid-assignment rejection, and draw-order checks.
+- Run tests: all 18 seeded scenarios (2 consumers x 3 seeds x default/zero-generation/budget) run at least twice. Each execution builds fresh problem, runner, configuration and observer instances.
+- Every scenario pins its complete ordered observer trace as test-local literals. Rows store completed generations, evaluations, and best/worst/mean/sample-stddev as raw IEEE-754 bits. The traces were captured from the sealed P8-F log and checked against a fresh external capture of the baseline JAR.
+- The 7 original run-test method names and all 18 original result pins are preserved.
+- Suite delta: 823 to 833 test identities (10 added, none removed). LINE coverage is unchanged (4046/65). BRANCH coverage rose from 2494/207 to 2496/205.
+
 ## Limitations
 
-- Ordered statistics are pinned only for graph seed 42. Other cases check the final result, termination, and evaluation accounting.
+- Each run scenario compares the full observer trace against literals. This is a characterization of current behavior, not an independent specification.
 - The seed/draw-order sensitivity is covered at the operator level by the scripted-random tests. The runner creates its own `Random(seed)`, so a scripted runner-level check is not possible without changing production code.
 - No timing claims. No broad benchmark.
 - The bin default solved path (26 generations) covers multi-generation solving. The graph default solved path is exercised for seeds 42, 2026 and 987654321.
