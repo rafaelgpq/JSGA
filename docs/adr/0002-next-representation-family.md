@@ -87,3 +87,13 @@ No production or test code, no codecs, no new interfaces, no generic engine, no 
 - A third concrete assignment consumer with a shared domain rule.
 - A confirmed shared bounded-domain operator that differs from the current per-problem duplication.
 - Evidence that Boolean or Expression consumers need a new typed rule not covered by existing helpers.
+
+## Clarification (2026-11-28, P8-H)
+
+Appended after the original decision text; the historical text above is preserved unchanged.
+
+- Length is intrinsic to `IntegerAssignment`. Consumer-required length and per-position bound are enforced by the typed adapters `IntegerAssignmentGraphColoringProblem` (bound 4) and `IntegerAssignmentBinPackingProblem` (bound equal to item count), not by the value type.
+- Shared loops for uniform initialization, uniform crossover and per-position mutation live in the package-private `IntegerAssignmentOperators` helper. Legacy `List<Integer>` consumers delegate to it with unchanged RNG draw methods, order and bounds.
+- Typed adapters reject null values or RNG, wrong length, wrong bound, and non-finite or out-of-`[0,1]` mutation rates before any draw. Legacy consumers keep their existing direct behavior for those rate inputs.
+- Codecs remain deferred to P8-I. P8-H does not complete family acceptance.
+- Expression rejection in the decision matrix rests on the absence of a demonstrated capability gap. One existing consumer satisfies the consumer eligibility criterion.

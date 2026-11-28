@@ -2,7 +2,6 @@ package com.rafaelgpq.jsga.optimization.problems;
 
 import com.rafaelgpq.jsga.optimization.OptimizationProblem;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -28,9 +27,7 @@ public final class GraphColoringProblem implements OptimizationProblem<List<Inte
 
     @Override
     public List<Integer> randomSolution(Random random) {
-        List<Integer> colors = new ArrayList<>(vertices);
-        for (int i = 0; i < vertices; i++) colors.add(random.nextInt(4));
-        return List.copyOf(colors);
+        return IntegerAssignmentOperators.randomAssignment(vertices, 4, random);
     }
 
     @Override
@@ -53,19 +50,13 @@ public final class GraphColoringProblem implements OptimizationProblem<List<Inte
     public List<Integer> crossover(List<Integer> first, List<Integer> second, Random random) {
         validate(first);
         validate(second);
-        List<Integer> child = new ArrayList<>(vertices);
-        for (int i = 0; i < vertices; i++) child.add(random.nextBoolean() ? first.get(i) : second.get(i));
-        return List.copyOf(child);
+        return IntegerAssignmentOperators.uniformCrossover(first, second, random);
     }
 
     @Override
     public List<Integer> mutate(List<Integer> solution, double rate, Random random) {
         validate(solution);
-        List<Integer> child = new ArrayList<>(solution);
-        for (int i = 0; i < vertices; i++) {
-            if (random.nextDouble() < rate) child.set(i, random.nextInt(4));
-        }
-        return List.copyOf(child);
+        return IntegerAssignmentOperators.perPositionMutation(solution, 4, rate, random);
     }
 
     @Override public boolean isSolved(double fitness) { return fitness <= 4.0; }

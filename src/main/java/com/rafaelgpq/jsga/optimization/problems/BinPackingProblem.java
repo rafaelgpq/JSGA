@@ -2,7 +2,6 @@ package com.rafaelgpq.jsga.optimization.problems;
 
 import com.rafaelgpq.jsga.optimization.OptimizationProblem;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -33,9 +32,7 @@ public final class BinPackingProblem implements OptimizationProblem<List<Integer
 
     @Override
     public List<Integer> randomSolution(Random random) {
-        List<Integer> bins = new ArrayList<>(weights.length);
-        for (int i = 0; i < weights.length; i++) bins.add(random.nextInt(weights.length));
-        return List.copyOf(bins);
+        return IntegerAssignmentOperators.randomAssignment(weights.length, weights.length, random);
     }
 
     @Override
@@ -61,19 +58,13 @@ public final class BinPackingProblem implements OptimizationProblem<List<Integer
     public List<Integer> crossover(List<Integer> first, List<Integer> second, Random random) {
         validate(first);
         validate(second);
-        List<Integer> child = new ArrayList<>(weights.length);
-        for (int i = 0; i < weights.length; i++) child.add(random.nextBoolean() ? first.get(i) : second.get(i));
-        return List.copyOf(child);
+        return IntegerAssignmentOperators.uniformCrossover(first, second, random);
     }
 
     @Override
     public List<Integer> mutate(List<Integer> assignment, double rate, Random random) {
         validate(assignment);
-        List<Integer> child = new ArrayList<>(assignment);
-        for (int i = 0; i < child.size(); i++) {
-            if (random.nextDouble() < rate) child.set(i, random.nextInt(weights.length));
-        }
-        return List.copyOf(child);
+        return IntegerAssignmentOperators.perPositionMutation(assignment, weights.length, rate, random);
     }
 
     @Override public boolean isSolved(double fitness) { return fitness == lowerBound; }

@@ -1,6 +1,6 @@
-# IntegerAssignment representation (P8-G)
+# IntegerAssignment representation (P8-G, P8-H)
 
-Status: P8-G submitted for independent review; not accepted. Phase 8 remains open. ADR 0002 remains Proposed and unchanged.
+Status: P8-G accepted for continuation. P8-H submitted for independent review; not accepted. Phase 8 remains open. ADR 0002 remains Proposed; only the dated P8-H clarification was appended.
 
 ## Purpose
 
@@ -53,9 +53,35 @@ These examples are tested in `IntegerAssignmentTest`. Neither consumer is migrat
 - Bound-in-equality follows from the domain definition. Two assignments with identical values but different bounds are different values.
 - Hash is `31 * bound + Arrays.hashCode(values)`. Only consistency with equality is asserted.
 - The codec gate listed in the authoritative remaining-phases section 15 is not implemented. The P8-G handoff forbids codecs in this packet, so that gate item is deferred.
-- Operators (crossover, mutation), GraphColoringProblem and BinPackingProblem migration, and any generic engine are deferred to later packets.
+- Codecs are deferred to P8-I.
+- No generic engine, registry, or new evolutionary engine is introduced.
 - No performance claims are made.
+
+## Operators and consumers (P8-H)
+
+`IntegerAssignmentOperators` is a package-private helper with three loops, all operating on validated list inputs:
+
+- Initialization: `nextInt(bound)` once per gene, in order.
+- Uniform crossover: `nextBoolean()` once per gene. `true` selects the first parent's gene.
+- Per-position mutation: `nextDouble()` once per gene, even at rate 0 or 1. `nextInt(bound)` is drawn only when the draw is below the rate. Same-value redraws are permitted.
+
+Results are independent, unmodifiable lists.
+
+Legacy `GraphColoringProblem` and `BinPackingProblem` keep their public signatures, constructors, names, objectives, solved predicates, and exception behavior. Their loops are delegated to the helper. Their direct behavior for invalid rates is unchanged, including negative, greater than 1, NaN and infinite values.
+
+Two opt-in typed adapters implement `OptimizationProblem<IntegerAssignment>`:
+
+| Adapter | Bound | Length |
+| --- | --- | --- |
+| `IntegerAssignmentGraphColoringProblem` | 4 | vertex count |
+| `IntegerAssignmentBinPackingProblem` | item count | item count |
+
+Each adapter validates both parents, the RNG, and the mutation rate before any draw. The adapter rejects null values or RNG, wrong length, wrong bound (including otherwise valid genes), and any non-finite or out-of-`[0,1]` rate. Rejection happens before any draw.
+
+Delegation: each adapter forwards name, objective direction, solved predicate, objective, and random solution to its legacy consumer. The adapter wraps the results with `IntegerAssignment.copyOf`. Objective and variation logic is not duplicated.
+
+Typed and legacy paths are equivalent for all 18 sealed P8-F-R2 scenarios. Each scenario runs once per consumer, giving 36 executions. The parity tests check the full ordered trace against SHA-256 digests of the sealed literal arrays.
 
 ## Test coverage
 
-`IntegerAssignmentTest` contains 24 JUnit 5 tests with AssertJ assertions. They cover factories, order and duplicates, endpoints, singleton and large bounds, invalid values, null and empty inputs, validation order (bound before null, first invalid element in index order), defensive copying, index boundaries, equality and hash contracts, the string form, an exhaustive small-domain loop, a 10,000-value assignment with no length limit, and graph-like and bin-like examples. The new class has 100% line and branch coverage under JaCoCo.
+`IntegerAssignmentTest` contains 24 JUnit 5 tests with AssertJ assertions. They cover factories, order and duplicates, endpoints, singleton and large bounds, invalid values, null and empty inputs, validation order (bound before null, first invalid element in index order), defensive copying, index boundaries, equality and hash contracts, the string form, an exhaustive small-domain loop, a 10,000-value assignment with no length limit, and graph-like and bin-like examples. The 29 `IntegerAssignmentConsumerContractTest` tests cover adapter validation, objective and solved-predicate parity, random-solution parity, and 18 scenario parity tests (36 executions). The 13 `IntegerAssignmentOperatorsTest` tests cover exact RNG draw methods, order, bounds and mutation semantics against a scripted random source.
