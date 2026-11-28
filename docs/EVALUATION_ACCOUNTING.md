@@ -135,3 +135,11 @@ For completed cycles with counts M1..MG, successful results publish E=N+sum(Mg).
 Replacement validates a complete N-member list of supplied evaluated-wrapper identities; repeated supplied identities are permitted, while foreign or rewrapped cached-score records are rejected. All directly evaluated children count toward the best-ever result/solved check even when discarded. The published observations summarize the actual survivor population and may have a worse best score than the retained result incumbent. Failure after child evaluation returns no partial result or partial-generation snapshot and does not roll back the objective work already done.
 
 Binary dirty-flag evaluation, trial_limit boundary checks and supported checkpoint/restart semantics are unchanged. No generic persistence or universal objective-work cap is introduced.
+
+## P7-C — rejected steady-state children still count
+
+The opt-in SteadyStateReplacement plans M=1 and replaces the first worst parent only when the child's cached raw score is strictly better. Tied or worse children are rejected from the survivor population, but the runner has already directly evaluated the child. Every completed cycle therefore advances generation/evaluation metadata even after rejection: E_direct=N+G, with two parent picks per admitted cycle and G+1 observed snapshots.
+
+For N=4, cap=7 and a generation limit above three, three cycles fit, whether their children are accepted or rejected. The result reports G=3/E=7/EVALUATION_BUDGET, with no fourth child evaluation or duplicate final observation. Default one-elite generational replacement still uses N+G*(N-1). A cycle count is not an equal-work comparison across these policies.
+
+The P7-B budget admission, full initialization, solved/limit precedence, best-ever result, survivor-snapshot, direct-call-only metering and failure rules remain unchanged. No count is refunded on rejection. No binary trial-limit or persistence change is made.

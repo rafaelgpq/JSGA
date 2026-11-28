@@ -1,8 +1,8 @@
 # Evolution and replacement policies in JSGA
 
-## Current scope: P7-B explicit runner replacement
+## Current scope: explicit generational and steady-state replacement
 
-Phase 6 is accepted and closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`. P7-A introduced standalone evaluated-solution and replacement types. P7-B wires them through named solveWithReplacement entry points. Existing solve overloads keep the one-elite default. The current integration rules appear in the P7-B section below; binary behavior and persistence remain unchanged.
+Phase 6 is accepted and closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`. P7-A introduced evaluated-solution and replacement contracts; P7-B wired named solveWithReplacement APIs. P7-C adds a deterministic one-child SteadyStateReplacement. Existing solve entry points keep the one-elite generational default, and binary behavior/persistence remain unchanged. The B and C sections below define the current integration and steady-state rules.
 Parent selection chooses mating inputs. Replacement chooses the next population from already evaluated parent and offspring slots. The two operations have different contracts and do not share a single selection interface.
 
 ## EvaluatedSolution: cached raw score and reference ownership
@@ -102,4 +102,29 @@ After valid replacement, increment completed generations, deliver the optional s
 
 Planner, selection, child, replacement, snapshot or observer failures propagate. No partial OptimizationResult or partial-generation snapshot is published; earlier snapshots remain valid. A replacement failure occurs after its admitted children have already been evaluated. No rollback or attempted-call result ledger is promised. Legacy and explicit unobserved paths do not acquire optional snapshot numeric restrictions.
 
-P7-C will scope and implement a justified steady-state alternative next, with explicit victim, acceptance and tie behavior. P7-D remains the examples/integration/final Phase 7 gate. Generic checkpoints, configurable stopping families, full engine/GAlib unification and original-C equivalence are not added here.
+P7-C adds the strictly improving, first-worst, one-child steady-state policy below. P7-D remains the examples/integration/final Phase 7 gate. Generic checkpoints, configurable stopping families, full engine/GAlib unification and original-C equivalence are not added here.
+
+## P7-C — deterministic one-child steady-state replacement (current)
+
+SteadyStateReplacement<S> is a stateless ReplacementPolicy selected through the existing solveWithReplacement APIs. It adds no runner method, configuration field or change to any legacy solve default. new GenerationalReplacement<>() remains the default for all solve calls.
+
+For every valid N>=2, offspringCount(N) returns exactly one without allocating by N. replace requires nonnull parent and offspring lists, direction and run Random, valid N, exactly one nonnull child slot, and no null parent slots. EvaluatedSolution already enforces finite raw scores and nonnull solutions. Structural snapshots protect list ownership; solutions and wrappers are not deep-cloned.
+
+The victim is the first worst parent slot in original population order. Under MINIMIZE it has the largest cached raw score; under MAXIMIZE it has the smallest. Strict directional comparisons preserve first-on-tie order, including signed zeros. The child is accepted only if its cached score is strictly better than that victim's score. An equal child, including an opposite-sign zero, is rejected. A better-than-worst child need not improve the current best to be accepted.
+
+On acceptance, the child occupies only the victim's original index. Every other parent keeps its original position and wrapper identity. On rejection, all parent slots remain in their original order. Return a complete, structurally unmodifiable N-member list in either case. Repeated references remain slots and are not deduplicated. No sorting, objective call, RNG draw, retained run state or domain equality/hashing/formatting occurs.
+
+| Direction | Parents | Child | Result |
+| --- | --- | --- | --- |
+| MIN | p0:4, p1:1, p2:4, p3:2 | c0:3 | c0, p1, p2, p3 |
+| MIN | Same parents | c0:4 or c0:5 | p0, p1, p2, p3 |
+| MAX | p0:1, p1:4, p2:1, p3:3 | c0:2 | c0, p1, p2, p3 |
+| MAX | Same parents | c0:1 or c0:0 | p0, p1, p2, p3 |
+
+The inherited P7-B runner plans M=1, requests two parent picks, directly evaluates one child and then applies replacement. Rejection does not undo that evaluation or skip the completed cycle. For G completed cycles the direct ledger is N+G, and an observed successful run emits G+1 snapshots. A rejected cycle can have identical fitness metrics to the preceding snapshot while generation/evaluation metadata advances. No automatic stop-on-rejection or stagnation policy is added.
+
+For N=4, cap=7 and maxGenerations>3, exactly three one-child cycles fit and the next plan is denied: G=3, evaluations=7, EVALUATION_BUDGET. With the default one-elite generational policy the same cap fits one three-child cycle instead. Equal cycle counts are therefore not equal objective work across policies. Report direct evaluations as well as cycles; hidden local-search/callback work may require separate timing. These fixtures are contract examples, not performance benchmarks or convergence guarantees.
+
+Zero-generation, initial-solved, solved/limit tie precedence, shared RNG ownership, cached-score observations, best-ever tracking, failure boundaries and binary behavior remain the accepted P7-B rules. The supplied Random is required but unused and unretained by this policy. Fresh seeded observed/unobserved TSP and continuous runs are checked across all four mating policies. The unit grid independently fixes victim indices and accepted/rejected output identities in 126 cases.
+
+P7-D, the examples/integration/final Phase 7 gate, follows C review. This is one precisely defined JSGA steady-state variant, not every possible steady-state algorithm or verified original-C/GAlib behavior. No tournament victim choice, probabilistic acceptance, replacement fraction, archive injection, new persistence or full engine unification is added.
