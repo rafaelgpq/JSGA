@@ -149,6 +149,7 @@ classpath). It shows the full wiring for a new binary maximization problem:
 import com.rafaelgpq.jsga.optimization.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
 public final class CountSelected implements OptimizationProblem<List<Boolean>> {
@@ -201,7 +202,7 @@ public final class CountSelected implements OptimizationProblem<List<Boolean>> {
     }
 
     private void requireValid(List<Boolean> solution) {
-        if (solution == null || solution.size() != itemCount || solution.contains(null)) {
+        if (solution == null || solution.size() != itemCount || solution.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("Expected exactly " + itemCount + " Boolean values");
         }
     }

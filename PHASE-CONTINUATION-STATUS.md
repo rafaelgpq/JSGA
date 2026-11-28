@@ -5,14 +5,19 @@ This living guide is the current snapshot. Historical reports retain the evidenc
 ## Current snapshot
 
 - **Last accepted packet:** P8-C at `cc57e9d39aa8a278bc6daf2288f5d4516db35f5c`; second opt-in neural-weight consumer. Phase7 stays closed at `1d1e383aa24ddf0467cabce40e41c51be95021b8`; Phase6 stays closed.
-- **Current packet:** P8-D-R1 targeted real-vector family gate recovery, submitted for review (not accepted; family and Phase 8 remain open). Corrects the benchmark (raw-bit parity, counting wrapper, trace digests, RNG probe, solve-only timing). Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
+- **Current packet:** P8-D-R2 final real-vector evidence gate, submitted for independent review (not accepted; family and Phase 8 remain open). Adds minimal evidence export, fixes the `CountSelected` example in `docs/PROBLEM_GUIDE.md`, and records current-JAR correctness and timing (median typed/legacy ratio 1.266; no speedup claim).
+- **Previous packet:** P8-D-R1 targeted real-vector family gate recovery, submitted for review (not accepted; family and Phase 8 remain open). Corrects the benchmark (raw-bit parity, counting wrapper, trace digests, RNG probe, solve-only timing). Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
 - **Accepted and closed:** Foundation /Phase0B, Phases2–7. **Phase8 and the real-vector family remain open.**
 - **Current packet:** P8-C second typed neural-weight consumer, READY FOR REVIEW after recorded checks. Adds only RealVectorNeuralNetworkProblem and its test, plus current design/status updates. Existing RealVector/continuous bridge, list consumers, runner/defaults/policies, binary, build and fixtures remain unchanged.
 - **Domain distinction:** neural initialization is near[-1,1], evaluation/crossover accept finite correctly sized weights without[-5,5] bounds, and mutation projects to[-5,5] even at rate0. Typed null/rate checks are explicit; legacy validation is unchanged.
 - **Current measurements:** actual configured D results below; earlier measurements remain historical.
 - **Next:** external review of P8-D. Do not self-close the real-vector family or Phase8. Other families remain decision-gated; Phases9–11 have not started. No completion percentage or fixed future packet count is inferred.
 
-## Measured results (P8-D configured run)
+## Measured results (P8-D-R2 configured run)
+
+Final `bash ./mvnw clean verify`: BUILD SUCCESS. 94 suites / 787 tests / 0 failures / 0 errors / 0 skips. Baseline (P8-C) and current builds have 138 identical class entries. Current-JAR correctness: 48 configurations, 192 solves, independently validated. Timing (current JAR): 960 measured solves, 480 pairs over two fresh JVMs; legacy median 1.400 ms, typed median 1.800 ms, median paired typed/legacy ratio 1.266. This sample shows no speedup. The 1.2375 (R1) and 1.212 (P8-D) ratios are historical and not combined.
+
+## Measured results (P8-D configured run, historical)
 
 Configured `bash ./mvnw clean verify`: exit 0. Fresh Surefire: 94 suites / 787 tests / 0 failures / 0 errors / 0 skips (unchanged from C; no new JUnit tests). Root JaCoCo: LINE 4046 covered / 65 missed (98.42%); BRANCH 2490 covered / 211 missed (92.19%). The existing 95/85 gates pass unchanged.
 

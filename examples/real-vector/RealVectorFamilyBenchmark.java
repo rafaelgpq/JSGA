@@ -308,10 +308,14 @@ public final class RealVectorFamilyBenchmark {
         var failures = new ArrayList<String>();
         int solves = 0;
         int groups = 0;
-        try (var out = new PrintWriter(Files.newBufferedWriter(csv))) {
+        try (var out = new PrintWriter(Files.newBufferedWriter(csv));
+             var stats = new PrintWriter(Files.newBufferedWriter(traceDir.resolve("observed-stats.csv")))) {
             out.println("key,arm,observation,generations,evaluations,termination,fitness_bits,final_coordinate_sha256,"
                     + "trace_count,trace_sha256,random_solution_calls,evaluate_calls,crossover_calls,mutation_calls,"
-                    + "solved_checks,observer_callbacks,rng_nextlong_hex,rng_gaussian_bits_hex,accounting,group_parity");
+                    + "solved_checks,observer_callbacks,rng_nextlong_hex,rng_gaussian_bits_hex,accounting,group_parity,"
+                    + "final_coordinate_length,final_coordinate_bits_hex,expected_observer_callbacks");
+            stats.println("key,arm,observation_index,completed_generations,evaluations,population_size,direction,"
+                    + "best_bits_hex,worst_bits_hex,mean_bits_hex,sample_stddev_bits_hex");
             for (var config : configs()) {
                 String key = key(config);
                 check(keys.add(key), "duplicate configuration key " + key);
@@ -349,7 +353,14 @@ public final class RealVectorFamilyBenchmark {
                 for (var run : runs) {
                     out.println(row(run, accounting(config, run).isEmpty() ? "PASS" : "FAIL", groupParity));
                 }
+                for (var run : List.of(runs.get(2), runs.get(3))) {
+                    writeStats(stats, run);
+                }
             }
+            out.flush();
+            stats.flush();
+            check(!out.checkError(), "correctness CSV writer failed");
+            check(!stats.checkError(), "observed-stats writer failed");
         }
         check(keys.size() == 48, "expected 48 configuration keys but found " + keys.size());
         check(solves == 192, "expected 192 correctness solves but ran " + solves);
@@ -359,6 +370,28 @@ public final class RealVectorFamilyBenchmark {
         }
         System.out.println("correctness keys=" + keys.size() + " solves=" + solves + " groups=" + groups
                 + " parity=PASS accounting=PASS csv=" + csv);
+    }
+
+    private static void writeStats(PrintWriter stats, Run run) {
+        for (int i = 0; i < run.snapshots().size(); i++) {
+            Snapshot s = run.snapshots().get(i);
+            stats.println(String.join(",", run.key(), run.arm(), Integer.toString(i),
+                    Integer.toString(s.completedGenerations()), Long.toString(s.evaluations()),
+                    Integer.toString(s.populationSize()), s.direction(), hex16(s.bestBits()),
+                    hex16(s.worstBits()), hex16(s.meanBits()), hex16(s.sampleStdDevBits())));
+        }
+    }
+
+    private static String hex16(long value) {
+        return HexFormat.of().toHexDigits(value);
+    }
+
+    private static String coordinateBitsHex(long[] values) {
+        var joined = new ArrayList<String>();
+        for (long v : values) {
+            joined.add(hex16(v));
+        }
+        return String.join(";", joined);
     }
 
     private static List<String> accounting(Config config, Run run) {
@@ -449,7 +482,9 @@ public final class RealVectorFamilyBenchmark {
                 Integer.toString(run.trace().size()), run.traceSha256(),
                 Long.toString(c.randomSolutions()), Long.toString(c.evaluations()), Long.toString(c.crossovers()),
                 Long.toString(c.mutations()), Long.toString(c.solvedChecks()), Long.toString(c.observerCallbacks()),
-                hex(run.probe().nextLongs()), hex(run.probe().gaussianBits()), accounting, groupParity);
+                hex(run.probe().nextLongs()), hex(run.probe().gaussianBits()), accounting, groupParity,
+                Integer.toString(o.coordinateBits().length), coordinateBitsHex(o.coordinateBits()),
+                Long.toString(run.observed() ? o.generations() + 1L : 0L));
     }
 
     private static void timing(int fork, Path csv) throws IOException {
@@ -487,6 +522,8 @@ public final class RealVectorFamilyBenchmark {
                     out.println(timingRow(fork, config, "typed", repetition, order, warmup, typed));
                 }
             }
+            out.flush();
+            check(!out.checkError(), "timing CSV writer failed");
         }
         System.out.println("timing fork=" + fork + " configs=" + configs.size() + " csv=" + csv);
     }

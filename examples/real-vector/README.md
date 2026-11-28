@@ -31,7 +31,14 @@ java -cp classes:jsga-1.0-SNAPSHOT.jar RealVectorFamilyBenchmark timing 1 timing
 - `correctness` checks exact result parity and accounting for every configuration. It writes one CSV row per variant.
 - `timing <fork>` runs 3 warm-up and 5 measured pairs per configuration. Only `solveWithReplacement` plus result extraction is timed. Problems are built outside the timer. Order alternates deterministically. Two fresh JVMs produce 480 measured pairs and 960 measured solves.
 
-## Measured results (P8-D-R1, configured run)
+## Measured results (P8-D-R2, current JAR, submitted for review)
+
+- Build: `bash ./mvnw clean verify` on baseline (P8-C) and current trees, both BUILD SUCCESS; 94 suites, 787 tests, 0 failures/errors/skips; 138 identical class entries.
+- Public examples: five runnable examples (CountSelected corrected to reject null lists via `Objects::isNull`) run in en-US and de-DE, twice each, against both JARs: 40 executions, exit 0, matching stdout.
+- Correctness (current JAR): 48 configurations, 192 solves, independently validated traces, final coordinate raw bits, statistics and RNG probes.
+- Timing (current JAR, 960 measured solves, 480 pairs, two forks): legacy median 1.400 ms; typed median 1.800 ms; median paired typed/legacy ratio 1.266 (min 0.432, max 8.90). All measured solves ended with `EVALUATION_BUDGET`. The R1 ratios (1.2375, 1.212) are historical and not combined with these samples.
+
+## Measured results (P8-D-R1, configured run, historical)
 
 - Correctness: 48 configurations, 192 solves in four variants each (legacy/typed, unobserved/observed). Final raw bits, traces, callback counts, statistics and an RNG probe match in every group. Accounting checks passed.
 - Timing (960 measured solves, 480 pairs, 2 forks, solve-only timed region): legacy median 1.436 ms (min 0.245, max 4.556); typed median 1.845 ms (min 0.324, max 7.664). Median of paired typed/legacy ratios 1.2375 (min 0.416, max 7.63). All measured solves ended with `EVALUATION_BUDGET`.
@@ -43,5 +50,5 @@ These numbers come from one local machine and JVM setup. They are bounded, not s
 
 - Timing noise, GC and JIT behaviour are uncontrolled. No allocation or throughput claim is made.
 - The RNG probe is a behavioural sequence (nextLong and nextGaussian raw bits), not proof of complete internal RNG state equality.
-- `CountSelected` in `docs/PROBLEM_GUIDE.md` is a class fragment without `main`; it was compiled but not run as a standalone program.
+- `CountSelected` in `docs/PROBLEM_GUIDE.md` has a `main` and was run on both JARs in en-US and de-DE. Its null-list check uses `Objects::isNull`, so invalid input raises `IllegalArgumentException`.
 - Java 17 runtime execution is not certified. The examples compile with `--release 17` on a later JDK.
