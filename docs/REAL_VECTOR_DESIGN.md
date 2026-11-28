@@ -46,7 +46,8 @@ P8-A intentionally does not certify the entire floating-point input domain. Exis
 | --- | --- |
 | P8-A | Accepted at c39f3fc21b5e7ea6df41bfb78e12b929338031eb; consumer characterization and design baseline |
 | P8-B | Accepted at e37d9a3b1cbeec2f36b201caa179f348d0b097a1; finite RealVector and opt-in continuous adapter |
-| P8-C | Current: second opt-in neural-weight consumer using the same immutable value |
+| P8-C | Accepted: second opt-in neural-weight consumer using the same immutable value |
+| P8-D-R2 | Accepted (c8e5050): final real-vector evidence gate; family closed |
 | P8-D family gate | Next after C review: examples/public-JAR checks, conversion/codec decision, fair benchmark evidence and per-family review |
 | Other Phase8 families | Decision-gated individually; binary/Boolean, integer, subset and tree candidates are not automatically approved |
 | Phases9–11 | Diversity/islands, release readiness/runtime certification, measured optimization remain |
@@ -93,7 +94,7 @@ RealVectorTest has9 methods for alias protection, order, shape-independent empty
 
 No separate public BoundedRealDomain, initializer/operator family or framework registry is added: the real consumer already supplies bounded-domain enforcement and operators through its existing callbacks. Extract a shared abstraction only after the second actual consumer establishes the needed distinction between initialization, validation and mutation projection. New adapter input checks do not impose its bounds or projection on the existing neural consumer.
 
-P8-B is accepted at e37d9a3b1cbeec2f36b201caa179f348d0b097a1 and P8-C is accepted at cc57e9d39aa8a278bc6daf2288f5d4516db35f5c. P8-C below adds the second opt-in neural-vector adapter while preserving its distinct initialization/evaluation/mutation rules. P8-D is submitted for review: per-family examples, public-JAR checks, conversion/codec decisions and fair benchmark evidence before family closure. Other representations remain separately decision-gated. No generic persistence, binary behavior change, full GAlib/C equivalence, Java17 runtime certification or measured performance claim is added. Phase8 remains open.
+P8-B is accepted at e37d9a3b1cbeec2f36b201caa179f348d0b097a1 and P8-C is accepted at cc57e9d39aa8a278bc6daf2288f5d4516db35f5c. P8-C below adds the second opt-in neural-vector adapter while preserving its distinct initialization/evaluation/mutation rules. P8-D-R2 is accepted at c8e505038c8161d926b10371194fedd6ec407a0a, closing the real-vector family with public-JAR examples, conversion/codec decision and fair benchmark evidence. Other representations remain separately decision-gated (P8-E). No generic persistence, binary behavior change, full GAlib/C equivalence, Java17 runtime certification or measured performance claim is added. Phase8 remains open.
 
 ## P8-C — second typed consumer: neural-network weights
 
@@ -134,7 +135,9 @@ A separate public BoundedRealDomain or shared Gaussian operator is still not jus
 
 Next P8-D, after C review, records runnable examples against the public JAR, unchanged old example output, finite/signed-zero conversion round-trips and the explicit decision on codec scope, plus a bounded fair benchmark experiment with declared seeds, equal direct-work settings, warm-up/timing/environment and exact output parity. Long performance experiments stay outside ordinary CI. A conversion round-trip is not a generic checkpoint codec, and measured adapter overhead must not be advertised as an algorithmic improvement. The family remains open pending that review; other representation families stay individually decision-gated and Phases9–11 remain. No engine unification, original-C/GAlib parity, generic persistence or Java17 runtime certification follows from these adapters.
 
-## P8-D-R2 — final evidence gate (submitted for independent review; not accepted)
+## P8-D-R2 — final evidence gate (accepted at c8e505038c8161d926b10371194fedd6ec407a0a; family closed)
+
+Accepted closure: 94 suites, 787 tests, zero failures/errors/skips; LINE 4046 covered / 65 missed; BRANCH 2490 covered / 211 missed; 138 identical production class entries across baseline, current and final JARs; 40 successful public-example executions; 48 correctness configurations, 192 solves, 192 trace files; 960 measured solves, 576 warm-up solves, 480 measured pairs over two JVM forks. Median paired typed/legacy ratio about 1.2663 with no speedup claim. Review basis: archived XML, class equality, evidence manifest, Git history and evidence validators; independent review did not rerun Maven or Java benchmarks. Historical R1 and initial P8-D numbers are non-comparable. Deferred: codec and performance work. No general behavioral equivalence beyond tested configurations and no Java 17 runtime certification from a later JDK build is claimed.
 
 R2 keeps the production architecture and adds only evidence. The benchmark exports final coordinate raw bits and observed statistics snapshots, and checks writer errors. Current-JAR correctness (48 configurations, 192 solves) and timing (960 measured solves, 480 pairs) were validated by independent scripts. Corrected timing median typed/legacy ratio is 1.266 (R1 ratios 1.2375 and 1.212 are historical). The `CountSelected` documentation example was fixed so that a null list is rejected with `IllegalArgumentException`. The codec decision is still deferred. The real-vector family and Phase 8 remain open.
 

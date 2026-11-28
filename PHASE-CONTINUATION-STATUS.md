@@ -5,7 +5,8 @@ This living guide is the current snapshot. Historical reports retain the evidenc
 ## Current snapshot
 
 - **Last accepted packet:** P8-C at `cc57e9d39aa8a278bc6daf2288f5d4516db35f5c`; second opt-in neural-weight consumer. Phase7 stays closed at `1d1e383aa24ddf0467cabce40e41c51be95021b8`; Phase6 stays closed.
-- **Current packet:** P8-D-R2 final real-vector evidence gate, submitted for independent review (not accepted; family and Phase 8 remain open). Adds minimal evidence export, fixes the `CountSelected` example in `docs/PROBLEM_GUIDE.md`, and records current-JAR correctness and timing (median typed/legacy ratio 1.266; no speedup claim).
+- **Last accepted packet:** P8-D-R2 final real-vector evidence gate at `c8e505038c8161d926b10371194fedd6ec407a0a` (parent `bc46815415e3e2be49fd120c7f8376b6cc334668`). Accepted and closed after independent review: adds minimal evidence export, fixes the `CountSelected` example in `docs/PROBLEM_GUIDE.md`, and records current-JAR correctness and timing (median typed/legacy ratio 1.266; no speedup claim). The real-vector family is closed; Phase 8 remains open.
+- **Current packet:** P8-E representation family decision (documentation and ADR only; ADR 0002 Proposed, pending independent P8-E acceptance). Records the accepted real-vector closure, inventories existing consumers, and selects or defers the next family. No production, test, example, build or dependency changes.
 - **Previous packet:** P8-D-R1 targeted real-vector family gate recovery, submitted for review (not accepted; family and Phase 8 remain open). Corrects the benchmark (raw-bit parity, counting wrapper, trace digests, RNG probe, solve-only timing). Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
 - **Accepted and closed:** Foundation /Phase0B, Phases2–7. **Phase8 and the real-vector family remain open.**
 - **Current packet:** P8-C second typed neural-weight consumer, READY FOR REVIEW after recorded checks. Adds only RealVectorNeuralNetworkProblem and its test, plus current design/status updates. Existing RealVector/continuous bridge, list consumers, runner/defaults/policies, binary, build and fixtures remain unchanged.
@@ -239,7 +240,8 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 8 / P8-A | Accepted | Exact existing consumer baseline (c39f3fc) |
 | Phase 8 / P8-B | Accepted | Immutable RealVector and opt-in continuous bridge (e37d9a3) |
 | Phase 8 / P8-C | Accepted | Second neural-vector consumer (cc57e9d) |
-| Phase 8 / P8-D family gate | Submitted; ready for review | Public-JAR examples, conversion/codec decision, fair benchmark (commit recorded externally) |
+| Phase 8 / P8-D-R2 family gate | Accepted (c8e5050) | Real-vector family closed: public-JAR examples, fair benchmark, CountSelected correction; codec and performance work deferred |
+| Phase 8 / P8-E | Current; pending review | Representation family decision and ADR 0002 (Proposed) |
 | Phase 8 — Additional representations | Open; real-vector family under investigation | Other families remain individually decision-gated |
 | Phase 9 — Diversity and islands | Not started | Accurate definitions, deterministic migration and persistence |
 | Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |
