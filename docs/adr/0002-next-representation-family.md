@@ -46,7 +46,7 @@ Scores are justified from source evidence only. Missing evidence is not positive
 
 1. **Select bounded integer assignment vector (chosen as the proposed next family).**
 2. Boolean typed wrapper: rejected; shared utilities already cover the gap.
-3. Expression generalization: rejected; one consumer.
+3. Expression generalization: rejected; one existing consumer satisfies the eligibility criterion, but no capability gap is demonstrated (`Expression` is already immutable with depth checks).
 4. JobShop as an integer family: rejected; it is a permutation decoder and belongs with the permutation semantics.
 5. No new representation: retained as the fallback if P8-E review rejects the candidate.
 
