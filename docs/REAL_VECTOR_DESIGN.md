@@ -134,6 +134,10 @@ A separate public BoundedRealDomain or shared Gaussian operator is still not jus
 
 Next P8-D, after C review, records runnable examples against the public JAR, unchanged old example output, finite/signed-zero conversion round-trips and the explicit decision on codec scope, plus a bounded fair benchmark experiment with declared seeds, equal direct-work settings, warm-up/timing/environment and exact output parity. Long performance experiments stay outside ordinary CI. A conversion round-trip is not a generic checkpoint codec, and measured adapter overhead must not be advertised as an algorithmic improvement. The family remains open pending that review; other representation families stay individually decision-gated and Phases9–11 remain. No engine unification, original-C/GAlib parity, generic persistence or Java17 runtime certification follows from these adapters.
 
+## P8-D-R1 — targeted recovery (submitted for review)
+
+R1 repairs the P8-D benchmark: final equality uses raw bits, a counting wrapper records trace digests and callback counts, an RNG probe is compared across the four variants, and timing covers only `solveWithReplacement`. Results: 48 configurations and 192 correctness solves pass; the P8-C class-entry comparison is identical (138 classes); the runnable public examples match across both JARs. Corrected timing median typed/legacy ratio 1.2375 with no speedup claim. The family and Phase 8 remain open pending review.
+
 ## P8-D — real-vector family gate (submitted)
 
 - Public-JAR consumer `examples/real-vector/RealVectorFamilyExample.java` compiles against only the copied JAR and runs the continuous and neural fixtures with exact typed/legacy parity (7 cycles, 13 evaluations, `EVALUATION_BUDGET`). Recomputed fitness is an outside-budget check.

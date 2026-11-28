@@ -31,16 +31,17 @@ java -cp classes:jsga-1.0-SNAPSHOT.jar RealVectorFamilyBenchmark timing 1 timing
 - `correctness` checks exact result parity and accounting for every configuration. It writes one CSV row per variant.
 - `timing <fork>` runs 3 warm-up and 5 measured pairs per configuration. Only `solveWithReplacement` plus result extraction is timed. Problems are built outside the timer. Order alternates deterministically. Two fresh JVMs produce 480 measured pairs and 960 measured solves.
 
-## Measured results (P8-D, configured run)
+## Measured results (P8-D-R1, configured run)
 
-- Correctness: 48 of 48 configurations matched on raw coordinate, fitness, generations, evaluations and termination. Accounting checks passed.
-- Timing (960 measured solves, 480 pairs, 2 forks): legacy median 1.415 ms (min 0.255, max 5.109); typed median 1.739 ms (min 0.325, max 7.682). Median of paired typed/legacy ratios 1.212 (min 0.486, max 5.896). All measured solves ended with `EVALUATION_BUDGET`.
+- Correctness: 48 configurations, 192 solves in four variants each (legacy/typed, unobserved/observed). Final raw bits, traces, callback counts, statistics and an RNG probe match in every group. Accounting checks passed.
+- Timing (960 measured solves, 480 pairs, 2 forks, solve-only timed region): legacy median 1.436 ms (min 0.245, max 4.556); typed median 1.845 ms (min 0.324, max 7.664). Median of paired typed/legacy ratios 1.2375 (min 0.416, max 7.63). All measured solves ended with `EVALUATION_BUDGET`.
+- The earlier P8-D timing (median ratio 1.212) timed config construction and result extraction, so it is historical and not comparable.
 
 These numbers come from one local machine and JVM setup. They are bounded, not statistically certified. Adapter overhead is real in this sample and is not an algorithmic improvement.
 
 ## Limitations
 
 - Timing noise, GC and JIT behaviour are uncontrolled. No allocation or throughput claim is made.
-- The per-callback trace and RNG-state instrumentation described in the packet is not implemented in this benchmark. Exact parity is checked through the public result (raw coordinate and fitness bits, generations, evaluations and termination).
-- The old-example output comparison and the baseline class-entry comparison were not run in this packet; they remain open gate items.
+- The RNG probe is a behavioural sequence (nextLong and nextGaussian raw bits), not proof of complete internal RNG state equality.
+- `CountSelected` in `docs/PROBLEM_GUIDE.md` is a class fragment without `main`; it was compiled but not run as a standalone program.
 - Java 17 runtime execution is not certified. The examples compile with `--release 17` on a later JDK.

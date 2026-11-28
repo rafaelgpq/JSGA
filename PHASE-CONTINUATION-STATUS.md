@@ -5,7 +5,7 @@ This living guide is the current snapshot. Historical reports retain the evidenc
 ## Current snapshot
 
 - **Last accepted packet:** P8-C at `cc57e9d39aa8a278bc6daf2288f5d4516db35f5c`; second opt-in neural-weight consumer. Phase7 stays closed at `1d1e383aa24ddf0467cabce40e41c51be95021b8`; Phase6 stays closed.
-- **Current packet:** P8-D real-vector family gate, READY FOR REVIEW after recorded checks. Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
+- **Current packet:** P8-D-R1 targeted real-vector family gate recovery, submitted for review (not accepted; family and Phase 8 remain open). Corrects the benchmark (raw-bit parity, counting wrapper, trace digests, RNG probe, solve-only timing). Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
 - **Accepted and closed:** Foundation /Phase0B, Phases2–7. **Phase8 and the real-vector family remain open.**
 - **Current packet:** P8-C second typed neural-weight consumer, READY FOR REVIEW after recorded checks. Adds only RealVectorNeuralNetworkProblem and its test, plus current design/status updates. Existing RealVector/continuous bridge, list consumers, runner/defaults/policies, binary, build and fixtures remain unchanged.
 - **Domain distinction:** neural initialization is near[-1,1], evaluation/crossover accept finite correctly sized weights without[-5,5] bounds, and mutation projects to[-5,5] even at rate0. Typed null/rate checks are explicit; legacy validation is unchanged.
@@ -18,7 +18,7 @@ Configured `bash ./mvnw clean verify`: exit 0. Fresh Surefire: 94 suites / 787 t
 
 Public JAR: `RealVectorFamilyExample` compiled with `--release 17` against only the copied `jsga-1.0-SNAPSHOT.jar` and ran with `PASSED`.
 
-Fair benchmark (not a speed certification): correctness mode matched 48/48 configurations on raw coordinate, fitness, generations, evaluations and termination. Timing mode ran 960 measured solves (480 pairs) over two fresh JVMs. Legacy median 1.415 ms; typed median 1.739 ms; median paired typed/legacy ratio 1.212. This sample shows no speedup. Old-example and baseline class-entry comparisons were not run.
+Fair benchmark (not a speed certification), P8-D-R1: correctness covers 48 configurations and 192 solves with raw final bits, traces, callbacks, statistics and RNG probe matching in all four-way groups. Timing (solve-only region) ran 960 measured solves (480 pairs) over two fresh JVMs. Legacy median 1.436 ms; typed median 1.845 ms; median paired typed/legacy ratio 1.2375. This sample shows no speedup. The earlier P8-D timing (ratio 1.212) included setup and is historical only. Class-entry comparison against P8-C shows 138 identical classes; the runnable public examples match across both JARs in en/US and de/DE.
 
 ## Historical measured results (P8-C configured run)
 
