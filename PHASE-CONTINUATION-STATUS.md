@@ -4,14 +4,45 @@ This living guide is the current snapshot. Historical reports retain the evidenc
 
 ## Current snapshot
 
-- **Last accepted packet:** P7-C at `4122e2d49fd58753464fa5624897c081b0f702e3`. P7-A and P7-B remain accepted; Phase 6 is closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`.
-- **Accepted and closed:** Foundation / Phase 0B, Phases 2–6. **Phase 7 is open pending final P7-D review.**
-- **Current packet:** P7-D examples/integration/final Phase 7 gate, **READY FOR REVIEW** after successful recorded checks. It changes documentation only. All production/test/build/fixture inputs and legacy defaults remain unchanged.
-- **Current behavior:** old solve forms retain one elite. Named solveWithReplacement enables generational E or deterministic first-worst one-child steady-state. A rejected child still spends one direct evaluation and completes a cycle. Best-ever results are distinct from survivor-population statistics.
-- **Current measurements:** see the actual configured gate results below and [the Phase 7 report](docs/phase-reports/phase-7-evolution-policies-review.md). Older P7-A/P6 measurements below are historical, not this run.
-- **Next:** reviewer acceptance closes Phase 7; then scope Phase 8 individually. Phases 8–11 have not started. No completion percentage or exact future packet count is inferred.
+- **Last accepted packet:** P7-D final gate at `1d1e383aa24ddf0467cabce40e41c51be95021b8`. **Phase7 is accepted and closed**; Phase6 remains closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`.
+- **Accepted and closed:** Foundation / Phase0B, Phases2–7. P7-A/B/C contracts and defaults remain unchanged.
+- **Current packet:** P8-A consumer-backed real-vector characterization and design decision, READY FOR REVIEW after the recorded checks. Only a new contract test, REAL_VECTOR_DESIGN.md and this current guide change; no new runtime representation, operator or adapter is implemented.
+- **Current family:** real vectors are justified by existing ContinuousFunctionProblem and NeuralNetworkWeightProblem. Exact bounds/RNG/ownership/raw-score and replay baselines precede a first opt-in typed consumer. Other families remain decision-gated.
+- **Next:** review P8-A, then scope P8-B's smallest real-vector/domain and first continuous-consumer slice. Phase8 stays open; Phases9–11 have not started. No completion percentage or exact future packet count is inferred.
 
-## Measured results (P7-D configured gate)
+## Measured results (P8-A configured run)
+
+Configured `bash ./mvnw clean verify`: exit0; focused group exit0.
+
+Fresh Surefire: 91 suites / 754 tests / 0 failures / 0 errors / 0 skips (736 accepted +18 contract methods). No production change.
+
+Root JaCoCo: BRANCH 2457 covered / 216 missed = 91.92%; LINE 3987 covered / 65 missed = 98.40%. Existing95/85 gates pass unchanged.
+
+Consumer/runner class counters: {"com/rafaelgpq/jsga/optimization/GeneticAlgorithm": {"BRANCH": {"covered": 49, "missed": 1}, "LINE": {"covered": 107, "missed": 0}}, "com/rafaelgpq/jsga/optimization/problems/ContinuousFunctionProblem": {"BRANCH": {"covered": 41, "missed": 3}, "LINE": {"covered": 48, "missed": 1}}, "com/rafaelgpq/jsga/optimization/problems/NeuralNetworkWeightProblem": {"BRANCH": {"covered": 59, "missed": 11}, "LINE": {"covered": 67, "missed": 1}}}. Explained coverage deltas are test-driven; no blanket100% requirement.
+
+Actual runtime/Maven logs:
+
+```text
+java version "25.0.1" 2025-10-21 LTS
+Java(TM) SE Runtime Environment (build 25.0.1+8-LTS-27)
+Java HotSpot(TM) 64-Bit Server VM (build 25.0.1+8-LTS-27, mixed mode, sharing)
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by org.fusesource.jansi.internal.JansiLoader in an unnamed module (file:/Users/rafaelpadron/.m2/wrapper/dists/apache-maven-3.9.6/a53741d1/lib/jansi-2.4.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Apache Maven 3.9.6 (bc0240f3c744dd6b6ec2920b3cd08dcc295161ae)
+Maven home: /Users/rafaelpadron/.m2/wrapper/dists/apache-maven-3.9.6/a53741d1
+Java version: 25.0.1, vendor: Oracle Corporation, runtime: /Library/Java/JavaVirtualMachines/jdk-25.jdk/Contents/Home
+Default locale: en_US, platform encoding: UTF-8
+OS name: "mac os x", version: "26.1", arch: "x86_64", family: "mac"
+```
+
+Compiler release17 is unchanged; a later-JDK build does not certify Java17 runtime execution.
+
+Golden SHA-256: `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867`. Source, legacy APIs, list consumers, policies, binary, build, prior tests and fixtures are unchanged; P8-A only characterizes existing behavior and records the real-vector design decision.
+
+## Historical measured results (P7-D final gate)
 
 Command: `bash ./mvnw clean verify`, exit 0; focused command also exit 0.
 
@@ -89,6 +120,8 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 
 ## Scope
 
+- **Phase8 current work:** [REAL_VECTOR_DESIGN.md](docs/REAL_VECTOR_DESIGN.md) records the real-vector consumer decision and exact legacy behavior. No RealVector, new domain/operator/adapter, representation registry or generic codec is implemented by P8-A. Existing continuous/neural List<Double> APIs remain unchanged.
+
 - **Binary engine:** characterized packed-binary GAucsd-derived engine, supported DPE/schema behavior and restricted checkpoint replay; unchanged by Phase 7. Direct original-C equivalence remains unverified. See [compatibility boundaries](docs/GAUCSD_COMPATIBILITY.md).
 - **Typed domains:** immutable Permutation, PMX/OX/swap, typed TSP/N-Queens/VRP adapters, and existing legacy/list and continuous problems remain. No new representation or domain is added by the gate.
 - **Generic runner:** explicit MIN/MAX, typed variation, four prepared parent selectors, run-owned RNG, optional immutable survivor snapshots, direct-evaluation caps and termination reasons. Old solve overloads retain one-elite generational replacement. Named solveWithReplacement allows generational E or deterministic one-child strict first-worst steady-state. E_direct=N+sum(Mg); rejected steady children still count. Policies use cached scores; result best-ever and current-population observations remain separate. Generic checkpoints are not implemented.
@@ -122,9 +155,11 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 7 / P7-A | Accepted | Cached evaluated slots and generational replacement (8ba90e8) |
 | Phase 7 / P7-B | Accepted | Named opt-in runner integration; legacy defaults preserved (7143924) |
 | Phase 7 / P7-C | Accepted | Deterministic strict first-worst one-child replacement (4122e2d) |
-| Phase 7 / P7-D | Ready for final review | Configured verify, external-JAR consumers, exact guide output, evidence and documentation |
-| Phase 7 — Evolution policies | Open pending reviewer acceptance | Gate completion does not self-close the phase |
-| Phase 8 — Additional representations | Not started | Individually justified representation families |
+| Phase 7 / P7-D | Accepted, closed | Final configured/public-JAR/guide-example gate (1d1e383) |
+| Phase 7 — Evolution policies | Accepted, closed | Cached slots, generational/steady-state replacement and explicit runner integration |
+| Phase 8 / P8-A | Ready for review | Exact existing continuous/neural consumer baseline; real-vector design decision; no production change |
+| Phase 8 / P8-B | Next after A review | Scope smallest real-vector/domain and first opt-in continuous-consumer integration |
+| Phase 8 — Additional representations | Open; real-vector family under investigation | Other families remain individually decision-gated |
 | Phase 9 — Diversity and islands | Not started | Accurate definitions, deterministic migration and persistence |
 | Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |
 | Phase 11 — Measured optimization | Not started | Profile actual bottlenecks and preserve behavior |
@@ -137,4 +172,4 @@ git status --short
 git log --oneline -5
 ```
 
-The final gate compiles the two unchanged permutation-guide programs, the new replacement example and a standalone integration consumer against the produced JAR only, with javac --release 17. Runtime/JAR versions, commands, exits, outputs and XML are recorded in external evidence. Compiler target/class-file checks are not Java 17 runtime certification. Source archives and checksum manifests are finalized only after the one local documentation commit. Nothing is pushed automatically.
+The final gate compiles the two unchanged permutation-guide programs, the new replacement example and a standalone integration consumer against the produced JAR only, with javac --release 17. Runtime/JAR versions, commands, exits, outputs and XML are recorded in external evidence. Compiler target/class-file checks are not Java 17 runtime certification. Source archives and checksum manifests are finalized only after the one local documentation commit. Nothing is pushed automatically. Historical P7-D records above describe that accepted gate, not a new P8-A consumer-compilation claim.
