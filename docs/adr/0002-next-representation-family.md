@@ -1,6 +1,6 @@
 # ADR 0002: Next representation family after real vectors
 
-**Status:** Proposed — pending independent P8-E acceptance
+**Status:** Proposed — pending independent P8-E-R1 acceptance
 
 ## Context
 
@@ -12,30 +12,35 @@ Each row was checked against source at HEAD `c8e5050`. Line numbers refer to `sr
 
 | Encoding | Consumers | Notes |
 |---|---|---|
-| `List<Boolean>` | OneMax, Knapsack, MaxSat, MaxCut, SetCover, FeatureSelection | Shared helpers exist: `OptimizationUtils.randomBits` (line 15), `uniformBits` (21), `mutateBits` (28) |
+| `List<Boolean>` | OneMax, Knapsack, MaxSat, MaxCut, SetCover, FeatureSelection | Shared helpers exist: `OptimizationUtils.randomBits` (line 15), `uniformBits` (21), `mutateBits` (28). Validation is repeated per class (for example OneMax line 47, Knapsack lines 18–33), but operators are already shared |
 | `List<Integer>` bounded assignment | GraphColoring (domain 0..3 fixed, crossover 53, mutate 62, validate 73); BinPacking (domain 0..n−1, crossover 61, mutate 70, validate 81) | Same uniform crossover and per-gene mutation, duplicated in each class; domains differ |
 | `List<Integer>` priority permutation | JobShopScheduling (crossover 89, mutate 95, validate 100) | Distinct-value permutation decoded to schedule; uses `OptimizationUtils.orderedCrossover` (43) and `swapMutation` (71) |
 | `List<Integer>` permutation | NQueens, TSP, VehicleRouting; typed `Permutation` counterparts exist | Already served by the permutation family |
 | `List<Double>` / `RealVector` | ContinuousFunction, NeuralNetworkWeight; typed adapters accepted | Accepted real-vector family |
-| `Expression` | SymbolicRegression (`Expression.java`, `replaceAt` line 83, `random` line 31) | Tree with depth limits; one consumer |
+| `Expression` | SymbolicRegression (`Expression.java`, `replaceAt` line 83, `random` line 31; `SymbolicRegressionProblem` lines 37–66) | Immutable tree with depth checks; one consumer |
 | GAucsd binary engine | Separate golden-run engine | Not migrated |
 
-GAlib reference: version 2.4.7 (`~/Genetic_Algorithms/GALib/galib247 2/VERSION`), BSD-style license in `COPYRIGHT`/`LICENSE`. GAlib-specific mapping is therefore not provisional for license purposes; no external code is copied.
+GAlib reference: version 2.4.7 (`~/Genetic_Algorithms/GALib/galib247 2/VERSION`, SHA-256 `b45053a060dd216b…`). License: BSD-style terms in `COPYRIGHT` (SHA-256 `3f625626cf127f69…`), referenced by `LICENSE` (SHA-256 `79474668cb8f57bc…`). The MIT name in `COPYRIGHT` is the institution, not a license grant. Native GAlib families: 1D/2D/3D binary string, 1D/2D/3D array and allele, list, tree, and bin-to-decimal (`ga/` declarations at lines cited in `inventory/galib-mapping.md`, external evidence). Graph and mixed genomes are not native GAlib classes. No GAlib code is copied; no full GAlib compatibility is claimed.
 
 ## Weighted decision matrix
 
-Rubric (0–3 each, higher better): consumer demand ×3, semantic cohesion ×3, compatibility safety ×3, deterministic test feasibility ×2, implementation simplicity ×2. Maximum 39.
+Rubric (integer 0–3 per criterion, higher is better): consumer demand ×3, semantic cohesion ×3, compatibility safety ×3, deterministic test feasibility ×2, implementation simplicity ×2. Maximum 39. Machine-readable matrix and validator: `inventory/decision-matrix.json` and `tools/validate_matrix.py` (external P8-E-R1 evidence).
 
-| Candidate | Eligible? | Demand | Cohesion | Safety | Feasibility | Simplicity | Total |
+Correction: the withdrawn P8-E table recorded 11/39. Its raw scores (3, 2, 2, 2, 2) weight to 9 + 6 + 6 + 4 + 4 = 29/39. Re-assessment below lowers demand to 2 because only two consumers exist.
+
+| Candidate | Eligible? | Demand (×3) | Cohesion (×3) | Safety (×3) | Feasibility (×2) | Simplicity (×2) | Total |
 |---|---|---|---|---|---|---|---|
-| Bounded integer assignment vector | Yes: two concrete consumers, demonstrated duplicated operators, opt-in adapter possible, seeded parity testable | 3 (GraphColoring, BinPacking) | 2 (identical operators; domains differ per problem) | 2 (adapter must preserve `List<Integer>` API) | 2 | 2 | **11** |
-| Boolean typed wrapper | No: operators already shared through `OptimizationUtils`; a wrapper would duplicate existing capability | — | — | — | — | — | not scored |
-| Expression / tree generalization | No: only SymbolicRegression consumes `Expression`; the existing type already covers tree needs | — | — | — | — | — | not scored |
-| Priority permutation (JobShop) | Deferred to permutation family: distinct-value decoder semantics, not a plain assignment | — | — | — | — | — | not scored |
-| Variable-length list, matrix/ND array, graph genome, mixed/composite genome | No: no second consumer | — | — | — | — | — | not scored |
-| No new representation | Always available | — | — | — | — | — | baseline |
+| Bounded integer assignment vector | Yes: GraphColoring and BinPacking consume `List<Integer>` (repeated values); operators duplicated; opt-in adapter possible; characterization needed | 2 → 6 (two consumers) | 2 → 6 (identical operator structure; domain 0..3 vs 0..n−1, lines 32 and 37) | 2 → 6 (adapter preserves `List<Integer>` API; draw order must be kept) | 2 → 4 (validation tests exist; no seeded exact-output test) | 2 → 4 (small type; domain bound becomes configuration) | **26/39** |
+| Typed Boolean vector | No: six consumers, but operators already shared; repeated validation is not a capability gap | — | — | — | — | — | not scored |
+| Expression / tree generalization | No: one consumer; `Expression` already immutable with depth checks | — | — | — | — | — | not scored |
+| Variable-length list | No: no consumer with variable length | — | — | — | — | — | not scored |
+| Multidimensional array genome | No: matrix inputs (for example FeatureSelection `features`) are data, not genomes | — | — | — | — | — | not scored |
+| Graph genome | No: GraphColoring and MaxCut take graphs as input; their genomes are not graphs | — | — | — | — | — | not scored |
+| Mixed / composite genome | No: no consumer mixes value types | — | — | — | — | — | not scored |
+| JobShop priority permutation | Not an integer-assignment candidate: distinct-value permutation (`JobShopSchedulingProblem` lines 100–106); belongs to the permutation family | — | — | — | — | — | not scored |
+| No new representation (fallback) | Not a candidate; retained if review rejects the selected candidate | — | — | — | — | — | compared explicitly |
 
-Scores are justified from source evidence only. Missing evidence is not scored positively. The single eligible candidate is selected; no other candidate has a concrete gap.
+Scores are justified from source evidence only. Missing evidence is not positive evidence. The matrix selects the assignment candidate with 26/39. It is the only eligible candidate with a demonstrated gap. Integer assignment is preferred over no-new-representation because the four eligibility conditions are met. Review may still reject it; in that case the fallback applies.
 
 ## Alternatives
 
