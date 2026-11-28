@@ -91,6 +91,14 @@ Direct evaluate calls equal the reported evaluation count in every case. Full or
 - The 7 original run-test method names and all 18 original result pins are preserved.
 - Suite delta: 823 to 833 test identities (10 added, none removed). LINE coverage is unchanged (4046/65). BRANCH coverage rose from 2494/207 to 2496/205.
 
+## P8-F-R2 additions
+
+- Operator tests: the 39 existing methods (29 original plus 10 from R1) are unchanged. 4 authorized gap methods were added to `IntegerAssignmentOperatorCharacterizationTest` (bin all-true/all-false/equal-parent crossover, bin parent immutability after crossover, bin mutation input immutability, bin feasible packing above lower bound is not solved). Total 43 operator methods.
+- Run tests: each of the 7 run methods now passes its independent literal expectations (solution, fitness bits, generations, evaluations, termination) to `assertRepeatedTrace`. Both fresh executions are checked directly against those literals, not only against each other. The redundant third run per case was removed.
+- Scenario inventory: all 18 scenarios were executed twice by an external harness (36 executions, all matching their pinned literals). The inventory is in the external evidence root.
+- Suite delta: 833 to 837 test identities (4 added, none removed), 96 suites. LINE coverage is unchanged (4046/65). BRANCH coverage is unchanged (2496/205).
+- Production class entries (138) are byte-identical to the baseline.
+
 ## Limitations
 
 - Each run scenario compares the full observer trace against literals. This is a characterization of current behavior, not an independent specification.

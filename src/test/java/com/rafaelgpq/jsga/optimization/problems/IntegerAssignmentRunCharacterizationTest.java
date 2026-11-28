@@ -292,124 +292,131 @@ class IntegerAssignmentRunCharacterizationTest {
             "2,88,4014000000000000,4060000000000000,403a088888888889,403e293a1aaa45e6",
     };
 
+    /** Independent literal expectation for one scenario; never derived from the code under test. */
+    private static final class Expected {
+        final List<Integer> solution;
+        final String fitnessBits;
+        final int generations;
+        final long evaluations;
+        final TerminationReason reason;
+
+        Expected(List<Integer> solution, String fitnessBits, int generations, long evaluations,
+                TerminationReason reason) {
+            this.solution = solution;
+            this.fitnessBits = fitnessBits;
+            this.generations = generations;
+            this.evaluations = evaluations;
+            this.reason = reason;
+        }
+    }
+
     /**
-     * Runs one scenario twice, each with fresh problem, runner, configuration, observer and random state,
-     * and checks both repetitions against the full pinned ordered observer trace and against each other.
+     * Runs one scenario twice, each with fresh problem, runner, configuration, observer and random state.
+     * Both repetitions are checked directly against the literal result expectations and the full pinned
+     * ordered observer trace, and the two repetitions are also compared with each other.
      */
     private static void assertRepeatedTrace(Supplier<OptimizationProblem<List<Integer>>> factory, int seed,
-            int maxGenerations, long maxEvaluations, String[] expectedTrace) {
+            int maxGenerations, long maxEvaluations, Expected expected, String[] expectedTrace) {
         Run first = run(factory.get(), seed, maxGenerations, maxEvaluations);
         Run second = run(factory.get(), seed, maxGenerations, maxEvaluations);
-        assertEquals(expectedTrace.length, first.result.getGenerations() + 1,
-                "one observer row per completed generation plus the initial population");
-        assertEquals(List.of(expectedTrace), first.stats);
-        assertEquals(List.of(expectedTrace), second.stats);
+        for (Run run : List.of(first, second)) {
+            assertRun(run, expected.solution, expected.fitnessBits, expected.generations, expected.evaluations,
+                    expected.reason);
+            assertEquals(expectedTrace.length, run.result.getGenerations() + 1,
+                    "one observer row per completed generation plus the initial population");
+            assertEquals(List.of(expectedTrace), run.stats);
+            assertEquals(30 + 29L * expected.generations, expected.evaluations,
+                    "population 30 plus 29 evaluated offspring per completed generation");
+            if (maxEvaluations > 0) {
+                assertEquals(12L, maxEvaluations - run.result.getEvaluations(),
+                        "budget remainder: 100 minus 88 evaluations");
+            }
+        }
         assertEquals(first.result.getBestSolution(), second.result.getBestSolution());
         assertEquals(bits(first.result.getBestFitness()), bits(second.result.getBestFitness()));
         assertEquals(first.result.getGenerations(), second.result.getGenerations());
         assertEquals(first.result.getEvaluations(), second.result.getEvaluations());
         assertEquals(first.directEvaluations, second.directEvaluations);
         assertEquals(first.result.getTerminationReason(), second.result.getTerminationReason());
+        assertEquals(first.stats, second.stats);
     }
 
     @Test
     void graphDefaultRunSeed42IsPinnedWithOrderedStatistics() {
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 42, 60, 0, GRAPH_DEFAULT_42);
-        Run run = run(graph(), 42, 60, 0);
-        assertRun(run, List.of(1, 1, 1, 0, 0, 0, 3, 3, 3, 2, 2, 2), "4010000000000000", 10, 320,
-                TerminationReason.SOLVED);
-        assertEquals(List.of(
-                "0,30,405e400000000000,4071400000000000,4065744444444444,404366cf54ea9d5f",
-                "1,59,4057c00000000000,4074800000000000,4064e77777777777,40451da02a9e5a3c",
-                "2,88,4057c00000000000,406f400000000000,40639dddddddddde,403b201ba3fc78e0",
-                "3,117,4057c00000000000,406a800000000000,4062c11111111111,403f0b17da3c87bc",
-                "4,146,4057c00000000000,4067400000000000,4061200000000000,403a1b1b4aa5dae1",
-                "5,175,4054800000000000,4068e00000000000,40612eeeeeeeeeef,403fa5c63ef1ce43",
-                "6,204,4051400000000000,406a800000000000,4060877777777777,4042f52620b80fcd",
-                "7,233,4045800000000000,406dc00000000000,405ae44444444444,40465a6d5f7f053d",
-                "8,262,4045800000000000,4062600000000000,4058b9999999999a,4039cf0c2db909e1",
-                "9,291,4045800000000000,4060c00000000000,4056c66666666666,403d65d6a7b568c5",
-                "10,320,4010000000000000,4064000000000000,4058666666666666,404104bfac9d7993"), run.stats);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 42, 60, 0,
+                new Expected(List.of(1, 1, 1, 0, 0, 0, 3, 3, 3, 2, 2, 2), "4010000000000000", 10, 320,
+                        TerminationReason.SOLVED), GRAPH_DEFAULT_42);
     }
 
     @Test
     void graphBudgetRunSeed42IsPinnedWithOrderedStatistics() {
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 42, 60, 100, GRAPH_BUDGET_42);
-        Run run = run(graph(), 42, 60, 100);
-        assertRun(run, List.of(1, 1, 1, 0, 3, 0, 3, 0, 3, 0, 2, 2), "4057c00000000000", 2, 88,
-                TerminationReason.EVALUATION_BUDGET);
-        assertEquals(List.of(
-                "0,30,405e400000000000,4071400000000000,4065744444444444,404366cf54ea9d5f",
-                "1,59,4057c00000000000,4074800000000000,4064e77777777777,40451da02a9e5a3c",
-                "2,88,4057c00000000000,406f400000000000,40639dddddddddde,403b201ba3fc78e0"), run.stats);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 42, 60, 100,
+                new Expected(List.of(1, 1, 1, 0, 3, 0, 3, 0, 3, 0, 2, 2), "4057c00000000000", 2, 88,
+                        TerminationReason.EVALUATION_BUDGET), GRAPH_BUDGET_42);
     }
 
     @Test
     void graphZeroGenerationRunsReturnInitialPopulationBest() {
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 42, 0, 0, GRAPH_ZERO_GENERATION_42);
-        assertRun(run(graph(), 42, 0, 0), List.of(0, 1, 1, 0, 3, 0, 1, 3, 3, 0, 2, 2), "405e400000000000", 0, 30,
-                TerminationReason.GENERATION_LIMIT);
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 2026, 0, 0, GRAPH_ZERO_GENERATION_2026);
-        assertRun(run(graph(), 2026, 0, 0), List.of(2, 3, 2, 3, 0, 0, 1, 3, 1, 2, 1, 0), "405e400000000000", 0, 30,
-                TerminationReason.GENERATION_LIMIT);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 42, 0, 0,
+                new Expected(List.of(0, 1, 1, 0, 3, 0, 1, 3, 3, 0, 2, 2), "405e400000000000", 0, 30,
+                        TerminationReason.GENERATION_LIMIT), GRAPH_ZERO_GENERATION_42);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 2026, 0, 0,
+                new Expected(List.of(2, 3, 2, 3, 0, 0, 1, 3, 1, 2, 1, 0), "405e400000000000", 0, 30,
+                        TerminationReason.GENERATION_LIMIT), GRAPH_ZERO_GENERATION_2026);
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 987654321, 0, 0,
-                GRAPH_ZERO_GENERATION_987654321);
-        assertRun(run(graph(), 987654321, 0, 0), List.of(0, 0, 1, 3, 3, 3, 1, 1, 2, 1, 0, 2), "405b000000000000", 0, 30,
-                TerminationReason.GENERATION_LIMIT);
+                new Expected(List.of(0, 0, 1, 3, 3, 3, 1, 1, 2, 1, 0, 2), "405b000000000000", 0, 30,
+                        TerminationReason.GENERATION_LIMIT), GRAPH_ZERO_GENERATION_987654321);
     }
 
     @Test
     void graphDefaultAndBudgetRunsForSeeds2026And987654321ArePinned() {
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 2026, 60, 0, GRAPH_DEFAULT_2026);
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 2026, 60, 100, GRAPH_BUDGET_2026);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 2026, 60, 0,
+                new Expected(List.of(3, 3, 3, 2, 2, 2, 1, 1, 1, 0, 0, 0), "4010000000000000", 13, 407,
+                        TerminationReason.SOLVED), GRAPH_DEFAULT_2026);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 2026, 60, 100,
+                new Expected(List.of(3, 3, 3, 2, 3, 2, 0, 0, 1, 2, 2, 1), "405b000000000000", 2, 88,
+                        TerminationReason.EVALUATION_BUDGET), GRAPH_BUDGET_2026);
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 987654321, 60, 0,
-                GRAPH_DEFAULT_987654321);
+                new Expected(List.of(0, 0, 0, 3, 3, 3, 2, 2, 2, 1, 1, 1), "4010000000000000", 5, 175,
+                        TerminationReason.SOLVED), GRAPH_DEFAULT_987654321);
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 987654321, 60, 100,
-                GRAPH_BUDGET_987654321);
-        assertRun(run(graph(), 2026, 60, 0), List.of(3, 3, 3, 2, 2, 2, 1, 1, 1, 0, 0, 0), "4010000000000000", 13, 407,
-                TerminationReason.SOLVED);
-        assertRun(run(graph(), 2026, 60, 100), List.of(3, 3, 3, 2, 3, 2, 0, 0, 1, 2, 2, 1), "405b000000000000", 2, 88,
-                TerminationReason.EVALUATION_BUDGET);
-        assertRun(run(graph(), 987654321, 60, 0), List.of(0, 0, 0, 3, 3, 3, 2, 2, 2, 1, 1, 1), "4010000000000000", 5, 175,
-                TerminationReason.SOLVED);
-        assertRun(run(graph(), 987654321, 60, 100), List.of(0, 0, 0, 0, 2, 3, 3, 2, 2, 1, 1, 1), "4054800000000000", 2, 88,
-                TerminationReason.EVALUATION_BUDGET);
+                new Expected(List.of(0, 0, 0, 0, 2, 3, 3, 2, 2, 1, 1, 1), "4054800000000000", 2, 88,
+                        TerminationReason.EVALUATION_BUDGET), GRAPH_BUDGET_987654321);
     }
 
     @Test
     void binPackingDefaultRunsArePinned() {
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 42, 60, 0, BIN_DEFAULT_42);
-        assertRun(run(bins(), 42, 60, 0), List.of(8, 8, 6, 8, 6, 3, 1, 3, 3, 1), "4010000000000000", 26, 784,
-                TerminationReason.SOLVED);
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 2026, 60, 0, BIN_DEFAULT_2026);
-        assertRun(run(bins(), 2026, 60, 0), List.of(6, 5, 9, 5, 1, 9, 6, 5, 5, 1), "4010000000000000", 6, 204,
-                TerminationReason.SOLVED);
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 987654321, 60, 0, BIN_DEFAULT_987654321);
-        assertRun(run(bins(), 987654321, 60, 0), List.of(5, 3, 0, 5, 9, 3, 9, 3, 5, 0), "4010000000000000", 10, 320,
-                TerminationReason.SOLVED);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 42, 60, 0,
+                new Expected(List.of(8, 8, 6, 8, 6, 3, 1, 3, 3, 1), "4010000000000000", 26, 784,
+                        TerminationReason.SOLVED), BIN_DEFAULT_42);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 2026, 60, 0,
+                new Expected(List.of(6, 5, 9, 5, 1, 9, 6, 5, 5, 1), "4010000000000000", 6, 204,
+                        TerminationReason.SOLVED), BIN_DEFAULT_2026);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 987654321, 60, 0,
+                new Expected(List.of(5, 3, 0, 5, 9, 3, 9, 3, 5, 0), "4010000000000000", 10, 320,
+                        TerminationReason.SOLVED), BIN_DEFAULT_987654321);
     }
 
     @Test
     void binPackingZeroGenerationAndBudgetRunsArePinned() {
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 42, 0, 0, BIN_ZERO_GENERATION_42);
-        assertRun(run(bins(), 42, 0, 0), List.of(8, 3, 6, 8, 6, 9, 9, 3, 3, 4), "4014000000000000", 0, 30,
-                TerminationReason.GENERATION_LIMIT);
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 2026, 0, 0, BIN_ZERO_GENERATION_2026);
-        assertRun(run(bins(), 2026, 0, 0), List.of(6, 2, 3, 8, 1, 7, 8, 6, 1, 7), "4018000000000000", 0, 30,
-                TerminationReason.GENERATION_LIMIT);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 42, 0, 0,
+                new Expected(List.of(8, 3, 6, 8, 6, 9, 9, 3, 3, 4), "4014000000000000", 0, 30,
+                        TerminationReason.GENERATION_LIMIT), BIN_ZERO_GENERATION_42);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 2026, 0, 0,
+                new Expected(List.of(6, 2, 3, 8, 1, 7, 8, 6, 1, 7), "4018000000000000", 0, 30,
+                        TerminationReason.GENERATION_LIMIT), BIN_ZERO_GENERATION_2026);
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 987654321, 0, 0,
-                BIN_ZERO_GENERATION_987654321);
-        assertRun(run(bins(), 987654321, 0, 0), List.of(0, 7, 3, 7, 0, 6, 6, 2, 3, 5), "4018000000000000", 0, 30,
-                TerminationReason.GENERATION_LIMIT);
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 42, 60, 100, BIN_BUDGET_42);
-        assertRun(run(bins(), 42, 60, 100), List.of(8, 3, 6, 8, 6, 9, 9, 3, 3, 4), "4014000000000000", 2, 88,
-                TerminationReason.EVALUATION_BUDGET);
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 2026, 60, 100, BIN_BUDGET_2026);
-        assertRun(run(bins(), 2026, 60, 100), List.of(4, 5, 9, 5, 1, 1, 6, 5, 6, 4), "4014000000000000", 2, 88,
-                TerminationReason.EVALUATION_BUDGET);
-        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 987654321, 60, 100, BIN_BUDGET_987654321);
-        assertRun(run(bins(), 987654321, 60, 100), List.of(0, 5, 2, 2, 4, 6, 5, 6, 6, 4), "4014000000000000", 2, 88,
-                TerminationReason.EVALUATION_BUDGET);
+                new Expected(List.of(0, 7, 3, 7, 0, 6, 6, 2, 3, 5), "4018000000000000", 0, 30,
+                        TerminationReason.GENERATION_LIMIT), BIN_ZERO_GENERATION_987654321);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 42, 60, 100,
+                new Expected(List.of(8, 3, 6, 8, 6, 9, 9, 3, 3, 4), "4014000000000000", 2, 88,
+                        TerminationReason.EVALUATION_BUDGET), BIN_BUDGET_42);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 2026, 60, 100,
+                new Expected(List.of(4, 5, 9, 5, 1, 1, 6, 5, 6, 4), "4014000000000000", 2, 88,
+                        TerminationReason.EVALUATION_BUDGET), BIN_BUDGET_2026);
+        assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 987654321, 60, 100,
+                new Expected(List.of(0, 5, 2, 2, 4, 6, 5, 6, 6, 4), "4014000000000000", 2, 88,
+                        TerminationReason.EVALUATION_BUDGET), BIN_BUDGET_987654321);
     }
 
     @Test
@@ -421,6 +428,8 @@ class IntegerAssignmentRunCharacterizationTest {
             assertEquals(bits(first.result.getBestFitness()), bits(second.result.getBestFitness()));
             assertEquals(first.result.getEvaluations(), second.result.getEvaluations());
             assertEquals(first.stats, second.stats);
+            assertEquals(first.result.getEvaluations(), first.directEvaluations);
+            assertEquals(second.result.getEvaluations(), second.directEvaluations);
         }
     }
 }

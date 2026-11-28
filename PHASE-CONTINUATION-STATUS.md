@@ -6,7 +6,7 @@ This living guide is the current snapshot. Historical reports retain the evidenc
 
 - **Last accepted packet:** P8-C at `cc57e9d39aa8a278bc6daf2288f5d4516db35f5c`; second opt-in neural-weight consumer. Phase7 stays closed at `1d1e383aa24ddf0467cabce40e41c51be95021b8`; Phase6 stays closed.
 - **Last accepted packet:** P8-E-R1 evidence-seal recovery, accepted at `733e5eae41aa146411e9a1a97e37daf86ab0c8e4` (parent `26fa239`). ADR 0002 selects bounded integer assignment (26/39) as a decision; implementation is not authorized.
-- **Current packet:** P8-F-R1 integer assignment deterministic characterization, SUBMITTED FOR INDEPENDENT REVIEW (not accepted). P8-F remains pending. Extends the two JUnit 5 characterization test classes and `docs/INTEGER_ASSIGNMENT_CHARACTERIZATION.md`. No production, original test, fixture, build or dependency changes. Phase 8 remains open; P8-G has not started.
+- **Current packet:** P8-F-R2 final integer assignment characterization, SUBMITTED FOR INDEPENDENT REVIEW (not accepted). P8-F and P8-F-R1 remain pending. Extends the two JUnit 5 characterization test classes and `docs/INTEGER_ASSIGNMENT_CHARACTERIZATION.md` (833 to 837 test identities, 96 suites). No production, fixture, build, CI, wrapper or dependency changes. ADR 0002 unchanged. Phase 8 remains open; P8-G has not started.
 - **Previous packet:** P8-E-R1 evidence seal recovery, accepted (see above).
 - **Earlier packet:** P8-D-R1 targeted real-vector family gate recovery, submitted for review (not accepted; family and Phase 8 remain open). Corrects the benchmark (raw-bit parity, counting wrapper, trace digests, RNG probe, solve-only timing). Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
 - **Accepted and closed:** Foundation /Phase0B, Phases2–7. **Phase8 and the real-vector family remain open.**
@@ -245,6 +245,7 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 8 / P8-E | Accepted (733e5ea after P8-E-R1 seal recovery) | Representation family decision and ADR 0002 (decision accepted; implementation not authorized) |
 | Phase 8 / P8-F | Submitted for review; not accepted | Integer assignment characterization: 36 new JUnit 5 tests, `docs/INTEGER_ASSIGNMENT_CHARACTERIZATION.md` |
 | Phase 8 / P8-F-R1 | Submitted for independent review; not accepted | Complete deterministic characterization: operator audit gaps, all 18 scenarios with full traces; 823 to 833 test identities; P8-F pending; Phase 8 open |
+| Phase 8 / P8-F-R2 | Submitted for independent review; not accepted | Final integer assignment characterization: 837 test identities in 96 suites; 18 scenarios executed twice against literals; operator audit gaps closed; P8-F and P8-F-R1 pending; Phase 8 open |
 | Phase 8 — Additional representations | Open; real-vector family under investigation | Other families remain individually decision-gated |
 | Phase 9 — Diversity and islands | Not started | Accurate definitions, deterministic migration and persistence |
 | Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |

@@ -226,6 +226,40 @@ class IntegerAssignmentOperatorCharacterizationTest {
         assertThrows(UnsupportedOperationException.class, () -> child.set(0, 1));
     }
 
+    @Test
+    void binCrossoverAllTrueAllFalseAndEqualParentsPreserveExpectedAssignments() {
+        List<Integer> first = list(0, 1, 2);
+        List<Integer> second = list(2, 1, 0);
+        ScriptedRandom allTrue = new ScriptedRandom()
+                .nextBooleanDraw(true).nextBooleanDraw(true).nextBooleanDraw(true);
+        assertEquals(list(0, 1, 2), bins3().crossover(first, second, allTrue));
+        allTrue.assertExhausted();
+        ScriptedRandom allFalse = new ScriptedRandom()
+                .nextBooleanDraw(false).nextBooleanDraw(false).nextBooleanDraw(false);
+        assertEquals(list(2, 1, 0), bins3().crossover(first, second, allFalse));
+        allFalse.assertExhausted();
+        List<Integer> parent = list(1, 0, 1);
+        ScriptedRandom equalParents = new ScriptedRandom()
+                .nextBooleanDraw(false).nextBooleanDraw(true).nextBooleanDraw(false);
+        assertEquals(list(1, 0, 1), bins3().crossover(parent, parent, equalParents));
+        equalParents.assertExhausted();
+    }
+
+    @Test
+    void binCrossoverPreservesParentsAndReturnsIndependentImmutableChild() {
+        List<Integer> first = list(0, 1, 2);
+        List<Integer> second = list(2, 1, 0);
+        List<Integer> child = bins3().crossover(first, second, new ScriptedRandom()
+                .nextBooleanDraw(true).nextBooleanDraw(false).nextBooleanDraw(false));
+        assertEquals(list(0, 1, 2), first);
+        assertEquals(list(2, 1, 0), second);
+        assertEquals(list(0, 1, 0), child);
+        first.set(0, 2);
+        second.set(2, 2);
+        assertEquals(list(0, 1, 0), child);
+        assertThrows(UnsupportedOperationException.class, () -> child.set(0, 1));
+    }
+
     // ---------------------------------------------------------------- mutation
 
     @Test
@@ -325,6 +359,22 @@ class IntegerAssignmentOperatorCharacterizationTest {
                 .nextDoubleDraw(0.0).nextIntDraw(4, 3)
                 .nextDoubleDraw(0.0).nextIntDraw(4, 3));
         assertEquals(list(0, 1, 2, 3), input);
+        assertThrows(UnsupportedOperationException.class, () -> child.set(0, 1));
+    }
+
+    @Test
+    void binMutationPreservesInputAndReturnsIndependentImmutableResult() {
+        List<Integer> input = list(0, 1, 2);
+        ScriptedRandom random = new ScriptedRandom()
+                .nextDoubleDraw(0.0).nextIntDraw(3, 2)
+                .nextDoubleDraw(0.9)
+                .nextDoubleDraw(0.0).nextIntDraw(3, 0);
+        List<Integer> child = bins3().mutate(input, 0.5, random);
+        random.assertExhausted();
+        assertEquals(list(0, 1, 2), input);
+        assertEquals(list(2, 1, 0), child);
+        input.set(0, 2);
+        assertEquals(list(2, 1, 0), child);
         assertThrows(UnsupportedOperationException.class, () -> child.set(0, 1));
     }
 
@@ -465,6 +515,18 @@ class IntegerAssignmentOperatorCharacterizationTest {
         double packed = bins.evaluate(list(0, 1, 2));
         assertEquals(3.0, packed);
         assertTrue(bins.isSolved(packed));
+    }
+
+    @Test
+    void binFeasiblePackingAboveLowerBoundIsNotSolved() {
+        // weights {2,3,4}, capacity 5: total 9 gives lower bound ceil(9/5) = 2.
+        BinPackingProblem bins = new BinPackingProblem(new int[] {2, 3, 4}, 5);
+        double oneItemPerBin = bins.evaluate(list(0, 1, 2));
+        assertEquals(3.0, oneItemPerBin);
+        assertFalse(bins.isSolved(oneItemPerBin));
+        double attainingLowerBound = bins.evaluate(list(0, 0, 1));
+        assertEquals(2.0, attainingLowerBound);
+        assertTrue(bins.isSolved(attainingLowerBound));
     }
 
     @Test
