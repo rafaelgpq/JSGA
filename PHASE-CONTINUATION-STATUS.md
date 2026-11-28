@@ -4,13 +4,46 @@ This living guide is the current snapshot. Historical reports retain the evidenc
 
 ## Current snapshot
 
-- **Last accepted packet:** P7-D final gate at `1d1e383aa24ddf0467cabce40e41c51be95021b8`. **Phase7 is accepted and closed**; Phase6 remains closed at `b55b24aa6a5a6f23687c1cb3b8c10f9a73f2836e`.
-- **Accepted and closed:** Foundation / Phase0B, Phases2–7. P7-A/B/C contracts and defaults remain unchanged.
-- **Current packet:** P8-A consumer-backed real-vector characterization and design decision, READY FOR REVIEW after the recorded checks. Only a new contract test, REAL_VECTOR_DESIGN.md and this current guide change; no new runtime representation, operator or adapter is implemented.
-- **Current family:** real vectors are justified by existing ContinuousFunctionProblem and NeuralNetworkWeightProblem. Exact bounds/RNG/ownership/raw-score and replay baselines precede a first opt-in typed consumer. Other families remain decision-gated.
-- **Next:** review P8-A, then scope P8-B's smallest real-vector/domain and first continuous-consumer slice. Phase8 stays open; Phases9–11 have not started. No completion percentage or exact future packet count is inferred.
+- **Last accepted packet:** P8-A at `c39f3fc21b5e7ea6df41bfb78e12b929338031eb`; consumer-backed real-vector baseline. Phase7 remains closed at `1d1e383aa24ddf0467cabce40e41c51be95021b8`; Phase6 remains closed.
+- **Accepted and closed:** Foundation /Phase0B, Phases2–7. **Phase8 is open.**
+- **Current packet:** P8-B first typed real-vector slice, READY FOR REVIEW after recorded checks. Adds finite immutable RealVector and an opt-in RealVectorContinuousProblem bridge; existing list consumers, binary behavior, runner/policies/defaults/build/fixtures remain unchanged.
+- **Boundaries:** exact ordinary-input arithmetic/RNG behavior is delegated to the legacy continuous consumer. The new typed API explicitly requires finite span, valid rates and nonnull RNG/vectors; legacy validation is untouched. Finite coordinates are not a guarantee of finite objective arithmetic at extremes.
+- **Current measurements:** actual fresh configured P8-B results below; P8-A and older results are historical.
+- **Next:** after B review, scope the second opt-in neural-vector consumer, then per-family examples/JAR checks, conversion/codec decisions and fair benchmark evidence. Other representation families remain decision-gated. Phases9–11 have not started.
 
-## Measured results (P8-A configured run)
+## Measured results (P8-B configured run)
+
+Configured `bash ./mvnw clean verify`: exit0; focused group exit0.
+
+Fresh Surefire: 93 suites / 775 tests / 0 failures / 0 errors / 0 skips (754 accepted +21 new methods). Two new opt-in types; legacy production unchanged.
+
+Root JaCoCo: BRANCH 2481 covered / 214 missed = 92.06%; LINE 4028 covered / 65 missed = 98.41%. Existing95/85 gates pass unchanged.
+
+Consumer/runner class counters: {"com/rafaelgpq/jsga/optimization/GeneticAlgorithm": {"BRANCH": {"covered": 49, "missed": 1}, "LINE": {"covered": 107, "missed": 0}}, "com/rafaelgpq/jsga/optimization/problems/ContinuousFunctionProblem": {"BRANCH": {"covered": 43, "missed": 1}, "LINE": {"covered": 48, "missed": 1}}, "com/rafaelgpq/jsga/optimization/problems/RealVectorContinuousProblem": {"BRANCH": {"covered": 8, "missed": 0}, "LINE": {"covered": 20, "missed": 0}}, "com/rafaelgpq/jsga/representation/RealVector": {"BRANCH": {"covered": 14, "missed": 0}, "LINE": {"covered": 21, "missed": 0}}}. Explained coverage deltas are test-driven; no blanket100% requirement.
+
+Actual runtime/Maven logs:
+
+```text
+java version "25.0.1" 2025-10-21 LTS
+Java(TM) SE Runtime Environment (build 25.0.1+8-LTS-27)
+Java HotSpot(TM) 64-Bit Server VM (build 25.0.1+8-LTS-27, mixed mode, sharing)
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by org.fusesource.jansi.internal.JansiLoader in an unnamed module (file:/Users/rafaelpadron/.m2/wrapper/dists/apache-maven-3.9.6/a53741d1/lib/jansi-2.4.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Apache Maven 3.9.6 (bc0240f3c744dd6b6ec2920b3cd08dcc295161ae)
+Maven home: /Users/rafaelpadron/.m2/wrapper/dists/apache-maven-3.9.6/a53741d1
+Java version: 25.0.1, vendor: Oracle Corporation, runtime: /Library/Java/JavaVirtualMachines/jdk-25.jdk/Contents/Home
+Default locale: en_US, platform encoding: UTF-8
+OS name: "mac os x", version: "26.1", arch: "x86_64", family: "mac"
+```
+
+Compiler release17 is unchanged; a later-JDK build does not certify Java17 runtime execution.
+
+Golden SHA-256: `9db61b692b159f549ef556834a5589e33ecc497928fbea032de98d847470e867`. Legacy production/APIs/list consumers, runner/policies, binary, build, prior tests and fixtures are unchanged. New RealVector and RealVectorContinuousProblem are opt-in; finite-span/rate/null checks are explicit typed-boundary rules. Neural typed adaptation and shared domain/operator extraction remain future review decisions.
+
+## Historical measured results (P8-A configured run)
 
 Configured `bash ./mvnw clean verify`: exit0; focused group exit0.
 
@@ -120,7 +153,7 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 
 ## Scope
 
-- **Phase8 current work:** [REAL_VECTOR_DESIGN.md](docs/REAL_VECTOR_DESIGN.md) records the real-vector consumer decision and exact legacy behavior. No RealVector, new domain/operator/adapter, representation registry or generic codec is implemented by P8-A. Existing continuous/neural List<Double> APIs remain unchanged.
+- **Phase8 current work:** [REAL_VECTOR_DESIGN.md](docs/REAL_VECTOR_DESIGN.md) records the accepted legacy baseline and first opt-in RealVector/RealVectorContinuousProblem bridge. Existing continuous/neural List<Double> APIs stay unchanged. No separate domain/operator catalog, registry, generic checkpoint codec or neural typed adapter is added by B.
 
 - **Binary engine:** characterized packed-binary GAucsd-derived engine, supported DPE/schema behavior and restricted checkpoint replay; unchanged by Phase 7. Direct original-C equivalence remains unverified. See [compatibility boundaries](docs/GAUCSD_COMPATIBILITY.md).
 - **Typed domains:** immutable Permutation, PMX/OX/swap, typed TSP/N-Queens/VRP adapters, and existing legacy/list and continuous problems remain. No new representation or domain is added by the gate.
@@ -157,8 +190,9 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 7 / P7-C | Accepted | Deterministic strict first-worst one-child replacement (4122e2d) |
 | Phase 7 / P7-D | Accepted, closed | Final configured/public-JAR/guide-example gate (1d1e383) |
 | Phase 7 — Evolution policies | Accepted, closed | Cached slots, generational/steady-state replacement and explicit runner integration |
-| Phase 8 / P8-A | Ready for review | Exact existing continuous/neural consumer baseline; real-vector design decision; no production change |
-| Phase 8 / P8-B | Next after A review | Scope smallest real-vector/domain and first opt-in continuous-consumer integration |
+| Phase 8 / P8-A | Accepted | Exact existing consumer baseline (c39f3fc) |
+| Phase 8 / P8-B | Ready for review | Immutable RealVector and opt-in continuous bridge; ordinary-input/RNG parity |
+| Phase 8 real-vector follow-up | Next after B review | Second neural consumer reuse; then per-family integration and evidence |
 | Phase 8 — Additional representations | Open; real-vector family under investigation | Other families remain individually decision-gated |
 | Phase 9 — Diversity and islands | Not started | Accurate definitions, deterministic migration and persistence |
 | Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |
