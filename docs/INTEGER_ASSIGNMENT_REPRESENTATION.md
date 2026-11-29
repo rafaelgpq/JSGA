@@ -1,6 +1,6 @@
-# IntegerAssignment representation (P8-G, P8-H)
+# IntegerAssignment representation (P8-G, P8-H, P8-I)
 
-Status: P8-G accepted for continuation. P8-H submitted for independent review; not accepted. Phase 8 remains open. ADR 0002 remains Proposed; only the dated P8-H clarification was appended.
+Status: P8-G accepted for continuation. P8-H accepted for advancement. P8-I submitted for independent review; not accepted. Phase 8 remains open. ADR 0002 remains Proposed.
 
 ## Purpose
 
@@ -81,6 +81,15 @@ Each adapter validates both parents, the RNG, and the mutation rate before any d
 Delegation: each adapter forwards name, objective direction, solved predicate, objective, and random solution to its legacy consumer. The adapter wraps the results with `IntegerAssignment.copyOf`. Objective and variation logic is not duplicated.
 
 Typed and legacy paths are equivalent for all 18 sealed P8-F-R2 scenarios. Each scenario runs once per consumer, giving 36 executions. The parity tests check the full ordered trace against SHA-256 digests of the sealed literal arrays.
+
+## Public examples and benchmark (P8-I)
+
+`examples/integer-assignment/` holds a public-JAR consumer example, a correctness and timing benchmark, and a README. They compile against only the built JAR. The example checks the contract, conversion, defensive copies and consumer validation. A new assertion requires the direct objective call count to equal the runner's reported evaluation count.
+
+- Correctness: all 18 scenarios × 2 consumers (36 executions) match the sealed literal results and digests.
+- Timing: 60 measured pairs across two forks (120 solves). The legacy/typed median ratio is between 0.74 and 0.82, so the typed path was slower in this run. Ranges are wide (0.50–1.13). No speedup claim is made.
+- Persistent checkpoint codecs remain deferred. "Codec" here means lossless conversion between `IntegerAssignment` and arrays or lists only. Section 15's codec gate is not declared implemented.
+
 
 ## Test coverage
 
