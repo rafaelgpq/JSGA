@@ -87,7 +87,7 @@ Typed and legacy paths are equivalent for all 18 sealed P8-F-R2 scenarios. Each 
 `examples/integer-assignment/` holds a public-JAR consumer example, a correctness and timing benchmark, and a README. They compile against only the built JAR. The example checks the contract, conversion, defensive copies and consumer validation. A new assertion requires the direct objective call count to equal the runner's reported evaluation count.
 
 - Correctness: all 18 scenarios × 2 consumers (36 executions) match the sealed literal results and digests.
-- Timing: 60 measured pairs across two forks (120 solves). The legacy/typed median ratio is between 0.74 and 0.82, so the typed path was slower in this run. Ranges are wide (0.50–1.13). No speedup claim is made.
+- Timing: 60 measured pairs across two forks (120 solves). The per-configuration legacy/typed median ratio is between 0.74 and 0.91 (bin packing seed 2026 is the highest, about 0.91), so the typed path was slower in every configuration in this run. Corrected by P8-I-R1; see the P8-I-R1 errata for the historical summary correction. Ranges are wide (0.50–1.13). No speedup claim is made.
 - Persistent checkpoint codecs remain deferred. "Codec" here means lossless conversion between `IntegerAssignment` and arrays or lists only. Section 15's codec gate is not declared implemented.
 
 
