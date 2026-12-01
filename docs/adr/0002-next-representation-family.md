@@ -1,6 +1,6 @@
 # ADR 0002: Next representation family after real vectors
 
-**Status:** Accepted as a decision (independent P8-E-R1 acceptance at `733e5eae41aa146411e9a1a97e37daf86ab0c8e4`). Implementation is not authorized by this ADR; P8-F characterization is submitted for review.
+**Status:** Accepted as a decision (independent P8-E-R1 acceptance at `733e5eae41aa146411e9a1a97e37daf86ab0c8e4`). Implementation requires separate authorization. The original decision, scoring and provisional P8-F scope below are historical. See the Phase 8 disposition at the end of this ADR.
 
 ## Context
 
@@ -74,7 +74,7 @@ Boolean wrapper, Expression generalization, JobShop-as-integer, variable-length 
 
 No production or test code, no codecs, no new interfaces, no generic engine, no API/controller, no operators, no dependency or build change. No performance claim. No full GAlib compatibility claim.
 
-## Proposed next packet (provisional P8-F)
+## Historical recommendation (provisional P8-F)
 
 1. Consumer characterization: record current GraphColoring and BinPacking behavior with seeded runs.
 2. Invariants: fixed length, per-position domain bound, immutability of results.
@@ -97,3 +97,11 @@ Appended after the original decision text; the historical text above is preserve
 - Typed adapters reject null values or RNG, wrong length, wrong bound, and non-finite or out-of-`[0,1]` mutation rates before any draw. Legacy consumers keep their existing direct behavior for those rate inputs.
 - Codecs remain deferred to P8-I. P8-H does not complete family acceptance.
 - Expression rejection in the decision matrix rests on the absence of a demonstrated capability gap. One existing consumer satisfies the consumer eligibility criterion.
+
+## Phase 8 disposition (P8-CLOSE acceptance)
+
+The reviewed P8-K historical trace audit supports use of P8-F-series characterization for present Phase 8 closure. Separate historical acceptance records and dates remain unestablished. Real vector and bounded integer assignment are satisfied. ADR 0002 remains an accepted decision with its original scoring.
+
+The reviewer accepted P8-K's binary compatibility decision under amended CODEX-10. Retain the GAucsd packed engine, the six Boolean-list consumers and their existing helpers. Compatibility covers explicitly aligned logical indices and count with logical extent, orientation and padding accounted for. Storage, RNG scheduling and trajectories retain separate contracts. No adapter, typed Boolean wrapper or shared engine is introduced. Public APIs and specialized semantics are preserved.
+
+Keep permutation and symbolic regression. Defer subset generalization absent demonstrated benefit, expression-tree generalization until a second authentic consumer or shared operator, and persistent checkpoint codecs. Phase 8 closure was independently accepted on December 1, 2026. Phase 9 has not started.

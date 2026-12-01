@@ -26,7 +26,7 @@ Persistent checkpoint codecs remain deferred. "Codec" here means tested lossless
 
 Measured configurations: 2 problems × 3 seeds (42, 2026, 987654321), cap 100, two forks. This gives 6 paired configurations, 60 measured pairs and 120 measured solves.
 
-- The legacy/typed median ratio is between 0.74 and 0.91 across the six configurations (corrected in P8-I-R1; bin packing seed 2026 is about 0.91). Typed was slower in every configuration in this run.
+- The legacy/typed median ratio across the six configurations was 0.7397–0.9112 (corrected in P8-I-R1, with bin packing seed 2026 highest). Typed was slower in every configuration in this run.
 - Ratio ranges are wide, 0.50 to 1.13, so the measurements are noisy.
 - No speedup claim is made, and no statistical significance is claimed.
 

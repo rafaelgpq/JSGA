@@ -1,6 +1,6 @@
 # IntegerAssignment representation (P8-G, P8-H, P8-I)
 
-Status: P8-G accepted for continuation. P8-H accepted for advancement. P8-I submitted for independent review; not accepted. Phase 8 remains open. ADR 0002 remains Proposed.
+Status: P8-G accepted for continuation, P8-H accepted for advancement, and P8-I accepted with corrections. P8-I-R1 corrected the benchmark wording and omitted required final artifacts. P8-I-R2 supplied the sealed artifact recovery. Bounded integer assignment is satisfied. ADR 0002 remains accepted as a decision, and Phase 8 closure was independently accepted on December 1, 2026.
 
 ## Purpose
 
@@ -46,6 +46,8 @@ Tests do not depend on message wording.
 - Graph coloring style (bound 4, one value per vertex): `IntegerAssignment.copyOf(4, List.of(0, 1, 2, 3, 0))`. A color of 4 is rejected.
 - Bin packing style (bound equal to item count): `IntegerAssignment.of(3, 2, 0, 2)`. A bin index of 3 is rejected.
 
+The bound is a per-consumer domain invariant. The characterized graph-coloring fixture uses colors 0–3, and bin packing with `n` items uses indices 0–`n−1`.
+
 These examples are tested in `IntegerAssignmentTest`. Neither consumer is migrated.
 
 ## Decisions and limits
@@ -87,7 +89,7 @@ Typed and legacy paths are equivalent for all 18 sealed P8-F-R2 scenarios. Each 
 `examples/integer-assignment/` holds a public-JAR consumer example, a correctness and timing benchmark, and a README. They compile against only the built JAR. The example checks the contract, conversion, defensive copies and consumer validation. A new assertion requires the direct objective call count to equal the runner's reported evaluation count.
 
 - Correctness: all 18 scenarios × 2 consumers (36 executions) match the sealed literal results and digests.
-- Timing: 60 measured pairs across two forks (120 solves). The per-configuration legacy/typed median ratio is between 0.74 and 0.91 (bin packing seed 2026 is the highest, about 0.91), so the typed path was slower in every configuration in this run. Corrected by P8-I-R1; see the P8-I-R1 errata for the historical summary correction. Ranges are wide (0.50–1.13). No speedup claim is made.
+- Timing: 60 measured pairs across two forks (120 solves). The legacy/typed median ratio across the six configurations was 0.7397–0.9112 (bin packing seed 2026 was highest), so the typed path was slower in every configuration in this run. Corrected by P8-I-R1; see the P8-I-R1 errata for the historical summary correction. Ranges are wide (0.50–1.13). No speedup claim is made.
 - Persistent checkpoint codecs remain deferred. "Codec" here means lossless conversion between `IntegerAssignment` and arrays or lists only. Section 15's codec gate is not declared implemented.
 
 

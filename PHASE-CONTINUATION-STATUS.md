@@ -4,22 +4,16 @@ This living guide is the current snapshot. Historical reports retain the evidenc
 
 ## Current snapshot
 
-- **Last accepted packet:** P8-C at `cc57e9d39aa8a278bc6daf2288f5d4516db35f5c`; second opt-in neural-weight consumer. Phase7 stays closed at `1d1e383aa24ddf0467cabce40e41c51be95021b8`; Phase6 stays closed.
-- **Last accepted packet:** P8-E-R1 evidence-seal recovery, accepted at `733e5eae41aa146411e9a1a97e37daf86ab0c8e4` (parent `26fa239`). ADR 0002 selects bounded integer assignment (26/39) as a decision; implementation is not authorized.
-- **Current packet:** P8-I-R1 corrective recovery of the P8-I bounded integer assignment family gate (corrects the median ratio range to 0.74–0.91 and documentation only), SUBMITTED FOR INDEPENDENT REVIEW (not accepted). P8-I itself remains submitted, not accepted. Adds public-JAR examples, a correctness and timing benchmark and a README under `examples/integer-assignment/`, and updates the representation doc and this status. Persistent checkpoint codecs remain deferred. Phase 8 remains open; ADR 0002 remains Proposed; P8-CLOSE and Phase 9 not started.
-- **Previous packet:** P8-H shared integer assignment operators and opt-in typed consumers, ACCEPTED FOR ADVANCEMENT. Adds one package-private helper, two typed adapters and their tests; migrates only the loops of the two legacy consumers. No codecs, no generic engine, no public API change.
-- **Previous packet:** P8-G immutable bounded `IntegerAssignment`, accepted for continuation at `6c00f7a`.
-- **Earlier packet:** P8-F-R2 final integer assignment characterization, submitted for review (sealed; see below).
-- **Earlier packet:** P8-D-R1 targeted real-vector family gate recovery, submitted for review (not accepted; family and Phase 8 remain open). Corrects the benchmark (raw-bit parity, counting wrapper, trace digests, RNG probe, solve-only timing). Adds two standalone examples, `examples/real-vector/README.md`, and updates the design and status docs. No production, test, build or dependency changes.
-- **Accepted and closed:** Foundation /Phase0B, Phases2–7. **Phase8 and the real-vector family remain open.**
-- **Current packet:** P8-C second typed neural-weight consumer, READY FOR REVIEW after recorded checks. Adds only RealVectorNeuralNetworkProblem and its test, plus current design/status updates. Existing RealVector/continuous bridge, list consumers, runner/defaults/policies, binary, build and fixtures remain unchanged.
-- **Domain distinction:** neural initialization is near[-1,1], evaluation/crossover accept finite correctly sized weights without[-5,5] bounds, and mutation projects to[-5,5] even at rate0. Typed null/rate checks are explicit; legacy validation is unchanged.
-- **Current measurements:** actual configured D results below; earlier measurements remain historical.
-- **Next:** independent review of P8-F characterization. Do not self-close Phase 8. Other families remain decision-gated; Phases 9–11 have not started. No completion percentage or fixed future packet count is inferred.
+- **P8-K accepted:** The independent reviewer accepted the binary compatibility decision under amended CODEX-10. The review archive is `JSGA-P8-K-REVIEW.zip`, SHA-256 `1ae139b869a975b81e0710784cd5e0e5f764a9ec4499ae1202eb0a2658986885`.
+- **Phase 8 independently accepted on December 1, 2026:** The reviewer accepted P8-CLOSE archive SHA-256 `5621b252f7e20a66ef2726abf5b3135211d95143a252af4b04d5bceb1b20171e`. Phase 8 is closed. Phase 9 has not started and requires separate authorization.
+- **Families:** Real vector and bounded integer assignment are satisfied. Preserve permutation and symbolic regression. Defer subset generalization until there is demonstrated benefit, expression-tree generalization until a second authentic consumer or shared operator, and persistent checkpoint codecs. ADR 0002 remains accepted as a decision.
+- **Historical verification:** Original Gate D FAILED, CODEX-08 FAILED and CODEX-09 INCOMPLETE. Exact historical reproduction PASS and amended CODEX-10 PASS are separate dispositions. The accepted correction to the P8-J negative-control reference points to `gD-negctl-drop-identity-v2` in external evidence. Sealed records retain their original wording.
+- **Integer-assignment benchmark:** The historical legacy/typed median ratio across six configurations was **0.7397–0.9112**. The typed path was slower in every configuration in that run, with no speedup claim.
+- **Toolchain:** Temurin Java 21 is the official runtime/build JDK, with compilation release 17. Earlier runtime records below remain historical.
 
-## Measured results (P8-D-R2 configured run)
+## Historical measured results (P8-D-R2 configured run)
 
-Final `bash ./mvnw clean verify`: BUILD SUCCESS. 94 suites / 787 tests / 0 failures / 0 errors / 0 skips. Baseline (P8-C) and current builds have 138 identical class entries. Current-JAR correctness: 48 configurations, 192 solves, independently validated. Timing (current JAR): 960 measured solves, 480 pairs over two fresh JVMs; legacy median 1.400 ms, typed median 1.800 ms, median paired typed/legacy ratio 1.266. This sample shows no speedup. The 1.2375 (R1) and 1.212 (P8-D) ratios are historical and not combined.
+Final `bash ./mvnw clean verify`: BUILD SUCCESS. 94 suites / 787 tests / 0 failures / 0 errors / 0 skips. Baseline (P8-C) and P8-D-R2 builds have 138 identical class entries. P8-D-R2 JAR correctness: 48 configurations, 192 solves, independently validated. Timing (P8-D-R2 JAR): 960 measured solves, 480 pairs over two fresh JVMs; legacy median 1.400 ms, typed median 1.800 ms, median paired typed/legacy ratio 1.266. This sample shows no speedup. The 1.2375 (R1) and 1.212 (P8-D) ratios are historical and not combined.
 
 ## Measured results (P8-D configured run, historical)
 
@@ -203,9 +197,8 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 
 ## Scope
 
-- **Phase8 current work:** [REAL_VECTOR_DESIGN.md](docs/REAL_VECTOR_DESIGN.md) records accepted RealVector/RealVectorContinuousProblem and the new opt-in RealVectorNeuralNetworkProblem. Existing continuous/neural List<Double> APIs and all prior types remain unchanged. No separate domain/operator catalog, registry or generic checkpoint codec is added.
-
-- **Binary engine:** characterized packed-binary GAucsd-derived engine, supported DPE/schema behavior and restricted checkpoint replay; unchanged by Phase 7. Direct original-C equivalence remains unverified. See [compatibility boundaries](docs/GAUCSD_COMPATIBILITY.md).
+- **Real vector:** [Real-vector design](docs/REAL_VECTOR_DESIGN.md) records the accepted opt-in continuous and neural-weight adapters. Neural initialization is near `[-1,1]`, evaluation and crossover accept finite correctly sized weights without `[-5,5]` bounds, and mutation projects to `[-5,5]` even at rate zero. Typed null/rate checks remain explicit, with legacy validation and APIs preserved.
+- **Binary compatibility:** Keep the GAucsd packed engine and the six Boolean-list consumers (OneMax, Knapsack, MaxSAT, MaxCut, SetCover and FeatureSelection) with their existing helpers and specialized semantics. The assessed equivalence covers explicit logical index alignment and count with extent, orientation and padding accounted for. Storage formats, RNG draw sequences, and evolutionary trajectories retain their separate semantics. The decision introduces no adapter, wrapper or shared engine. Existing DPE, schema and restricted checkpoint replay behavior is preserved. See [ADR 0002](docs/adr/0002-next-representation-family.md) and [GAucsd compatibility boundaries](docs/GAUCSD_COMPATIBILITY.md). Direct original-C equivalence remains unverified.
 - **Typed domains:** immutable Permutation, PMX/OX/swap, typed TSP/N-Queens/VRP adapters, and existing legacy/list and continuous problems remain. No new representation or domain is added by the gate.
 - **Generic runner:** explicit MIN/MAX, typed variation, four prepared parent selectors, run-owned RNG, optional immutable survivor snapshots, direct-evaluation caps and termination reasons. Old solve overloads retain one-elite generational replacement. Named solveWithReplacement allows generational E or deterministic one-child strict first-worst steady-state. E_direct=N+sum(Mg); rejected steady children still count. Policies use cached scores; result best-ever and current-population observations remain separate. Generic checkpoints are not implemented.
 - **Contracts and examples:** [evolution policies](docs/EVOLUTION_POLICIES.md), [replacement examples](docs/REPLACEMENT_EXAMPLES.md), [permutation guide](docs/PERMUTATION_GUIDE.md), [accounting](docs/EVALUATION_ACCOUNTING.md), [statistics](docs/STATISTICS_SEMANTICS.md). Hidden callback/local-search work is not universally metered.
@@ -243,26 +236,28 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 8 / P8-A | Accepted | Exact existing consumer baseline (c39f3fc) |
 | Phase 8 / P8-B | Accepted | Immutable RealVector and opt-in continuous bridge (e37d9a3) |
 | Phase 8 / P8-C | Accepted | Second neural-vector consumer (cc57e9d) |
+| Phase 8 / P8-D-R1 | Historical corrective submission without separate acceptance | Corrected real-vector benchmark method and supplied standalone examples. The later P8-D-R2 family gate was accepted. |
 | Phase 8 / P8-D-R2 family gate | Accepted (c8e5050) | Real-vector family closed: public-JAR examples, fair benchmark, CountSelected correction; codec and performance work deferred |
 | Phase 8 / P8-E | Accepted (733e5ea after P8-E-R1 seal recovery) | Representation family decision and ADR 0002 (decision accepted; implementation not authorized) |
-| Phase 8 / P8-F | Submitted for review; not accepted | Integer assignment characterization: 36 new JUnit 5 tests, `docs/INTEGER_ASSIGNMENT_CHARACTERIZATION.md` |
-| Phase 8 / P8-F-R1 | Submitted for independent review; not accepted | Complete deterministic characterization: operator audit gaps, all 18 scenarios with full traces; 823 to 833 test identities; P8-F pending; Phase 8 open |
-| Phase 8 / P8-F-R2 | Submitted for independent review; not accepted | Final integer assignment characterization: 837 test identities in 96 suites; 18 scenarios executed twice against literals; operator audit gaps closed; P8-F and P8-F-R1 pending; Phase 8 open |
-| Phase 8 / P8-H | Accepted for advancement | Shared package-private integer assignment operators and two opt-in typed adapters (`IntegerAssignmentGraphColoringProblem`, `IntegerAssignmentBinPackingProblem`); legacy consumers delegate loops with unchanged RNG order; 18 scenarios x 2 consumers pinned to sealed traces; no codecs; Phase 8 open |
-| Phase 8 / P8-I-R1 | Corrective docs-only recovery submitted for independent review; not accepted. Median ratio range corrected to 0.74–0.91 |
-| Phase 8 / P8-I | Submitted for independent review; not accepted | Integer assignment family gate: public-JAR examples, correctness matrix (36 executions), paired timing benchmark (60 pairs), README; persistent codecs deferred; Phase 8 open; ADR 0002 Proposed |
-| Phase 8 / P8-G | Accepted | Immutable bounded `IntegerAssignment` value type with 24 JUnit 5 tests and `docs/INTEGER_ASSIGNMENT_REPRESENTATION.md`; 861 tests in 97 suites; Phase 8 open | Immutable bounded `IntegerAssignment` value type with 24 JUnit 5 tests and `docs/INTEGER_ASSIGNMENT_REPRESENTATION.md`; 861 tests in 97 suites; no consumer migration, operators or codecs; Phase 8 open |
-| Phase 8 — Additional representations | Open; real-vector family under investigation | Other families remain individually decision-gated |
+| Phase 8 / P8-F | Historical characterization | Baseline integer-assignment characterization and 36 JUnit 5 tests. The series evidence is accepted for present closure through the reviewed P8-K audit. |
+| Phase 8 / P8-F-R1 | Historical characterization | Expanded deterministic operator audit and ordered traces for 18 scenarios. |
+| Phase 8 / P8-F-R2 | Historical characterization | Final sealed characterization source and literal expectations. P8-K checked 36 historical executions against 18 keyed expectations. |
+| Phase 8 / P8-G | Accepted for continuation (`6c00f7a`) | Immutable bounded `IntegerAssignment` value type, 24 JUnit 5 tests and representation guide. Its configured run had 861 tests in 97 suites. |
+| Phase 8 / P8-H | Accepted for advancement | Shared package-private operators, two opt-in typed adapters and preserved legacy API/RNG draw order. |
+| Phase 8 / P8-I | Accepted with corrections | Public-JAR examples, 36 correctness executions, 60 paired timing samples and deferred persistent codecs. |
+| Phase 8 / P8-I-R1 | Historical correction and artifact omission | Corrected documentation and the median range to 0.7397–0.9112. Required final build artifacts were omitted. |
+| Phase 8 / P8-I-R2 | Sealed artifact recovery | Supplied the complete archived JAR, test and coverage artifacts. |
+| Phase 8 / P8-K | Accepted under amended CODEX-10 | Binary compatibility decision and archived verification, with earlier gate failures preserved as recorded above. |
+| Phase 8 — Additional representations | Independently accepted and closed December 1, 2026 | Real vector and bounded integer assignment satisfied. Other dispositions and deferrals are recorded above. |
 | Phase 9 — Diversity and islands | Not started | Accurate definitions, deterministic migration and persistence |
 | Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |
 | Phase 11 — Measured optimization | Not started | Profile actual bottlenecks and preserve behavior |
+| Phase 12 — Final documentation | Mandatory, not started | Complete Markdown necessity review, external historical evidence, comprehensive Javadoc, README, scientific references and QGISE methodology |
 
-## Verification commands
+## Evidence and next review
 
-```bash
-bash ./mvnw clean verify
-git status --short
-git log --oneline -5
-```
+The P8-F series was historically submitted without a separate independent acceptance record. Its characterization evidence is accepted for present Phase 8 closure on the strength of reviewed P8-K. No retroactive packet acceptance or date is assigned. The accepted P8-K review archive and the separate P8-CLOSE packet retain the evidence and remaining provenance limits.
 
-The final gate compiles the two unchanged permutation-guide programs, the new replacement example and a standalone integration consumer against the produced JAR only, with javac --release 17. Runtime/JAR versions, commands, exits, outputs and XML are recorded in external evidence. Compiler target/class-file checks are not Java 17 runtime certification. Source archives and checksum manifests are finalized only after the one local documentation commit. Nothing is pushed automatically. Historical P7-D records above describe that accepted gate, not a new P8-A consumer-compilation claim.
+P8-CLOSE is documentation-only. Its checks cover the authorized Markdown diff, unchanged HEAD and index, and preservation of prior evidence. The configured-run metrics in this guide come from their named historical packets.
+
+Phase 12 requires an exhaustive Markdown necessity review, external preservation of historical evidence, meaningful and comprehensive Javadoc and purpose comments for applicable public, private and test declarations, public and internal Javadoc generation, an excellent README, scientific references, and QGISE methodology documentation. P8-CLOSE does not implement Phase 12.
