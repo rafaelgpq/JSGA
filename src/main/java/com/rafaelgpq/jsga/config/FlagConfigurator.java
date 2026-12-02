@@ -68,9 +68,13 @@ public class FlagConfigurator {
 
     /**
      * Validates the runtime settings consumed by the simulator before any run state is created.
+     * The diversity selector accepts both {@code consensus_replacement} and its legacy alias
+     * {@code crowding}, with the same {@code crowding.similarity.threshold} setting.
+     * The opt-in {@code deterministic_crowding} selector has its own packed MaxOnes constraints.
      */
     public void validate() {
-        requireIntRange("population.size", getInt("population.size", Constants.DEFAULT_POPSIZE), value -> value > 0,
+        int populationSize = getInt("population.size", Constants.DEFAULT_POPSIZE);
+        requireIntRange("population.size", populationSize, value -> value > 0,
                 "must be greater than zero");
         int geneLength = getInt("gene.length", Constants.DEFAULT_LENGTH);
         requireIntRange("gene.length", geneLength,
@@ -120,6 +124,13 @@ public class FlagConfigurator {
             }
         }
 
+        String diversityType = getString("diversity.strategy", "").toLowerCase(Locale.ROOT);
+        if ("persistent_islands".equals(diversityType)) {
+            validatePersistentIslands(populationSize, initializationType, selectionType, crossoverType, mutationType);
+        }
+        if ("deterministic_crowding".equals(diversityType)) {
+            validateDeterministicCrowding(populationSize, initializationType, mutationType);
+        }
         getBoolean("elitism.enabled", Constants.DEFAULT_ELITISM_ENABLED);
         getBoolean("mutation.adaptive", false);
         getBoolean("diversity.enabled", false);
@@ -199,10 +210,10 @@ public class FlagConfigurator {
                 getLong("termination.trial_limit", Constants.DEFAULT_TRIAL_LIMIT),
                 value -> value >= 0L, "must not be negative");
 
-        String diversityType = getString("diversity.strategy", "").toLowerCase(Locale.ROOT);
         if (!diversityType.isEmpty()) {
             requireChoice("diversity.strategy", diversityType,
-                    "random_immigrants", "crowding", "fitness_sharing", "island_model");
+                    "random_immigrants", "consensus_replacement", "crowding", "fitness_sharing", "island_model",
+                    "persistent_islands", "deterministic_crowding");
         }
         if (getBoolean("diversity.enabled", false) && diversityType.isEmpty()) {
             throw new IllegalArgumentException("Configuration 'diversity.strategy' is required when diversity is enabled.");
@@ -249,6 +260,77 @@ public class FlagConfigurator {
             }
             requireIntRange("report.interval", getInt("report.interval", Constants.DEFAULT_REPORT_INTERVAL),
                     value -> value > 0, "must be greater than zero");
+        }
+    }
+
+    private void validateDeterministicCrowding(int populationSize, String initializationType, String mutationType) {
+        String mode = "deterministic_crowding";
+        requireChoice("diversity.enabled", Boolean.toString(getBoolean("diversity.enabled", false)), "true");
+        requireChoice("problem", getString("problem", ProblemFactory.DEFAULT_PROBLEM), ProblemFactory.DEFAULT_PROBLEM);
+        requireChoice("mutation.type", mutationType, "bitflip", "swap", "gaussian");
+        requireDoubleRange("gap.size", getDouble("gap.size", Constants.DEFAULT_GAP_SIZE), value -> value == 1.0,
+                "must be one in deterministic_crowding");
+        if ("manual".equals(initializationType)
+                && getString("initialization.genes", "").split(",", -1).length != populationSize) {
+            throw new IllegalArgumentException(
+                    "Configuration 'initialization.genes' must have population.size entries in deterministic_crowding.");
+        }
+        requireDisabled("mutation.adaptive", false, mode);
+        requireDisabled("elitism.enabled", Constants.DEFAULT_ELITISM_ENABLED, mode);
+        requireDisabled("dpe.enabled", false, mode);
+        requireDisabled("fitness_sharing.enabled", false, mode);
+        requireDisabled("schema.enabled", false, mode);
+        requireDisabled("checkpoint.enabled", false, mode);
+        requireDisabled("restart.enabled", false, mode);
+        requireDisabled("termination.done.enabled", Constants.DEFAULT_DONE_TERMINATION_ENABLED, mode);
+        requireDisabled("convergence.enabled", Constants.DEFAULT_CONV_ENABLED, mode);
+        requireIntRange("termination.stagnation.generations",
+                getInt("termination.stagnation.generations", Constants.DEFAULT_STAGNATION_GENERATIONS),
+                value -> value == 0, "must be zero in deterministic_crowding");
+        requireLongRange("termination.trial_limit", getLong("termination.trial_limit", Constants.DEFAULT_TRIAL_LIMIT),
+                value -> value == 0L, "must be zero in deterministic_crowding");
+        isTraceEnabled();
+    }
+
+    private void validatePersistentIslands(int populationSize, String initializationType, String selectionType,
+                                           String crossoverType, String mutationType) {
+        requireChoice("diversity.enabled", Boolean.toString(getBoolean("diversity.enabled", false)), "true");
+        requireChoice("problem", getString("problem", ProblemFactory.DEFAULT_PROBLEM), ProblemFactory.DEFAULT_PROBLEM);
+        requireChoice("selection.type", selectionType, "tournament");
+        requireChoice("crossover.type", crossoverType, "onepoint");
+        requireChoice("mutation.type", mutationType, "bitflip", "gaussian");
+        requireDoubleRange("gap.size", getDouble("gap.size", Constants.DEFAULT_GAP_SIZE), value -> value == 1.0,
+                "must be one in persistent_islands");
+        requireIntRange("island.count", getInt("island.count", 2), value -> value >= 2 && value <= populationSize,
+                "must be between two and population.size in persistent_islands");
+        requireIntRange("island.migration.size", getInt("island.migration.size", 1),
+                value -> value >= 0 && value <= populationSize,
+                "must be between zero and population.size in persistent_islands");
+        if ("manual".equals(initializationType) && getString("initialization.genes", "").split(",", -1).length != populationSize) {
+            throw new IllegalArgumentException("Configuration 'initialization.genes' must have population.size entries in persistent_islands.");
+        }
+        requireDisabled("elitism.enabled", Constants.DEFAULT_ELITISM_ENABLED);
+        requireDisabled("termination.done.enabled", Constants.DEFAULT_DONE_TERMINATION_ENABLED);
+        requireDisabled("convergence.enabled", Constants.DEFAULT_CONV_ENABLED);
+        requireDisabled("dpe.enabled", false);
+        requireDisabled("fitness_sharing.enabled", false);
+        requireDisabled("schema.enabled", false);
+        requireDisabled("report.enabled", Constants.DEFAULT_REPORT_ENABLED);
+        requireIntRange("termination.stagnation.generations",
+                getInt("termination.stagnation.generations", Constants.DEFAULT_STAGNATION_GENERATIONS),
+                value -> value == 0, "must be zero in persistent_islands");
+        requireLongRange("termination.trial_limit", getLong("termination.trial_limit", Constants.DEFAULT_TRIAL_LIMIT),
+                value -> value == 0, "must be zero in persistent_islands");
+        isTraceEnabled();
+    }
+
+    private void requireDisabled(String key, boolean defaultValue) {
+        requireDisabled(key, defaultValue, "persistent_islands");
+    }
+
+    private void requireDisabled(String key, boolean defaultValue, String mode) {
+        if (getBoolean(key, defaultValue)) {
+            throw new IllegalArgumentException("Configuration '" + key + "' must be disabled in " + mode + ".");
         }
     }
 

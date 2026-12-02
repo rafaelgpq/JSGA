@@ -94,9 +94,15 @@ per individual. The `mutation.adaptive` setting adjusts the rate only for
 while unchanged clean individuals retain their cached fitness.
 
 Optional diversity controls are selected with `diversity.enabled` and
-`diversity.strategy`. Random immigrants and consensus-based crowding replace
-individuals with seeded random genomes; the island strategy periodically
-migrates the best individuals around a ring of islands. Fitness sharing uses
+`diversity.strategy`. Random immigrants inject seeded random genomes.
+`consensus_replacement` (legacy alias `crowding`) replaces members whose
+logical-bit Hamming distance from the bitwise-majority genome is strictly below
+`crowding.similarity.threshold` times the genome length. Tied bit votes resolve
+to zero. If every member qualifies, the first member with minimum fitness is
+retained. Replacements use seeded random genomes.
+`island_model` partitions the current generation, periodically migrates the best
+members around a ring, and merges the partitions back into one population.
+These partitions are recreated each generation. Fitness sharing uses
 raw minimization objective values and logical-bit Hamming-distance niches;
 crowded niches move adjusted scores toward the population's worst score.
 Adjusted scores are recomputed without repeating objective evaluations. Set
@@ -104,12 +110,91 @@ Adjusted scores are recomputed without repeating objective evaluations. Set
 schema counts; results go to `<schema.file>.analysis` unless `schema.output`
 is supplied. The schema source file is never overwritten.
 
+Set `diversity.enabled=true` and `diversity.strategy=deterministic_crowding`
+to opt in to parent-based deterministic crowding for packed MaxOnes. It pairs
+population slots at random without replacement, matches the two children by
+logical Hamming distance, and replaces a matched parent only on strict
+objective improvement. Selection settings remain valid configuration entries,
+but mating does not use them. An unpaired slot survives unchanged.
+
+Use `gap.size=1`, random initialization or one manual genome per slot, any
+packed crossover, and nonadaptive bitflip, swap, or Gaussian mutation.
+Disable elitism, DPE, fitness sharing, schema tracking, checkpoint, restart,
+convergence, and done termination. Set the trial and stagnation limits to
+zero. The packed checkpoint format does not bind the evolution mode and is
+therefore unavailable for this selector. Reporting remains available and the
+disabled convergence columns are zero. Generation 0 reports the evaluated
+initial population. A run with `max.generations=1` stops at that boundary.
+
 Packed genomes store the first logical bit in the least-significant bit of the
 first byte. `CheckpointWriter` and `CheckpointReader` persist and restore
 population genomes, fitness, raw fitness, and evaluation flags; older
 three-field population records remain readable. `ReportGenerator` summarizes
 the first nine numeric columns of whitespace-separated report data and rejects
 malformed or non-finite data rows.
+
+### Persistent islands
+
+Opt in to sequential, independently evolving packed MaxOnes islands with a
+separate properties file:
+
+```properties
+diversity.enabled=true
+diversity.strategy=persistent_islands
+population.size=5
+gene.length=4
+seed=0
+initialization.type=manual
+initialization.genes=0000,1000,1100,1111,1110
+selection.type=tournament
+selection.parameter=1
+crossover.type=onepoint
+crossover.rate=0
+mutation.type=bitflip
+mutation.rate=1
+gap.size=1
+elitism.enabled=false
+convergence.enabled=false
+termination.done.enabled=false
+island.count=2
+island.migration.interval=2
+island.migration.size=1
+max.generations=4
+trace=true
+```
+
+Each island owns its population and RNG. Use two or more islands, up to the
+population size. Extra members go to the lowest island IDs. Random
+initialization is supported. Manual initialization takes exactly one genome
+per slot and assigns contiguous slices in island order. The supported
+operators are tournament selection, one-point crossover, and bit-flip or
+Gaussian mutation, with full local replacement. Keep DPE, fitness sharing,
+schema and legacy report output disabled, and leave both early-stop counters
+at zero. The mode supports only the built-in packed MaxOnes objective.
+
+Initialization is epoch zero, and `max.generations` counts completed epochs
+after initialization. On each positive multiple of the migration interval,
+islands send frozen copies of their best members to replace the worst members
+on the next island in the ring. A migration size of zero disables migration.
+With `trace=true`, each new boundary prints local and aggregate statistics.
+The final summary is always printed.
+
+Set `checkpoint.enabled=true` and `checkpoint.file` to a fresh path in an
+existing writable directory. The new versioned text format stores population
+order, cached fitness, evaluation counters, historical best records, and each
+island's RNG including its Gaussian cache. It uses atomic publication at
+epoch zero, every `checkpoint.interval` epochs, and the final epoch. The
+legacy single-population format uses its existing reader and writer.
+
+To resume, enable `restart.enabled` and set `restart.file` to a persistent
+islands checkpoint. Keep the same seed, initializer and evolution settings,
+including the manual genomes when used. The target epoch may stay at the
+saved epoch or increase. Output paths, trace and checkpoint interval may
+change. Resume continues from the next epoch without re-evaluating residents
+or repeating saved migration. Output may use a fresh path or the verified
+restart path. Use a single writer per path. A filesystem without atomic
+publication support causes a checkpoint write to fail. Exact replay is
+supported within the same toolchain and platform.
 
 ## Problem library and demonstrations
 

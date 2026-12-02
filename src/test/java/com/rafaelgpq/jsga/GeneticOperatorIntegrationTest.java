@@ -1,5 +1,9 @@
 package com.rafaelgpq.jsga;
 
+import com.rafaelgpq.jsga.checkpoint.CheckpointReader;
+import com.rafaelgpq.jsga.checkpoint.CheckpointState;
+import com.rafaelgpq.jsga.model.Individual;
+import com.rafaelgpq.jsga.util.DebugUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -140,6 +144,31 @@ class GeneticOperatorIntegrationTest {
     }
 
     @Test
+    void consensusReplacementAndCrowdingProduceIdenticalSeededCheckpoints() throws Exception {
+        CheckpointState initial = assertConsensusCheckpointParity(0);
+        assertThat(initial.getEvaluationCount()).isEqualTo(4L);
+        assertThat(initial.getRandomState()).containsExactly(193L, 0L, 0L, 0L);
+        assertThat(initial.getPopulation().getAll()).extracting(
+                individual -> DebugUtils.toBinaryString(individual.getGene(), 13))
+                .containsExactly("0000000000000", "0000000000000", "0000000000000", "0000000000000");
+
+        CheckpointState afterReplacement = assertConsensusCheckpointParity(1);
+        // Rank selection and zero-rate variation leave the four zero genomes unchanged.
+        // Consensus replacement keeps index zero and reevaluates the three new genomes.
+        assertThat(afterReplacement.getPopulation().getAll()).extracting(
+                individual -> DebugUtils.toBinaryString(individual.getGene(), 13))
+                .containsExactly("0000000000000", "0000010001101", "1101000001001", "0111111010001");
+        assertThat(afterReplacement.getPopulation().getAll()).extracting(Individual::getFitness)
+                .containsExactly(0.0, -4.0, -5.0, -8.0);
+        assertThat(afterReplacement.getEvaluationCount()).isEqualTo(7L);
+        // Eight primitive rank draws, six draws across both shuffles, four crossover gate draws,
+        // and six replacement byte draws.
+        assertThat(afterReplacement.getRandomState()).containsExactly(-3084005441886510407L, 24L, 0L, 0L);
+
+        assertConsensusCheckpointParity(2);
+    }
+
+    @Test
     void simulatorValidatesDiversityStrategyAndSupportsRandomInitialization() throws Exception {
         Path invalidConfig = writeBaseConfig("invalid-diversity");
         Properties invalidProperties = load(invalidConfig);
@@ -226,6 +255,55 @@ class GeneticOperatorIntegrationTest {
 
         assertThat(Files.readString(schemaPath)).isEqualTo("1############\n");
         assertThat(Files.readAllLines(resultsPath)).hasSize(4);
+    }
+
+    private CheckpointState assertConsensusCheckpointParity(int generation) throws Exception {
+        Path canonical = writeConsensusCheckpoint("consensus_replacement", generation);
+        Path legacy = writeConsensusCheckpoint("crowding", generation);
+        // The checkpoint has no selector, timestamp, or path metadata. Compare every byte,
+        // including ordered logical genomes, both fitness values, dirty flags and the RNG snapshot.
+        assertThat(Files.readAllBytes(canonical)).as("checkpoint for generation %d", generation)
+                .containsExactly(Files.readAllBytes(legacy));
+        CheckpointState state = new CheckpointReader().readCheckpointState(canonical.toString(), 13, 4);
+        assertThat(state.getGeneration()).isEqualTo(generation);
+        assertThat(state.getPopulation().getAll()).allSatisfy(individual -> {
+            assertThat(individual.needsEvaluation()).isFalse();
+            assertThat(individual.getRawFitness()).isEqualTo(individual.getFitness());
+        });
+        return state;
+    }
+
+    private Path writeConsensusCheckpoint(String selector, int generation) throws Exception {
+        Path checkpoint = tempDir.resolve(selector + "-" + generation + ".chk");
+        Path config = tempDir.resolve(selector + "-" + generation + ".properties");
+        // Successive generation limits expose each checkpoint. Bit-flip at rate zero is
+        // independent of that limit, as are the other operators used in this fixture.
+        Files.writeString(config, """
+                population.size=4
+                gene.length=13
+                max.generations=%d
+                seed=193
+                problem=com.rafaelgpq.jsga.problem.MaxOnesProblem
+                initialization.type=manual
+                initialization.genes=0000000000000,0000000000000,0000000000000,0000000000000
+                selection.type=rank
+                gap.size=1
+                crossover.type=onepoint
+                crossover.rate=0
+                mutation.type=bitflip
+                mutation.rate=0
+                elitism.enabled=false
+                convergence.enabled=false
+                termination.done.enabled=false
+                diversity.enabled=true
+                diversity.strategy=%s
+                crowding.similarity.threshold=0.3
+                checkpoint.enabled=true
+                checkpoint.interval=1
+                checkpoint.file=%s
+                """.formatted(generation + 1, selector, checkpoint));
+        runSimulator(config);
+        return checkpoint;
     }
 
     private Path writeConfig(String crossoverType, String mutationType) throws Exception {

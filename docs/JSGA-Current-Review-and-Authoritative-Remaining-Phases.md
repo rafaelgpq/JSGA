@@ -1,6 +1,162 @@
 # JSGA authoritative continuation specification
 
-## Latest independent review — uploaded `JSGA.zip`, October 7, 2026 (America/New_York)
+## Controlling continuation — December 1, 2026 (America/New_York)
+
+Phase 8 is independently accepted and published at `phase-8-complete`
+(`7bee1faf4af156515fbe0848547993b081ead475`). P9-A through P9-G are
+independently accepted. The reviewer accepted Phase 9 closure on December 1,
+2026 (America/New_York), with P9-CLOSE review archive SHA-256
+`1c02aa941068c7f4ddcc82aa7fe8d0889bcdd36ad9ed3f44bc1147386460716d`.
+Publication requires separate remote verification. See the
+[current status](../PHASE-CONTINUATION-STATUS.md) and [packed mode usage](../README.md).
+Phase 10 requires verified Phase 9 publication and separate authorization.
+
+This continuation supersedes earlier execution, submission and sequencing
+instructions below, including the October ledger, immediate Phase 0B task and
+agent workflow. The [older seven-phase roadmap](JSGA-Development-Roadmap.md)
+is historical and its numbering is separate. The coexistence charter,
+earlier plans, accepted dispositions and historical records remain available
+below. Preserve GAucsd and GAlib-inspired capabilities independently.
+Comprehensive final documentation belongs exclusively to Phase 12.
+Phases 10 and 11 still require accurate usage and release notes for their
+authorized work.
+
+### Phase 10 — Release readiness
+
+- Audit supported APIs and configuration, clean checkout and build, CI,
+  dependencies and plugins, packaging, release metadata, reproducibility and
+  compatibility. Verify actual source licenses, attribution and redistribution
+  rights, including any GAlib material. Establish a supported runtime matrix by
+  running it. Java 21 is the official build/runtime. Release 17 bytecode alone
+  does not certify a Java 17 runtime.
+- Compile and run representative external consumers against the produced public
+  JAR without a source-tree classpath. Document exact build, consumer and
+  reproduction commands. Plan quality experiments with known or exact optima
+  where available, fixed seeds, equal direct evaluation budgets and explicit
+  objective direction and accounting. Evaluate correctness, stochastic quality
+  and timing separately.
+- Require green regression, existing coverage floors, golden compatibility
+  and checkpoint/restart checks, reproducible consumer and release evidence,
+  verified attribution and documented limitations. Obtain review and separate
+  authorization before publishing a version or to any registry. Phase 10
+  acceptance and the Git checkpoint precede Phase 11.
+
+### Phase 11 — Measured optimization
+
+- Freeze the pre-optimization baseline and profile before changing code.
+  Optimize measured hotspots only. Preserve deterministic trajectories,
+  ownership, evaluation accounting and APIs unless separately authorized.
+  Scope architecture or build adjustments to demonstrated needs.
+- Control warmup, use multiple JVM forks, fix workloads and seeds, match
+  evaluation budgets and retain environment metadata and raw results. Report
+  distributions and uncertainty, distinguishing runtime, allocation and
+  convergence. Preserve negative results and the historical typed-path
+  slowdown. Reject regressions and unjustified complexity. An unchanged outcome
+  is valid when evidence does not justify optimization.
+- Require full regression, golden and checkpoint equivalence, public consumer
+  checks, fair before/after evidence and documented tradeoffs. Phase 11
+  acceptance and the Git checkpoint precede Phase 12.
+
+### Phase 12 — Comprehensive documentation
+
+This mandatory final phase is exclusively documentation. Preserve algorithm
+and runtime behavior. Report defects for separate authorization. Scope
+documentation tooling or build configuration changes explicitly to the needs
+of this phase.
+
+1. Use one central root README.md as a concise entry point and navigation hub.
+   Aim for approximately six meaningful topics or pages with flexible scope:
+   Getting Started, User Guide, Supported Problems and Runnable Examples,
+   Architecture and Developer Guide, Scientific Evaluation, and API Reference.
+   Use progressive disclosure, consistent terminology, relative links,
+   previous/next/home navigation and a table of contents where helpful. Keep
+   full guides out of the README.
+2. Inventory all Markdown and consolidate overlaps. Merge or split where it
+   improves use, retaining unique knowledge, links and examples. Keep historical
+   phase evidence separately with provenance and a retrieval index. Preserve
+   sealed evidence. Remove internal packet identifiers and obsolete agent
+   workflow instructions from public prose. Retain scientific provenance and
+   attribution and distinguish public and maintainer material.
+3. Document applicable packages with `package-info.java`, and cover classes,
+   interfaces, enums, records, constructors, methods, fields, constants, type
+   parameters, internal/private declarations, and test and helper declarations.
+   Explain intent, invariants, preconditions and postconditions, parameters,
+   results, exceptions, units, objective direction, ownership and mutability,
+   thread safety, randomness, accounting, defaults, compatibility and restart
+   limits. Test documentation explains purpose and oracle. Audit declarations
+   and justify exceptions such as trivial inherited documentation. Use
+   `@param`, `@return`, `@throws`, `@see`, `{@link}` and `{@inheritDoc}`
+   correctly, keeping implementation detail out of public contracts where
+   appropriate.
+4. Generate public and complete developer Javadoc editions from the same source.
+   Include nonpublic and private production declarations and applicable test
+   and helper material in the developer documentation, with a separate test
+   reference if useful. Link README and guide topics directly to generated
+   classes and members, with links back where helpful. Verify actual member
+   anchors and relative paths. Use the generated API as the reference.
+   Validate doclint, navigation, links, examples and both editions. Resolve
+   actionable warnings.
+5. Deliver a professional searchable site with consistent navigation, accessible
+   contrast, usable mobile and desktop layouts, code blocks, diagrams where
+   helpful and versioned API links. Evaluate existing tooling and choose the
+   simplest maintainable approach. MkDocs Material and GitHub Pages are
+   candidates. Document local build and publication and verify deployment
+   when authorized. Keep secrets and incidental build output out of Git.
+6. Explain GAucsd heritage, GAlib-inspired design and differences, verified
+   primary references and attribution, mathematical notation, algorithms,
+   representation/operator compatibility, objective direction, termination and
+   evaluation budgets, RNG/restart boundaries, and limitations. Use the
+   established QGISE definition and sources. If they are absent, ask for
+   clarification before defining the term or claiming results. Include
+   reproducible benchmark configurations, seeds, environment, raw-data
+   provenance, scripts, and plots of convergence versus evaluations,
+   distributions, success rates where defined, and runtime and scaling where
+   measured. Keep uncertainty, negative results and empirical limits explicit.
+7. Require a documentation inventory and migration map, validated internal links
+   and generated class/member anchors, no stale public phase identifiers, both
+   API editions, examples tested against the released artifact, an accurate
+   supported/deferred matrix, license and reference audit, reproducible
+   benchmark instructions, searchable site build and navigation review, and
+   full regression and coverage gates following comment or tooling changes.
+   Verify Java semantics are preserved. The site build is one part of the
+   gate. Independent acceptance precedes the Git checkpoint.
+
+### Mandatory phase-end Git governance for Phases 9–12
+
+After independent acceptance of each phase, verify intended changes, the
+destination remote and branch, remote ancestry and tag availability. Fetch
+and inspect divergence and outgoing commits. Explicitly stage approved files
+only and commit with a descriptive message. Create the corresponding annotated
+tag at the accepted commit: `phase-9-complete`, `phase-10-complete`,
+`phase-11-complete` or `phase-12-complete`. Stop on divergence, tag collisions
+or push rejection. Preserve existing work, history and tags. Use a non-force
+atomic push of the branch and explicit tag where supported. Verify local HEAD,
+remote branch and remote peeled annotated tag agree, using
+`git ls-remote origin 'refs/tags/<tag>^{}'` for the peeled ref. Verify a clean
+index and worktree and synchronized upstream. Record actual commands, output
+and hashes. Keep evidence archives, target outputs, IDE metadata, credentials
+and unrelated files outside the checkpoint. Start the next phase only after
+remote verification. This closure authorizes no Git mutation. Phase 8 remote
+verification was already established by its terminal evidence.
+
+### Final Windows verification after Phase 12 publication
+
+Windows verification is the final cross-platform gate, with no Phase 13.
+On the Lenovo ThinkPad preserve local work, verify origin and branch, fetch
+and fast-forward-only pull the accepted Phase 12 commit. Verify a clean
+checkout and equality with the remote branch and peeled Phase 12 tag. Use
+installed Temurin 21 and IntelliJ IDEA with Java language and compiler release
+17, using the Maven wrapper. Record `java -version`, `javac -version`,
+`.\mvnw.cmd -v` and `.\mvnw.cmd clean verify`. Verify accepted test identities,
+coverage floors, the golden fixture, supported checkpoint/restart,
+representative public JAR examples, README, site, Javadoc and links. Report
+actual results and platform differences including path, encoding, newline and
+shell assumptions. Archive bytes may vary by platform. Report defects for
+separate authorization. Back up external evidence separately from Git. Final
+acceptance requires review of the Windows results. If blocked, request a
+bounded recovery.
+
+## Historical independent review — uploaded `JSGA.zip`, October 7, 2026 (America/New_York)
 
 **Verdict: changes required; remain in Phase 0B closure. Do not start Phase 2 yet.**
 
@@ -29,7 +185,7 @@ bash mvnw clean verify
 
 It stopped before compilation because Maven Central DNS could not resolve the JaCoCo plugin. This is an environmental verification block, not evidence of a code failure or success. Copilot must produce a fresh `./mvnw clean verify` result from the exact source commit it packages, plus readable Surefire and JaCoCo summaries generated by that run.
 
-### Current phase ledger
+### Historical October phase ledger
 
 | Work | Source status | Review status | Required next action |
 | --- | --- | --- | --- |
@@ -39,7 +195,7 @@ It stopped before compilation because Maven Central DNS could not resolve the Ja
 | Phase 2 run-scoped randomness | Not implemented | Not started | Wait for Phase 0B approval |
 | Phases 3–11 | Not implemented under this plan | Not started | Follow their prerequisites and review gates |
 
-### Immediate authorized task: Phase 0B closure only
+### Historical immediate task: Phase 0B closure only
 
 1. Correct `docs/GAUCSD_COMPATIBILITY.md` and phase reports. DPE means **Dynamic Parameter Encoding**, not Deme-Parallel Evaluation. Separate original GAucsd capabilities from JSGA extensions and GAlib-inspired candidates. Replace unsupported “equivalent” claims with `characterized`, `intentional difference`, or `unverified` and cite source/test evidence.
 2. Replace `GoldenRunSphereTest` rather than repairing its private pseudo-engine. The current test never reads its fixture, implements an evolution loop different from `MainSimulator`, uses ceil/max-one replacement while production GapHandler truncates, compares the final population with itself as “initial versus final,” and never updates its `best` variable. Its fixture therefore contains `Best: Infinity`. Exercise the real production lifecycle through `MainSimulator` or the smallest existing production boundary; do not duplicate GA behavior inside the test.
@@ -141,7 +297,7 @@ The ZIP includes 48 Surefire XML suites totaling **318 tests, 0 failures, 0 erro
 - Existing `MainSimulatorProblemTest.checkpointRestartReplaysTheSameNextGenerationAsAnUninterruptedRun` supplies a real production replay test. Preserve it and map its exact scope. It checks a next-generation output block; it does not prove all statistics, best-set history, stopping history, DPE/schema restart state, or every operator mode. Existing configuration rejects some unsupported restart combinations; document and test those limits rather than advertise them as supported.
 - No permutation subsystem or broad GAlib feature implementation has yet been added. That is appropriate while the baseline remains unaccepted.
 
-### Immediate phase: 0B closure, in reviewable increments
+### Historical immediate phase: 0B closure, in reviewable increments
 
 1. **Correct records:** amend compatibility mapping and phase reports, label hypothesis versus demonstrated equivalence, and fold invented Phase 0C work into Phase 0B closure. Update the authoritative roadmap link. Do not discard useful tests.
 2. **Strengthen RNG tests:** add small test-only scripted/counting helpers in the relevant package; verify Rank, SUS and Gap exact draws/results/parent independence. Cover null RNG with population size one in both gap overloads. Avoid production API expansion.
@@ -165,7 +321,7 @@ Use this dependency order: **0A documentation corrections → Phase 1 fix verifi
 
 Phase 2: instance-owned StatefulRandom, RNG inventory/migration, interleaved-run isolation and snapshot/replay; RunRandom facade only with a responsibility. Phase 3: minimal typed operators/objective direction. Phase 4: immutable permutations, OX/PMX/swap, explicit local search, TSP. Phase 5: VRP/N-Queens reuse and evidence-gated extra operators. Phases 6–9: justified shared semantics, evolution policies, other representations and accurate diversity/islands. Phase 10: fair benchmarks/release. Phase 11: measured optimization/refactoring. Detailed activities, class shapes, tests, dependencies and gates follow in the complete specification.
 
-## Instructions to Copilot Auto
+## Historical instructions to Copilot Auto
 
 This document is the authoritative implementation specification for the JSGA repository. Read the entire document before editing any file. Inspect the actual repository and reconcile this specification with the current code; existing source is authoritative for filenames and behavior, while this document is authoritative for goals, constraints, ordering, and acceptance criteria.
 
@@ -173,7 +329,7 @@ This document is the authoritative implementation specification for the JSGA rep
 
 If the repository differs materially from the reviewed October 7, 2026 `JSGA.zip` snapshot at commit `246034a`, report the differences before making assumptions. Never discard user changes, rewrite Git history, use destructive Git commands, or edit generated build output.
 
-## Mandatory review with ChatGPT after every phase
+## Historical phase review instructions
 
 Rafael wants to return to this conversation with a fresh JSGA ZIP after every phase. This is a required implementation checkpoint, including baseline follow-ups, conditional phases, and final optimization. Copilot must not automatically continue to the next phase.
 
@@ -908,6 +1064,6 @@ Completed / Blocked / Partially completed
 
 If blocked, stop. Do not bypass tests, weaken assertions, disable coverage, delete compatibility behavior, or silently change defaults.
 
-## 24. Immediate instruction
+## 24. Historical immediate instruction
 
 Execute only the Phase 0B closure work in the review update at the beginning of this document. Preserve the completed selector fixes. Do not begin Phase 2 or GAlib-inspired features until this closure is reviewed and Rafael approves advancement.

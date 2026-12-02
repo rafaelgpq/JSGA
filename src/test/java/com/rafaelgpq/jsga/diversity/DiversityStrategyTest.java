@@ -4,12 +4,19 @@ import com.rafaelgpq.jsga.model.Individual;
 import com.rafaelgpq.jsga.model.Population;
 import com.rafaelgpq.jsga.model.PopulationFactory;
 import com.rafaelgpq.jsga.util.RandomUtils;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
 
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class DiversityStrategyTest {
@@ -72,6 +79,51 @@ class DiversityStrategyTest {
                 .contains((byte) 1, (byte) 2);
         assertThat(population.getAll().stream().filter(individual ->
                 individual.getGene()[0] == 1 || individual.getGene()[0] == 2).count()).isEqualTo(4);
+    }
+
+    @Test
+    void unevenRingMigratesTwoFrozenElitesAndPreservesCachedStateAndOwnership() {
+        Population population = islandFixture(40, 25, 90, -20, 10, 5, -30, 55);
+        population.get(1).setNeedsEvaluation(true);
+        population.get(3).setNeedsEvaluation(true);
+        population.get(5).setNeedsEvaluation(true);
+        population.get(6).setNeedsEvaluation(true);
+        List<Individual> originals = List.copyOf(population.getAll());
+        List<Tuple> originalState = originals.stream().map(DiversityStrategyTest::islandState).toList();
+        long[] randomBefore = RandomUtils.snapshot();
+
+        new IslandModelStrategy(3, 2, 2, 8, 8).apply(population, 1);
+
+        // A sends 7,4 to B, B sends 5,2 to C, and C sends 6,3 to A.
+        // Selecting B's outbound members after A's arrivals would send 7,4 onward instead.
+        assertThat(population.size()).isEqualTo(8);
+        assertThat(population.getAll()).extracting(DiversityStrategyTest::islandState).containsExactly(
+                tuple(6, 5.0, -6.0, true), tuple(3, 90.0, -3.0, false), tuple(7, -30.0, -7.0, true),
+                tuple(4, -20.0, -4.0, true), tuple(5, 10.0, -5.0, false), tuple(7, -30.0, -7.0, true),
+                tuple(5, 10.0, -5.0, false), tuple(2, 25.0, -2.0, true));
+        assertThat(originals).extracting(DiversityStrategyTest::islandState).containsExactlyElementsOf(originalState);
+        assertIndependentIslandCopies(originals, population);
+        assertThat(RandomUtils.snapshot()).containsExactly(randomBefore);
+    }
+
+    @Test
+    void migrationBreaksSourceCutoffAndDestinationTiesByLocalSlotOrder() {
+        Population population = islandFixture(10, 20, 6, 10, 40, 6, 0, 40);
+
+        new IslandModelStrategy(3, 1, 2, 8, 8).apply(population, 0);
+
+        assertThat(population.getAll()).extracting(DiversityStrategyTest::genomeId)
+                .containsExactly(3, 6, 7, 2, 7, 1, 2, 5);
+    }
+
+    @Test
+    void migrationSizeIsLimitedByEachSourceAndDestinationSize() {
+        Population population = islandFixture(40, 25, 90, -20, 10, 5, -30, 55);
+
+        new IslandModelStrategy(3, 1, 3, 8, 8).apply(population, 0);
+
+        assertThat(population.getAll()).extracting(DiversityStrategyTest::genomeId)
+                .containsExactly(6, 3, 7, 4, 1, 7, 5, 2);
     }
 
     @Test
@@ -238,21 +290,26 @@ class DiversityStrategyTest {
 
     @Test
     void islandModelSkipsMigrationWhenNotDueDisabledOrOnlyOneIsland() {
-        Population population = population(4, 8);
-        for (int i = 0; i < population.size(); i++) {
-            population.get(i).setGene(new byte[]{(byte) i});
-            population.get(i).setFitness(i);
+        IslandModelStrategy interval = new IslandModelStrategy(2, 2, 1, 8, 4);
+        for (int generation : new int[]{0, 2}) {
+            Population population = islandFixture(4, 1, 3, 2);
+            interval.apply(population, generation);
+            assertThat(population.getAll()).extracting(DiversityStrategyTest::genomeId)
+                    .containsExactly(1, 3, 2, 4);
         }
-        new IslandModelStrategy(2, 2, 1, 8, 4).apply(population, 0);
-        new IslandModelStrategy(2, 1, 0, 8, 4).apply(population, 0);
-        new IslandModelStrategy(1, 1, 1, 8, 4).apply(population, 0);
-        assertThat(population.size()).isEqualTo(4);
-        assertThatThrownBy(() -> new IslandModelStrategy(1, 1, 0, 8, 1).apply(population, 0))
+        Population disabled = islandFixture(4, 1, 3, 2);
+        new IslandModelStrategy(2, 1, 0, 8, 4).apply(disabled, 0);
+        assertThat(disabled.getAll()).extracting(DiversityStrategyTest::genomeId).containsExactly(1, 3, 2, 4);
+        Population singleIsland = islandFixture(4, 1, 3, 2);
+        new IslandModelStrategy(1, 1, 1, 8, 4).apply(singleIsland, 0);
+        assertThat(singleIsland.getAll()).extracting(DiversityStrategyTest::genomeId).containsExactly(1, 2, 3, 4);
+
+        assertThatThrownBy(() -> new IslandModelStrategy(1, 1, 0, 8, 1).apply(singleIsland, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Population size");
         assertThatThrownBy(() -> new IslandModelStrategy(1, 1, 0, 8, 4).apply(null, 0))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new IslandModelStrategy(1, 1, 0, 8, 4).apply(population, -1))
+        assertThatThrownBy(() -> new IslandModelStrategy(1, 1, 0, 8, 4).apply(singleIsland, -1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Generation");
         assertThatThrownBy(() -> new IslandModelStrategy(1, 0, 0, 8, 4))
@@ -272,6 +329,41 @@ class DiversityStrategyTest {
         assertThatThrownBy(() -> new IslandModelStrategy(2, 1, 1, 8, 4).apply(nullMember, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("invalid");
+    }
+
+    private static Population islandFixture(double... fitness) {
+        Population population = population(fitness.length, 8);
+        for (int i = 0; i < fitness.length; i++) {
+            int id = i + 1;
+            Individual individual = population.get(i);
+            set(individual, new byte[]{(byte) id}, fitness[i]);
+            individual.setRawFitness(-id);
+        }
+        return population;
+    }
+
+    private static int genomeId(Individual individual) {
+        assertThat(individual.getGeneLength()).isEqualTo(8);
+        assertThat(individual.getGene()).hasSize(1);
+        return Byte.toUnsignedInt(individual.getGene()[0]);
+    }
+
+    private static Tuple islandState(Individual individual) {
+        return tuple(genomeId(individual), individual.getFitness(), individual.getRawFitness(),
+                individual.needsEvaluation());
+    }
+
+    private static void assertIndependentIslandCopies(List<Individual> originals, Population merged) {
+        Set<Individual> individuals = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<byte[]> genomes = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Individual original : originals) {
+            individuals.add(original);
+            genomes.add(original.getGene());
+        }
+        for (Individual result : merged.getAll()) {
+            assertThat(individuals.add(result)).as("distinct individual for genome %d", genomeId(result)).isTrue();
+            assertThat(genomes.add(result.getGene())).as("distinct array for genome %d", genomeId(result)).isTrue();
+        }
     }
 
     private static Population population(int size, int geneLength) {

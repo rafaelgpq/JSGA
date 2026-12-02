@@ -13,6 +13,87 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FlagConfiguratorTest {
 
+    private static final String DETERMINISTIC_CROWDING_SETTINGS = """
+            diversity.enabled=true
+            diversity.strategy=DeTeRmInIsTiC_CrOwDiNg
+            population.size=3
+            gene.length=2
+            elitism.enabled=false
+            convergence.enabled=false
+            termination.done.enabled=false
+            """;
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "crossover.type=onepoint\nmutation.type=bitflip",
+            "crossover.type=twopoint\nmutation.type=swap",
+            "crossover.type=uniform\nmutation.type=gaussian",
+            "selection.type=roulette\nselection.parameter=0.25\nreport.enabled=true",
+            "initialization.type=manual\ninitialization.genes=00,01,11"
+    })
+    void validatesDeterministicCrowdingOptionsAndKeepsSpelling(String options) throws IOException {
+        FlagConfigurator config = configFile(DETERMINISTIC_CROWDING_SETTINGS + options + "\n");
+        config.validate();
+        assertThat(config.getString("diversity.strategy", "")).isEqualTo("DeTeRmInIsTiC_CrOwDiNg");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "diversity.enabled=false", "gap.size=0.5", "problem=com.rafaelgpq.jsga.problem.SphereProblem",
+            "elitism.enabled=true", "dpe.enabled=true", "fitness_sharing.enabled=true", "schema.enabled=true",
+            "checkpoint.enabled=true", "restart.enabled=true", "convergence.enabled=true",
+            "termination.done.enabled=true", "termination.trial_limit=1", "termination.stagnation.generations=1",
+            "mutation.type=adaptivebitflip", "mutation.adaptive=true",
+            "selection.type=unsupported", "selection.parameter=0",
+            "initialization.genes=00,01\ninitialization.type=manual",
+            "initialization.genes=00,01,10,11\ninitialization.type=manual"
+    })
+    void rejectsIncompatibleDeterministicCrowdingOptions(String option) throws IOException {
+        FlagConfigurator config = configFile(DETERMINISTIC_CROWDING_SETTINGS + option + "\n");
+        assertThatThrownBy(config::validate).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(option.split("=", 2)[0]);
+    }
+
+    private static final String PERSISTENT_SETTINGS = """
+            diversity.enabled=true
+            diversity.strategy=PeRsIsTeNt_IsLaNdS
+            population.size=3
+            gene.length=2
+            elitism.enabled=false
+            convergence.enabled=false
+            termination.done.enabled=false
+            """;
+
+    @Test
+    void validatesMixedCasePersistentIslandsAndKeepsItsConfiguredSpelling() throws IOException {
+        FlagConfigurator config = configFile(PERSISTENT_SETTINGS + "mutation.type=GAUSSIAN\nisland.count=3\n");
+        config.validate();
+        assertThat(config.getString("diversity.strategy", "")).isEqualTo("PeRsIsTeNt_IsLaNdS");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "diversity.enabled=false", "population.size=1", "island.count=4", "island.migration.size=4",
+            "problem=com.rafaelgpq.jsga.problem.SphereProblem", "selection.type=rank",
+            "crossover.type=uniform", "mutation.type=swap", "gap.size=0.5", "elitism.enabled=true",
+            "convergence.enabled=true", "termination.done.enabled=true", "termination.trial_limit=1",
+            "termination.stagnation.generations=1", "dpe.enabled=true", "fitness_sharing.enabled=true",
+            "schema.enabled=true", "report.enabled=true"
+    })
+    void rejectsIncompatiblePersistentIslandOptions(String option) throws IOException {
+        FlagConfigurator config = configFile(PERSISTENT_SETTINGS + option + "\n");
+        String field = option.startsWith("population.size=") ? "island.count" : option.split("=", 2)[0];
+        assertThatThrownBy(config::validate).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(field);
+    }
+
+    @Test
+    void persistentManualInitializationRequiresExactlyOneGenomePerSlot() throws IOException {
+        FlagConfigurator config = configFile(PERSISTENT_SETTINGS
+                + "initialization.type=manual\ninitialization.genes=00,01\n");
+        assertThatThrownBy(config::validate)
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("initialization.genes");
+    }
+
     @Test
     void requiresNonEmptyConfigurationPathAndExposesLegacyFlags() throws IOException {
         assertThatThrownBy(() -> new FlagConfigurator(" "))
@@ -142,6 +223,42 @@ class FlagConfiguratorTest {
         assertThatThrownBy(config::validate)
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("diversity.strategy");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"consensus_replacement", "crowding", "CoNsEnSuS_RePlAcEmEnT", "CROWDING"})
+    void validatesConsensusReplacementNamesAndThresholds(String selector) throws IOException {
+        String settings = "diversity.enabled=true\ndiversity.strategy=" + selector + "\n";
+        for (String threshold : new String[]{"0", "1"}) {
+            FlagConfigurator config = configFile(settings + "crowding.similarity.threshold=" + threshold + "\n");
+            config.validate();
+            assertThat(config.getString("diversity.strategy", "")).isEqualTo(selector);
+        }
+        for (String threshold : new String[]{"-0.01", "1.01", "NaN", "Infinity"}) {
+            FlagConfigurator config = configFile(settings + "crowding.similarity.threshold=" + threshold + "\n");
+            assertThatThrownBy(config::validate)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("crowding.similarity.threshold");
+        }
+    }
+
+    @Test
+    void validatesConfiguredDiversitySettingsEvenWhenDisabled() throws IOException {
+        configFile("diversity.enabled=false\n").validate();
+        configFile("diversity.enabled=false\ndiversity.strategy=consensus_replacement\n").validate();
+        configFile("diversity.enabled=false\ndiversity.strategy=crowding\n").validate();
+        FlagConfigurator invalidThreshold = configFile("diversity.enabled=false\n"
+                + "diversity.strategy=consensus_replacement\ncrowding.similarity.threshold=-0.01\n");
+        assertThatThrownBy(invalidThreshold::validate)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("crowding.similarity.threshold");
+        for (boolean enabled : new boolean[]{true, false}) {
+            FlagConfigurator unsupported = configFile("diversity.enabled=" + enabled
+                    + "\ndiversity.strategy=unsupported\n");
+            assertThatThrownBy(unsupported::validate)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("diversity.strategy");
+        }
     }
 
     @Test

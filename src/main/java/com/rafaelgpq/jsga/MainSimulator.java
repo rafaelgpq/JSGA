@@ -8,6 +8,7 @@ import com.rafaelgpq.jsga.config.FlagConfigurator;
 import com.rafaelgpq.jsga.core.DoneChecker;
 import com.rafaelgpq.jsga.core.Recombination;
 import com.rafaelgpq.jsga.diversity.CrowdingStrategy;
+import com.rafaelgpq.jsga.diversity.DeterministicCrowding;
 import com.rafaelgpq.jsga.diversity.DiversityStrategy;
 import com.rafaelgpq.jsga.diversity.IslandModelStrategy;
 import com.rafaelgpq.jsga.diversity.RandomImmigrantsStrategy;
@@ -34,25 +35,65 @@ import com.rafaelgpq.jsga.track.BestSetManager;
 import com.rafaelgpq.jsga.util.*;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
 
 import static com.rafaelgpq.jsga.config.Constants.DEFAULT_MAX_GENERATIONS;
 
 public class MainSimulator {
     public static void main(String[] args) throws IOException {
+        main(args, null);
+    }
+
+    /** Allows package tests to read each packed population boundary and its RNG snapshot. */
+    static void main(String[] args, BiConsumer<Population, long[]> observeBoundary) throws IOException {
         if (args.length > 1) {
             throw new IllegalArgumentException("Usage: MainSimulator [path/to/jsga.properties]");
         }
         String configPath = args.length == 0 ? "jsga.properties" : args[0];
         FlagConfigurator config = new FlagConfigurator(configPath);
         config.validate();
-        run(config);
+        if ("persistent_islands".equalsIgnoreCase(config.getString("diversity.strategy", ""))) {
+            runPersistentIslands(config, Path.of(configPath));
+        } else {
+            run(config, observeBoundary);
+        }
     }
 
-    private static void run(FlagConfigurator config) throws IOException {
+    private static void runPersistentIslands(FlagConfigurator config, Path configPath) throws IOException {
+        PersistentIslandRunner.Settings settings = new PersistentIslandRunner.Settings(
+                config.getInt("population.size", Constants.DEFAULT_POPSIZE),
+                config.getInt("gene.length", Constants.DEFAULT_LENGTH),
+                config.getInt("island.count", 2),
+                config.getLong("seed", Constants.DEFAULT_SEED),
+                config.getInt("island.migration.interval", 10),
+                config.getInt("island.migration.size", 1),
+                config.getDouble("selection.parameter", Constants.DEFAULT_SELECTION_PARAMETER),
+                config.getDouble("crossover.rate", Constants.DEFAULT_CROSSOVER_RATE),
+                config.getString("mutation.type", Constants.DEFAULT_MUTATION_TYPE).toLowerCase(Locale.ROOT),
+                config.getDouble("mutation.rate", Constants.DEFAULT_MUTATION_RATE));
+        List<String> genes = "manual".equalsIgnoreCase(config.getString("initialization.type", Constants.DEFAULT_INITIALIZATION_TYPE))
+                ? Arrays.stream(config.getString("initialization.genes", "").split(",", -1)).map(String::trim).toList()
+                : null;
+        int target = config.getInt("max.generations", DEFAULT_MAX_GENERATIONS);
+        Path restart = config.getBoolean("restart.enabled", false) ? Path.of(config.getString("restart.file", "")) : null;
+        PersistentIslandCheckpoint codec = new PersistentIslandCheckpoint(settings, genes);
+        PersistentIslandRunner runner = restart == null ? null : codec.read(restart, target);
+        boolean checkpointEnabled = config.getBoolean("checkpoint.enabled", false);
+        PersistentIslandCheckpoint.Output output = checkpointEnabled
+                ? codec.output(Path.of(config.getString("checkpoint.file", "")), configPath, restart) : null;
+        if (runner == null) {
+            runner = genes == null ? PersistentIslandRunner.random(settings) : PersistentIslandRunner.manual(settings, genes);
+        }
+        runner.runTo(target, restart == null, config.isTraceEnabled(),
+                checkpointEnabled ? config.getInt("checkpoint.interval", 1) : 1, output);
+    }
+
+    private static void run(FlagConfigurator config, BiConsumer<Population, long[]> observeBoundary) throws IOException {
         InputPrinter.printConfiguration(config);
 
         int popSize = config.getInt("population.size", Constants.DEFAULT_POPSIZE);
@@ -112,12 +153,15 @@ public class MainSimulator {
 
         DiversityStrategy diversityStrategy = null;
         String diversityType = config.getString("diversity.strategy", "").toLowerCase(Locale.ROOT);
-        if (config.getBoolean("diversity.enabled", false) && !"fitness_sharing".equals(diversityType)) {
+        boolean deterministicCrowding = "deterministic_crowding".equals(diversityType);
+        if (config.getBoolean("diversity.enabled", false) && !deterministicCrowding
+                && !"fitness_sharing".equals(diversityType)) {
             switch (diversityType) {
                 case "random_immigrants":
                     diversityStrategy = new RandomImmigrantsStrategy(
                             config.getInt("random_immigrants.count", 0), geneLength, runRandom);
                     break;
+                case "consensus_replacement":
                 case "crowding":
                     diversityStrategy = new CrowdingStrategy(geneLength,
                             config.getDouble("crowding.similarity.threshold", 0.3), runRandom);
@@ -147,7 +191,7 @@ public class MainSimulator {
         String selectionType = config.getString("selection.type", Constants.DEFAULT_SELECTION_TYPE)
                 .toLowerCase(Locale.ROOT);
         double selectionParam = config.getDouble("selection.parameter", Constants.DEFAULT_SELECTION_PARAMETER);
-        Selection selection = SelectionFactory.create(selectionType, selectionParam);
+        Selection selection = deterministicCrowding ? null : SelectionFactory.create(selectionType, selectionParam);
 
         Recombination recombination = new Recombination(runRandom);
         recombination.configure(crossover, crossoverRate, mutation);
@@ -201,7 +245,7 @@ public class MainSimulator {
                     config.getDouble("schema.worst_fitness", 0.0));
         }
 
-        Population nextGen = PopulationFactory.create(popSize, geneLength);
+        Population nextGen = deterministicCrowding ? null : PopulationFactory.create(popSize, geneLength);
         GapHandler gapHandler = new GapHandler();
         int evaluationsOnLoad = evaluator.evaluate(population);
         long totalEvaluations = restoredEvaluationCount >= 0
@@ -228,6 +272,9 @@ public class MainSimulator {
             double bestFitness = population.get(bestIndex).getFitness();
             bestSet.trySave(population.get(bestIndex), generation, totalEvaluations);
             DebugUtils.printPopulation(population, generation);
+            if (observeBoundary != null) {
+                observeBoundary.accept(population, runRandom.snapshot());
+            }
 
             if (checkpointWriter != null && (generation % checkpointInterval == 0
                     || generation + 1 >= maxGenerations)) {
@@ -272,6 +319,14 @@ public class MainSimulator {
 
             if (generation + 1 >= maxGenerations) {
                 break;
+            }
+
+            if (deterministicCrowding) {
+                DeterministicCrowding.Result result = DeterministicCrowding.evolve(
+                        population, crossover, crossoverRate, mutation, problem, runRandom);
+                population = result.survivors();
+                totalEvaluations += result.evaluations();
+                continue;
             }
 
             selection.select(population, nextGen, runRandom);
