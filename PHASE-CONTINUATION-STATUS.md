@@ -2,6 +2,54 @@
 
 This living guide is the current snapshot. Historical reports retain the evidence and limitations of their own reviews.
 
+## Current Phase 10 decision
+
+- **P10-E accepted, P10-F skipped:** Option B is controlling. Exact DPE restart
+  and all remaining nonessential GAucsd/GAlib enhancements are deferred.
+- **P10-G accepted:** Use the consolidated regression and compatibility
+  preflight and its reuse decision.
+- **P10-H and recovery:** Preflight accepted. Preserve the original execution
+  FAIL-STOP at the generated DPE log and the R1 FAIL-STOP at synthetic fixture
+  setup. The maintainer accepted R2's private configuration-only candidate.
+  Its two isolated offline JARs
+  matched byte-for-byte at
+  `1e6d491ffeebc30f6fcf8569157ef78e82cb8321ae46322dc43318b6f4109085`.
+  All 1,022 tests in 104 suites passed with exact identities, six exact
+  coverage counters and no adverse outcomes. All 22 packaged CLI dispositions
+  passed on Java 17 and Java 21. The Java 17 scope was external consumers.
+- **P10-I accepted for reviewed integration:** The maintainer confirmed the
+  reviewer actually inspected the uploaded ZIP, checksum, 17 entries, CRC,
+  all 16 manifest digests, standalone report and manifest, exact four-path
+  diff and preservation inventories. The accepted live configuration matches
+  the private candidate. The live target JAR predates integration.
+- **Verification provenance:** The successful builds and runtime checks were
+  executed by Codex in the private P10-H sequence. In P10-CLOSE, Codex
+  verified archived XML, JARs, logs and fixtures by reading preserved bytes.
+  Earlier conversation claims of independent archive or XML inspection
+  without actual inspection are not relied on. Acceptance and independent
+  artifact inspection are recorded separately. Preserve all sealed reports.
+- **Release and preservation:** GAucsd redistribution rights, attribution and
+  approved notice packaging remain unresolved. Public redistribution is
+  blocked. The standing content-only Finder exception applies exclusively to
+  `/Users/rafaelpadron/IdeaProjects/JSGA-EVIDENCE/.DS_Store` with mode 0644.
+  Preserve original inventories, leave that file untouched and record each
+  observed change separately.
+- **P10-CLOSE accepted:** The maintainer confirmed the independent Python
+  review of the uploaded ZIP, all 23 entries, CRC, all 22 manifest digests,
+  standalone records, actual configuration diff and preservation inventories.
+  Phase 10 is privately technically complete.
+- **Private checkpoint and next review:** P10-CHECKPOINT is a local-only commit
+  and annotated tag `phase-10-private-complete`. Public release approval and
+  final Windows verification remain outstanding, along with GAucsd rights,
+  attribution and approved notices. Stop for independent checkpoint review and
+  explicit authorization before Phase 11. Follow the
+  [controlling roadmap](docs/JSGA-Current-Review-and-Authoritative-Remaining-Phases.md)
+  for Phase 11 measured optimization, post-completion Phases 11-II and 11-III,
+  repository-only Finder cleanup before Phase 12, comprehensive Phase 12
+  documentation, final ThinkPad verification and the exact post-Phase-12
+  manager and numbered roadmap requirements. Future test hygiene can scope
+  the golden Sphere DPE log to temporary output. No Phase 11 work has started.
+
 ## Current snapshot
 
 - **P8-K accepted:** The independent reviewer accepted the binary compatibility decision under amended CODEX-10. The review archive is `JSGA-P8-K-REVIEW.zip`, SHA-256 `1ae139b869a975b81e0710784cd5e0e5f764a9ec4499ae1202eb0a2658986885`.
@@ -253,7 +301,7 @@ Command: `bash ./mvnw clean verify`, Maven wrapper 3.9.6, runtime Oracle Java 25
 | Phase 8 / P8-K | Accepted under amended CODEX-10 | Binary compatibility decision and archived verification, with earlier gate failures preserved as recorded above. |
 | Phase 8 — Additional representations | Independently accepted and closed December 1, 2026 | Real vector and bounded integer assignment satisfied. Other dispositions and deferrals are recorded above. |
 | Phase 9 — Diversity and islands | Independently accepted December 1, 2026. Publication requires remote verification. | Consensus alias parity, transient and persistent islands, packed parent-based deterministic crowding, typed persistence deferred |
-| Phase 10 — Release readiness | Not started | Runtime/release certification, attribution, examples and benchmarks |
+| Phase 10 — Release readiness | Private technical completion accepted in P10-CLOSE | Local-only P10-CHECKPOINT. GAucsd rights, attribution, approved notices, Windows verification and public release remain gated. |
 | Phase 11 — Measured optimization | Not started | Profile actual bottlenecks and preserve behavior |
 | Phase 12 — Final documentation | Mandatory, not started | Complete Markdown necessity review, external historical evidence, comprehensive Javadoc, README, scientific references and QGISE methodology |
 

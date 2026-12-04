@@ -41,7 +41,84 @@ authorized work.
   authorization before publishing a version or to any registry. Phase 10
   acceptance and the Git checkpoint precede Phase 11.
 
+#### Phase 10 packet dispositions and release hold
+
+Option B remains controlling. P10-E's selective audit was accepted. Exact DPE
+restart (GAUCSD-19) and remaining nonessential GAucsd/GAlib enhancements are
+deferred. P10-F was intentionally skipped without implementation. P10-G's
+consolidated regression and compatibility preflight was accepted.
+
+The maintainer accepted the P10-H preflight. P10-H execution passed the fresh
+Maven Wrapper checksum controls and the first offline build, then stopped on
+the generated root-level DPE log. P10-H-R1 stopped at synthetic control
+temporary-directory setup. Preserve both original FAIL-STOP records and the
+sealed verifiers. P10-H-R2 passed all 11 inventory controls, completed the
+preserved lane A verification, ran the sole remaining offline lane B build,
+and passed packaged consumers on Temurin 17 and 21. The accepted
+P10-H-R2 review ZIP SHA-256 is
+`6c5b5680095185752eea3cf48b934982b080401fc76347d40670bb6c03ab20ad`.
+
+P10-I integrates the validated checksum pin in
+`.mvn/wrapper/maven-wrapper.properties` and the fixed
+`project.build.outputTimestamp` value `2026-12-02T01:04:17Z` in `pom.xml`.
+Wrapper 3.3.4, Maven 3.9.6, Java compilation release 17, dependencies, plugins
+and existing source and tests remain unchanged. The two isolated private
+candidate JARs matched byte-for-byte on the pinned macOS/Temurin 21 toolchain
+using the default offline build command. The live `target/` JAR predates this
+integration and is not the validated candidate. Java 17 evidence is limited
+to packaged consumers. The checksum secures fresh Wrapper downloads. Validate
+existing cached distributions separately.
+
+GAucsd redistribution rights, attribution and approved source/binary notices
+remain open. Public redistribution and publication remain blocked. Keep the
+GAucsd-derived packed engine and GAlib-inspired typed capabilities independently
+usable and native Java, with sharing only where semantics agree. Technical
+readiness, release rights, and publication decisions are separate gates.
+
+#### P10-CLOSE verification provenance and disposition
+
+The maintainer confirmed that the P10-I reviewer actually opened the uploaded
+ZIP and inspected its checksum, 17 entries, CRC, complete 16-record manifest,
+standalone report and manifest, integration diff, and preservation inventories.
+That review accepted P10-I for its four-file integration scope. Earlier
+conversation statements about independent archive or XML checks without actual
+inspection do not establish independent verification. Packet acceptance is a
+decision with a scope, and should be recorded separately from the checks
+performed by Codex and any separately documented reviewer inspections.
+Historical reports and original failure records remain preserved.
+
+Codex executed the recorded private configuration builds and candidate
+consumer gates in P10-H and its recoveries. P10-CLOSE rechecked stored XML,
+JARs, logs and fixtures without new builds, tests or consumer execution.
+The maintainer confirmed that the independent P10-CLOSE reviewer used Python
+to verify the uploaded ZIP checksum, all 23 entries, CRC and all 22 manifest
+records, and inspected the actual configuration diff, preservation inventories
+and reconciliation reports. The maintainer accepted Phase 10 as privately
+technically complete.
+
+P10-CHECKPOINT is the authorized local-only handoff on `main`, with annotated
+tag `phase-10-private-complete`. GAucsd redistribution rights, attribution,
+approved notices, final Windows verification and public release approval remain
+outstanding. The live target remains a historical artifact. Stop for independent
+checkpoint review and explicit approval before Phase 11.
+
+#### Standing evidence preservation exception
+
+Only `/Users/rafaelpadron/IdeaProjects/JSGA-EVIDENCE/.DS_Store` has a standing
+exception for content-only changes with mode 0644 during the remaining
+completion phases, including P10-CLOSE and Phases 11 and 12. Record each
+observed change separately, retain the original historical inventories, and
+leave the file untouched. This exception applies to no other evidence or
+repository path, Git index, reference, or live build artifact.
+
 ### Phase 11 — Measured optimization
+
+Before entry, independently review P10-CHECKPOINT and obtain explicit
+permission to begin measured optimization. Pin the accepted source
+bytes, test identities, six counters, golden fixture, JAR/class digests, replay
+fixtures, toolchain and workload. Agree on the measured target and regression
+bounds before implementation. Record CPU and allocation profiles and a
+repeatable bottleneck before proposing any change.
 
 - Freeze the pre-optimization baseline and profile before changing code.
   Optimize measured hotspots only. Preserve deterministic trajectories,
@@ -57,6 +134,23 @@ authorized work.
   checks, fair before/after evidence and documented tradeoffs. Phase 11
   acceptance and the Git checkpoint precede Phase 12.
 
+Phase 11-II comparative scientific benchmarking and Phase 11-III advanced JVM
+and memory optimization are post-completion work. Keep their research and
+experiments outside the current completion path. A potential later test
+hygiene improvement is to direct the golden Sphere test's generated DPE log
+to a scoped temporary output path, with golden and locale coverage preserved
+and no silent production logging change.
+
+### Repository hygiene immediately before Phase 12
+
+After Phase 11 and before Phase 12, inventory unnecessary `.DS_Store` files
+inside JSGA only, excluding `.git` and the external `JSGA-EVIDENCE` tree.
+Distinguish tracked, untracked and ignored files. Review tracked removals,
+preserve history and existing artifacts, then remove only approved paths.
+Verify that the root `.gitignore` covers nested locations with representative
+`git check-ignore` checks and inspect tracked exceptions. Verify source and
+binary distribution exclusions independently of ignore rules.
+
 ### Phase 12 — Comprehensive documentation
 
 This mandatory final phase is exclusively documentation. Preserve algorithm
@@ -64,19 +158,22 @@ and runtime behavior. Report defects for separate authorization. Scope
 documentation tooling or build configuration changes explicitly to the needs
 of this phase.
 
-1. Use one central root README.md as a concise entry point and navigation hub.
+1. Retain necessary root documents. Use the central root `README.md` as a
+   concise entry point and navigation hub.
    Aim for approximately six meaningful topics or pages with flexible scope:
    Getting Started, User Guide, Supported Problems and Runnable Examples,
    Architecture and Developer Guide, Scientific Evaluation, and API Reference.
    Use progressive disclosure, consistent terminology, relative links,
    previous/next/home navigation and a table of contents where helpful. Keep
-   full guides out of the README.
+   full guides out of the README. Provide beginner, intermediate and
+   advanced learning paths that lead into the appropriate guides.
 2. Inventory all Markdown and consolidate overlaps. Merge or split where it
    improves use, retaining unique knowledge, links and examples. Keep historical
    phase evidence separately with provenance and a retrieval index. Preserve
    sealed evidence. Remove internal packet identifiers and obsolete agent
    workflow instructions from public prose. Retain scientific provenance and
-   attribution and distinguish public and maintainer material.
+   attribution and distinguish public and maintainer material. Archive
+   valuable material with provenance before removing redundant copies.
 3. Document applicable packages with `package-info.java`, and cover classes,
    interfaces, enums, records, constructors, methods, fields, constants, type
    parameters, internal/private declarations, and test and helper declarations.
@@ -105,14 +202,25 @@ of this phase.
 6. Explain GAucsd heritage, GAlib-inspired design and differences, verified
    primary references and attribution, mathematical notation, algorithms,
    representation/operator compatibility, objective direction, termination and
-   evaluation budgets, RNG/restart boundaries, and limitations. Use the
-   established QGISE definition and sources. If they are absent, ask for
-   clarification before defining the term or claiming results. Include
+   evaluation budgets, RNG/restart boundaries, and limitations. Explain
+   motivation, theory and algorithm steps with defined mathematical notation,
+   worked calculations and accessible diagrams. Reference verified Java
+   classes, methods, settings and tests. Label implemented and deferred
+   capabilities, and separate illustrative examples from measured results.
+   Use the established QGISE definition and sources. If they are absent,
+   ask for clarification before defining the term or claiming results. Include
    reproducible benchmark configurations, seeds, environment, raw-data
    provenance, scripts, and plots of convergence versus evaluations,
    distributions, success rates where defined, and runtime and scaling where
    measured. Keep uncertainty, negative results and empirical limits explicit.
-7. Require a documentation inventory and migration map, validated internal links
+7. Prefer canonical executable example source and references over duplicated
+   snippets. Include complete imports, prerequisites, commands, configuration,
+   seeds, expected output, interpretation, limits, troubleshooting and
+   scientific references. Compile and run the examples under the approved
+   Phase 12 verification and validate claims against the implementation. Keep
+   the docs accessible, traceable and reproducible. Apply DRY, KISS and
+   YAGNI to the documentation structure and tooling.
+8. Require a documentation inventory and migration map, validated internal links
    and generated class/member anchors, no stale public phase identifiers, both
    API editions, examples tested against the released artifact, an accurate
    supported/deferred matrix, license and reference audit, reproducible
@@ -121,10 +229,29 @@ of this phase.
    Verify Java semantics are preserved. The site build is one part of the
    gate. Independent acceptance precedes the Git checkpoint.
 
+### Post-Phase-12 project planning
+
+After Phase 12 is fully complete and GitHub documentation is verified when
+rights permit, create the exact unnumbered
+`MISSING-JSGA-FEATURES-PROJECTS-MANAGER.md` and prioritized, self-contained
+numbered Markdown roadmaps. Cover deferred GAucsd/GAlib capabilities and exact
+DPE restart, additional problems, scientific research, Phase 11-II benchmarking,
+Phase 11-III JVM and memory work, and academic dissemination. Also plan a
+separate Spring Boot REST server consuming `jsga.jar`, a React UI, cloud
+deployment and native Python PSGA as distinct projects where appropriate.
+
+Explain ordering, priorities, real dependencies, risks, quality gates,
+licensing, repository boundaries and resumption. Favor scientific merit,
+engineering quality and resume/interview value. Avoid artificial dependencies:
+Python PSGA does not require React, and an API service can be checked before
+cloud deployment. These project-management documents belong to that future
+checkpoint.
+
 ### Mandatory phase-end Git governance for Phases 9–12
 
-After independent acceptance of each phase, verify intended changes, the
-destination remote and branch, remote ancestry and tag availability. Fetch
+After independent acceptance, separate Git authorization and applicable
+rights clearance, verify intended changes, the destination remote and branch,
+remote ancestry and tag availability. Fetch
 and inspect divergence and outgoing commits. Explicitly stage approved files
 only and commit with a descriptive message. Create the corresponding annotated
 tag at the accepted commit: `phase-9-complete`, `phase-10-complete`,
@@ -135,13 +262,17 @@ remote branch and remote peeled annotated tag agree, using
 `git ls-remote origin 'refs/tags/<tag>^{}'` for the peeled ref. Verify a clean
 index and worktree and synchronized upstream. Record actual commands, output
 and hashes. Keep evidence archives, target outputs, IDE metadata, credentials
-and unrelated files outside the checkpoint. Start the next phase only after
-remote verification. This closure authorizes no Git mutation. Phase 8 remote
-verification was already established by its terminal evidence.
+and unrelated files outside the checkpoint. Advance the public phase
+checkpoint only after remote verification. While rights block publication,
+use independently reviewed private technical checkpoints and obtain explicit
+approval before starting any subsequent phase. Neither a private checkpoint
+nor P10-I authorizes Git mutation. Phase 8 remote verification was already
+established by its terminal evidence.
 
-### Final Windows verification after Phase 12 publication
+### Final Windows verification after authorized Phase 12 publication
 
 Windows verification is the final cross-platform gate, with no Phase 13.
+Record it as pending while public Git or distribution rights are unresolved.
 On the Lenovo ThinkPad preserve local work, verify origin and branch, fetch
 and fast-forward-only pull the accepted Phase 12 commit. Verify a clean
 checkout and equality with the remote branch and peeled Phase 12 tag. Use

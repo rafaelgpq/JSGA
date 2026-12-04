@@ -11,6 +11,7 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.build.outputTimestamp>2026-12-02T01:04:17Z</project.build.outputTimestamp>
     </properties>
 
     <dependencies>
