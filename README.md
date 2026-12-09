@@ -14,6 +14,106 @@ Latest retained-baseline verification: 1,022 tests in 104 suites; zero failures,
 
 The [GAucsd compatibility map](docs/GAUCSD_COMPATIBILITY.md) defines the evidence and limitations for the binary engine. Direct C/Java equivalence has not been established in this snapshot. The typed runner is a JSGA addition; its APIs and counters must not be treated as interchangeable with the binary simulator's.
 
+
+## Visual documentation and scientific results
+
+Explore the figures directly on GitHub. The following visualizations use the existing Phase 12 evidence; they are not new experiments. Conceptual and mathematical illustrations are distinguished from measured results in the Visual Atlas.
+
+- [Visual Atlas (HTML source)](site/visual-atlas.html)
+- [Scientific experiment register (HTML source)](site/guides/10-scientific-study-register.html)
+- [Scientific evidence and underlying datasets](documentation/research-evidence/)
+- [Software engineering verification (HTML source)](site/guides/11-software-engineering-verification.html)
+- [Hosted documentation — available after GitHub Pages deployment](https://rafaelgpq.github.io/JSGA/)
+
+### Highlights
+
+**Architecture — two distinct Java engines**
+
+![Architecture — two distinct Java engines](site/assets/architecture.svg)
+
+**Evolutionary cycle — conceptual illustration**
+
+![Evolutionary cycle — conceptual illustration](site/assets/evolution-cycle.svg)
+
+**Binary marginal entropy — mathematical illustration**
+
+![Binary marginal entropy — mathematical illustration](site/assets/binary-entropy.svg)
+
+**Replacement policy comparison**
+
+![Replacement policy comparison](site/assets/policy-comparison.svg)
+
+**Objective evaluation ledger**
+
+![Objective evaluation ledger](site/assets/evaluation-ledger.svg)
+
+**Traveling Salesman tour**
+
+![Traveling Salesman tour](site/assets/tsp-tour.svg)
+
+**Checkpoint continuity**
+
+![Checkpoint continuity](site/assets/restart.svg)
+
+**Packed-binary population diversity**
+
+![Packed-binary population diversity](site/assets/packed-diversity.svg)
+
+**Deceptive-trap optimum discoveries**
+
+![Deceptive-trap optimum discoveries](site/assets/trap-success.svg)
+
+**Deceptive-trap final diversity**
+
+![Deceptive-trap final diversity](site/assets/trap-diversity.svg)
+
+<details>
+<summary>All nine scientific study plots</summary>
+
+**Selection — historical study distributions**
+
+![Selection — historical study distributions](documentation/research-evidence/studies/selection/group-distributions.svg)
+
+**Diversity — historical study distributions**
+
+![Diversity — historical study distributions](documentation/research-evidence/studies/diversity/group-distributions.svg)
+
+**Equal evaluation cap — historical study distributions**
+
+![Equal evaluation cap — historical study distributions](documentation/research-evidence/studies/equal-cap/group-distributions.svg)
+
+**Problem families — historical study distributions**
+
+![Problem families — historical study distributions](documentation/research-evidence/studies/families/group-distributions.svg)
+
+**OneMax — historical study distributions**
+
+![OneMax — historical study distributions](documentation/research-evidence/studies/onemax/group-distributions.svg)
+
+**Packed representations — historical study distributions**
+
+![Packed representations — historical study distributions](documentation/research-evidence/studies/packed/group-distributions.svg)
+
+**Restart — historical study distributions**
+
+![Restart — historical study distributions](documentation/research-evidence/studies/restart/group-distributions.svg)
+
+**Distance metrics — historical study distributions**
+
+![Distance metrics — historical study distributions](documentation/research-evidence/studies/distances/group-distributions.svg)
+
+**Deceptive trap — historical study distributions**
+
+![Deceptive trap — historical study distributions](documentation/research-evidence/studies/trap/group-distributions.svg)
+
+</details>
+
+### Software engineering verification
+
+![Retained-baseline Java coverage](documentation/research-evidence/java-coverage.svg)
+
+Interpretation, limitations, and provenance are documented in the accompanying guides. Public redistribution and native qualification restrictions remain unchanged.
+
 ## Why JSGA?
 
 - **Explicit compatibility boundaries.** Regression tests characterize seeded JSGA behavior, including gap sizing, adaptive mutation, Gray-coded DPE and reports. The compatibility map distinguishes inspected Java behavior, intentional differences and unverified original-C equivalence; passing Java tests does not establish C parity.
