@@ -6,18 +6,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for ScriptedRandomGenerator test helper.
- *
- * Verifies that the test helper correctly:
- * - Tracks consumption of doubles and bounded integers
- * - Validates scripted values against bounds
- * - Records requested bounds for Fisher-Yates verification
- * - Defensively copies supplied arrays
- * - Rejects null inputs
- * - Fails clearly when scripts are exhausted
+ * Verifies the deterministic random test double itself so operator tests can rely on its literal values, consumption counts and diagnostics.
  */
 class ScriptedRandomGeneratorTest {
 
+    /**
+     * Requires three scripted doubles to be returned in order: 0.1, 0.5, 0.9.
+     */
     @Test
     void nextDoubleReturnsScriptedValues() {
         double[] draws = {0.1, 0.5, 0.9};
@@ -28,6 +23,9 @@ class ScriptedRandomGeneratorTest {
         assertThat(gen.nextDouble()).isEqualTo(0.9);
     }
 
+    /**
+     * Requires exhaustion on the second double call when only one was supplied, with the expected diagnostic fragments.
+     */
     @Test
     void nextDoubleThrowsWhenExhausted() {
         var gen = new ScriptedRandomGenerator(new double[]{0.1});
@@ -38,6 +36,9 @@ class ScriptedRandomGeneratorTest {
                 .hasMessageContainingAll("exhausted", "call #2", "only 1");
     }
 
+    /**
+     * Requires integer script 0,1,2 under bound three to replay exactly.
+     */
     @Test
     void nextIntBoundReturnsScriptedValues() {
         int[] values = {0, 1, 2};
@@ -48,6 +49,9 @@ class ScriptedRandomGeneratorTest {
         assertThat(gen.nextInt(3)).isEqualTo(2);
     }
 
+    /**
+     * Requires rejection of value three under bound three after one successful draw.
+     */
     @Test
     void nextIntBoundValidatesValueAgainstBound() {
         int[] values = {0, 3, 2};  // 3 is outside [0,3)
@@ -59,6 +63,9 @@ class ScriptedRandomGeneratorTest {
                 .hasMessageContainingAll("value 3", "outside", "[0,3)");
     }
 
+    /**
+     * Requires rejection of zero bound with a positive-bound diagnostic.
+     */
     @Test
     void nextIntBoundRejectsZeroOrNegativeBound() {
         var gen = new ScriptedRandomGenerator(new double[0], new int[]{0});
@@ -68,6 +75,9 @@ class ScriptedRandomGeneratorTest {
                 .hasMessageContainingAll("bound must be positive");
     }
 
+    /**
+     * Requires exhaustion on the second bounded integer call when only one was supplied.
+     */
     @Test
     void nextIntBoundThrowsWhenExhausted() {
         var gen = new ScriptedRandomGenerator(new double[0], new int[]{1});
@@ -78,6 +88,9 @@ class ScriptedRandomGeneratorTest {
                 .hasMessageContainingAll("exhausted", "call #2", "only 1");
     }
 
+    /**
+     * Requires requested bounds 5,4,3,2,5 in the original call order.
+     */
     @Test
     void tracksBoundsSequence() {
         int[] values = {0, 1, 2, 0, 1};
@@ -92,6 +105,9 @@ class ScriptedRandomGeneratorTest {
         assertThat(gen.getRequestedBounds()).containsExactly(5, 4, 3, 2, 5);
     }
 
+    /**
+     * Intentionally supplies an incorrect expected bound at position one and checks the mismatch diagnostic.
+     */
     @Test
     void assertRequestedBoundsFailsOnMismatch() {
         int[] values = {0, 1, 2};
@@ -106,6 +122,9 @@ class ScriptedRandomGeneratorTest {
                 .hasMessageContainingAll("position 1", "expected 3", "got 4");
     }
 
+    /**
+     * Checks exact consumption assertion succeeds at two draws and fails at three.
+     */
     @Test
     void assertDoubleConsumption() {
         var gen = new ScriptedRandomGenerator(new double[]{0.1, 0.5, 0.9});
@@ -119,6 +138,9 @@ class ScriptedRandomGeneratorTest {
                 .hasMessageContainingAll("Expected 3", "consumed 2");
     }
 
+    /**
+     * Checks exact integer consumption assertion succeeds at one draw and fails at two.
+     */
     @Test
     void assertIntConsumption() {
         var gen = new ScriptedRandomGenerator(new double[0], new int[]{0, 1, 2});
@@ -131,6 +153,9 @@ class ScriptedRandomGeneratorTest {
                 .hasMessageContainingAll("Expected 2", "consumed 1");
     }
 
+    /**
+     * Mutates the original double script after construction and requires the original first value to be returned.
+     */
     @Test
     void defensivelyCopiesToubles() {
         double[] original = {0.1, 0.5};
@@ -141,6 +166,9 @@ class ScriptedRandomGeneratorTest {
         assertThat(gen.nextDouble()).isEqualTo(0.1);
     }
 
+    /**
+     * Mutates the original integer script after construction and requires the original first value to be returned.
+     */
     @Test
     void defensivelyCopiesToInts() {
         int[] original = {0, 1};
@@ -151,6 +179,9 @@ class ScriptedRandomGeneratorTest {
         assertThat(gen.nextInt(2)).isEqualTo(0);
     }
 
+    /**
+     * Requires null double-array rejection identifying nextDoubles.
+     */
     @Test
     void rejectsNullDoubleArray() {
         assertThatThrownBy(() -> new ScriptedRandomGenerator((double[]) null))
@@ -158,6 +189,9 @@ class ScriptedRandomGeneratorTest {
                 .hasMessageContaining("nextDoubles");
     }
 
+    /**
+     * Requires null integer-array rejection identifying nextInts.
+     */
     @Test
     void rejectsNullIntArray() {
         assertThatThrownBy(() -> new ScriptedRandomGenerator(new double[0], null))
@@ -165,6 +199,9 @@ class ScriptedRandomGeneratorTest {
                 .hasMessageContaining("nextInts");
     }
 
+    /**
+     * Checks the double counter advances from zero through two as values are consumed.
+     */
     @Test
     void getDoubleConsumption() {
         var gen = new ScriptedRandomGenerator(new double[]{0.1, 0.5, 0.9});
@@ -176,6 +213,9 @@ class ScriptedRandomGeneratorTest {
         assertThat(gen.getDoubleConsumption()).isEqualTo(2);
     }
 
+    /**
+     * Checks the integer counter advances from zero through two as values are consumed.
+     */
     @Test
     void getIntConsumption() {
         var gen = new ScriptedRandomGenerator(new double[0], new int[]{0, 1, 2});
@@ -187,6 +227,9 @@ class ScriptedRandomGeneratorTest {
         assertThat(gen.getIntConsumption()).isEqualTo(2);
     }
 
+    /**
+     * Interleaves double and integer calls and checks independent counters and final exact consumption.
+     */
     @Test
     void mixedDoubleAndIntConsumption() {
         double[] doubles = {0.1, 0.5};

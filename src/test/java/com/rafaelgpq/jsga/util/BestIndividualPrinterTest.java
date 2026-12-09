@@ -15,12 +15,21 @@ import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Verifies exact minimum-fitness reporting and absence of output for empty populations, for console and file sinks.
+ */
 @ResourceLock(Resources.SYSTEM_OUT)
 class BestIndividualPrinterTest {
 
+    /**
+     * JUnit-managed temporary directory isolating file fixtures from the working repository.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Captures stdout for a two-member population and an empty one; requires exactly one formatted line identifying score -2 and packed byte 03.
+     */
     @Test
     void printsTheMinimumFitnessIndividualAndSilentlyHandlesEmptyPopulation() {
         Population population = population();
@@ -38,6 +47,10 @@ class BestIndividualPrinterTest {
                 .isEqualTo("Best Individual (Fitness -2.000000): 03 \n");
     }
 
+    /**
+     * Prewrites a line, appends the best candidate and calls the empty-population path; requires the exact combined file contents.
+     * @throws Exception for fixture or file failure
+     */
     @Test
     void appendsBestIndividualToFileAndDoesNothingForEmptyPopulation() throws Exception {
         Path output = tempDir.resolve("best.txt");
@@ -49,6 +62,10 @@ class BestIndividualPrinterTest {
                 .isEqualTo("previous\nBest Individual (Fitness -2.000000): 03 \n");
     }
 
+    /**
+     * Creates two eight-bit candidates with bytes 01 and 03 and scores 2 and -2.
+     * @return population with a unique minimization winner
+     */
     private static Population population() {
         Population population = PopulationFactory.create(2, 8);
         population.get(0).setGene(new byte[]{0x01});

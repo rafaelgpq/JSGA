@@ -16,14 +16,23 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Tests packed recombination orchestration, validation and defensive ownership with deliberately malformed or in-place operator implementations.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class RecombinationTest {
 
+    /**
+     * Resets the shared legacy random stream to seed 17 before each test.
+     */
     @BeforeEach
     void seedRandomGenerator() {
         RandomUtils.initialize(17L);
     }
 
+    /**
+     * Applies configured operators to a three-member nine-bit population and checks dirty-state transitions, retained parent objects and original genome contents.
+     */
     @Test
     void configuredOperatorsInvalidateChangedOffspringAndPreserveParents() {
         Population population = PopulationFactory.create(3, 9);
@@ -52,6 +61,9 @@ class RecombinationTest {
         assertThat(population.getAll().stream().filter(Individual::needsEvaluation).count()).isEqualTo(2);
     }
 
+    /**
+     * Checks unconfigured use and invalid population or operator settings fail with their expected diagnostics.
+     */
     @Test
     void requiresConfigurationAndRejectsInvalidOperatorSettings() {
         Recombination unconfigured = new Recombination();
@@ -91,6 +103,9 @@ class RecombinationTest {
         assertThat(rejectedConfigurationCalls).hasValue(0);
     }
 
+    /**
+     * Uses a counting crossover at rate zero and requires no crossover calls and no invalidation of unchanged candidates.
+     */
     @Test
     void zeroCrossoverRateDoesNotInvokeCrossoverOrInvalidateUnchangedIndividuals() {
         Population population = PopulationFactory.create(2, 8);
@@ -112,6 +127,9 @@ class RecombinationTest {
         assertThat(population.get(1).needsEvaluation()).isFalse();
     }
 
+    /**
+     * Attempts invalid reconfiguration and checks the previous valid crossover is still used instead of the rejected replacement.
+     */
     @Test
     void invalidReconfigurationLeavesThePreviousValidConfigurationIntact() {
         Population population = PopulationFactory.create(2, 8);
@@ -139,6 +157,9 @@ class RecombinationTest {
         assertThat(population.get(1).getGene()).containsExactly((byte) 2);
     }
 
+    /**
+     * Requires malformed crossover results to be rejected before replacing either member of the pair.
+     */
     @Test
     void rejectsMalformedCrossoverResultsBeforeReplacingTheParentPair() {
         Population population = PopulationFactory.create(2, 8);
@@ -157,6 +178,9 @@ class RecombinationTest {
         assertThat(population.get(1)).isSameAs(second);
     }
 
+    /**
+     * Requires null offspring and malformed population input to be rejected before changing the source population.
+     */
     @Test
     void rejectsNullOffspringAndMalformedPopulationBeforeChangingIt() {
         Population population = PopulationFactory.create(2, 8);
@@ -190,6 +214,9 @@ class RecombinationTest {
         assertThat(population.get(0)).isSameAs(first);
     }
 
+    /**
+     * Requires malformed offspring genomes and null mutation results to be rejected without replacing the original source individuals.
+     */
     @Test
     void rejectsMalformedOffspringGenomeAndNullMutationResultWithoutReplacingSourceIndividuals() {
         Population population = PopulationFactory.create(2, 8);
@@ -217,6 +244,9 @@ class RecombinationTest {
         assertThat(population.get(1)).isSameAs(second);
     }
 
+    /**
+     * Uses an in-place mutation fixture to check that the original individual objects and their genomes remain protected.
+     */
     @Test
     void protectsPopulationFromInPlaceMutationImplementations() {
         Population population = PopulationFactory.create(2, 8);
@@ -242,6 +272,11 @@ class RecombinationTest {
         assertThat(population.get(1).needsEvaluation()).isTrue();
     }
 
+    /**
+     * Installs the supplied packed bytes, cached zero fitness and a clean evaluation flag.
+     * @param individual fixture to initialize
+     * @param gene packed genome bytes
+     */
     private static void setIndividual(Individual individual, byte[] gene) {
         individual.setGene(gene);
         individual.setFitness(0.0);

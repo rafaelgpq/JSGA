@@ -1,0 +1,51 @@
+{
+  "status": "working integration; final acceptance open",
+  "step2_manifest_verified": 917,
+  "new_targeted_member_refinements": 23,
+  "original_review_inventory_rows": 3501,
+  "java_token_streams_identical": 236,
+  "class_files_identical_g_none": 155,
+  "doclint": {
+    "public": {
+      "errors": 0,
+      "warnings": 32
+    },
+    "developer": {
+      "errors": 0,
+      "warnings": 34
+    }
+  },
+  "examples": {
+    "standalone": 8,
+    "catalog": 15,
+    "packed": 4,
+    "restart_boundaries": 15
+  },
+  "site_pages": 29,
+  "link_audit": {
+    "site": {
+      "pages": 29,
+      "local_link_and_asset_checks": 653,
+      "anchor_checks": 99,
+      "errors": []
+    },
+    "api/public": {
+      "pages": 206,
+      "local_link_and_asset_checks": 8412,
+      "anchor_checks": 3216,
+      "errors": []
+    },
+    "api/developer": {
+      "pages": 223,
+      "local_link_and_asset_checks": 11797,
+      "anchor_checks": 5266,
+      "errors": []
+    }
+  },
+  "browser": "blocked by administrator for file and localhost URLs; not accepted",
+  "maven": "not run: no cached executable and dependencies",
+  "test_scope_javadoc": "not generated",
+  "local_git_mutation": false,
+  "semantic_editorial_acceptance": "open",
+  "publication": "not authorized"
+}

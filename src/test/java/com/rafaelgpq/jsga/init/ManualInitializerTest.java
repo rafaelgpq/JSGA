@@ -11,8 +11,14 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression checks for cyclic manual initialization, validation and protection against partial updates on string-length failure.
+ */
 class ManualInitializerTest {
 
+    /**
+     * Initializes three five-bit members with two alternating strings and checks the exact cyclic result and first member's dirty flag.
+     */
     @Test
     void initializesConfiguredGenes() {
         Population population = PopulationFactory.create(3, 5);
@@ -25,6 +31,9 @@ class ManualInitializerTest {
         assertThat(population.get(0).needsEvaluation()).isTrue();
     }
 
+    /**
+     * Checks that an empty string list is rejected and a three-bit string cannot initialize a five-bit population.
+     */
     @Test
     void rejectsAnEmptyGeneListAndMismatchedPopulationLength() {
         assertThatThrownBy(() -> new ManualInitializer(Collections.emptyList()))
@@ -36,6 +45,9 @@ class ManualInitializerTest {
                 .hasMessageContaining("Expected gene length 5");
     }
 
+    /**
+     * Checks null lists and nonbinary strings are rejected. Supplies one valid-length and one short string and checks that failure leaves the first member's original genome unchanged.
+     */
     @Test
     void rejectsNullAndMalformedGenesAndDoesNotPartiallyModifyPopulation() {
         assertThatThrownBy(() -> new ManualInitializer(null))
@@ -53,6 +65,9 @@ class ManualInitializerTest {
         assertThat(DebugUtils.toBinaryString(population.get(0).getGene(), 5)).isEqualTo(firstBefore);
     }
 
+    /**
+     * Checks null and zero-member destinations are rejected with diagnostic messages.
+     */
     @Test
     void rejectsNullAndEmptyPopulations() {
         ManualInitializer initializer = new ManualInitializer(List.of("10101"));

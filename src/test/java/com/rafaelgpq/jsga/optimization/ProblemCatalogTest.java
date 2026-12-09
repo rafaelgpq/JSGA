@@ -10,9 +10,15 @@ import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Exercises the generic optimization catalog and CLI as bounded, seeded smoke and regression tests; does not assert global optimality of every problem.
+ */
 @ResourceLock("com.rafaelgpq.jsga.optimization")
 class ProblemCatalogTest {
 
+    /**
+     * Requires exactly 15 known catalog IDs and runs each with population 12 and at most three generations; checks finite best fitness, generation bounds and at least 12 evaluations.
+     */
     @Test
     void catalogExposesAndRunsEveryBundledProblem() {
         assertThat(ProblemCatalog.ids()).hasSize(15).contains(
@@ -30,6 +36,9 @@ class ProblemCatalogTest {
         }
     }
 
+    /**
+     * Requires unknown catalog ID rejection with a diagnostic listing available entries.
+     */
     @Test
     void rejectsUnknownCatalogEntries() {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> ProblemCatalog.create("unknown"))
@@ -37,6 +46,9 @@ class ProblemCatalogTest {
                 .hasMessageContaining("Available");
     }
 
+    /**
+     * Runs two equivalent OneMax instances at seed 77 and requires equal best objective, solution and evaluation count.
+     */
     @Test
     void seededRunsAreReproducible() {
         OptimizationConfig config = new OptimizationConfig(30, 20, 3, 0.9, 0.05, 77L);
@@ -51,6 +63,9 @@ class ProblemCatalogTest {
         assertThat(second.getEvaluations()).isEqualTo(first.getEvaluations());
     }
 
+    /**
+     * Runs two CLI demonstrations with seeds 99 and 100, checks formatted settings, seed labels and family summary in captured stdout.
+     */
     @Test
     void demoCliRunsASeededFamilyWithConfigurableParameters() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -69,6 +84,9 @@ class ProblemCatalogTest {
                 "run=1 seed=99", "run=2 seed=100", "family summary:");
     }
 
+    /**
+     * Rejects tournament larger than population, mutation outside [0, 1], unknown options, missing values and malformed numeric parameters.
+     */
     @Test
     void demoCliRejectsInvalidAndInconsistentParameters() {
         assertThatThrownBy(() -> ProblemDemoMain.main(
@@ -96,6 +114,14 @@ class ProblemCatalogTest {
                 .hasMessageContaining("Invalid rate");
     }
 
+    /**
+     * Delegates typed problem execution without additional evaluation.
+     * @param <S> candidate representation type
+     * @param algorithm optimizer
+     * @param problem catalog problem
+     * @param config run settings
+     * @return optimization result
+     */
     private static <S> OptimizationResult<S> solve(GeneticAlgorithm algorithm,
                                                     OptimizationProblem<S> problem,
                                                     OptimizationConfig config) {

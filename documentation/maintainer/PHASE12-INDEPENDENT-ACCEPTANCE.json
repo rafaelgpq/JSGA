@@ -1,0 +1,83 @@
+{
+  "scope": "independent review of uploaded Checkpoint L evidence and corrected package; no local Git access",
+  "decision": "Checkpoint L accepted for private integration",
+  "package": "JSGA-P12-CHECKPOINT-L-RETURN-TAG-FIX.zip",
+  "package_sha256": "c51c98ae6192690bc831199f056f1c4591acc54d07a48a52deeed9386883c72e",
+  "package_manifest_entries": 1366,
+  "evidence": "JSGA-P12-L-VERIFY-20261209-112138.zip",
+  "evidence_sha256": "fbb68b52005e65b7d5dc9aa0d4a1910d6f7a13879e1d863a28652292ae2178b6",
+  "zip_entries": 614,
+  "test_counts": {
+    "tests": 1022,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 104
+  },
+  "coverage": {
+    "INSTRUCTION": {
+      "covered": 26935,
+      "missed": 432
+    },
+    "BRANCH": {
+      "covered": 2894,
+      "missed": 289
+    },
+    "LINE": {
+      "covered": 4754,
+      "missed": 73
+    },
+    "COMPLEXITY": {
+      "covered": 2128,
+      "missed": 304
+    },
+    "METHOD": {
+      "covered": 799,
+      "missed": 21
+    },
+    "CLASS": {
+      "covered": 138,
+      "missed": 0
+    }
+  },
+  "maven_jar_sha256": "b055eae8378357335fb96b88c772ac4fd5e5d790b4364da6777d4b6e8343a9f3",
+  "test_javadoc_warnings": 118,
+  "actionable_warnings": 0,
+  "example_log": [
+    "compile: PASS",
+    "BudgetAndObserver: PASS",
+    "CustomIntegerProblem: PASS",
+    "FirstOptimization: PASS",
+    "IntegerAssignmentFamilyExample: PASS",
+    "KnapsackConstraints: PASS",
+    "PermutationTour: PASS",
+    "PolicyComparison: PASS",
+    "RealVectorFamilyExample: PASS",
+    "catalog-all: PASS",
+    "dpe-sphere: PASS",
+    "packed-onemax: PASS",
+    "persistent-islands: PASS",
+    "schema-onemax: PASS"
+  ],
+  "restart": {
+    "boundaries": 15,
+    "part_boundaries": 9,
+    "resumed_boundaries": 6,
+    "exact_final_checkpoint_match": true,
+    "input_checkpoint_unchanged": true,
+    "sha256": "8b93325038698896cee88f490f56415ca06ce2d5d057b623f52801cc67c6a927"
+  },
+  "public_distribution": "not authorized",
+  "native_qualification": "locked",
+  "limitations": [
+    "Git identities and build execution are supported by the uploaded local verifier receipt; actual live Git objects are not available here.",
+    "The JAR itself is not in the evidence archive.",
+    "Browser acceptance was confirmed on the prior portal edition; final static links checked separately."
+  ],
+  "integration_static_audit": {
+    "html_pages": 777,
+    "local_links": 40905,
+    "anchor_checks": 17157,
+    "errors": []
+  }
+}

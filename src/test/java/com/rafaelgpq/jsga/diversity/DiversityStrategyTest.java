@@ -18,14 +18,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 
+/**
+ * Regression tests for random immigrants, consensus crowding, transient island migration and fitness sharing, covering exact cached state, ordering, ownership and malformed inputs. Uses the global RNG resource lock.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class DiversityStrategyTest {
 
+    /**
+     * Reseeds the legacy RNG to 271 before each test for reproducible fixture behavior.
+     */
     @BeforeEach
     void seedRandomGenerator() {
         RandomUtils.initialize(271L);
     }
 
+    /**
+     * Requires exactly three of five slots to receive distinct dirty individuals with valid thirteen-bit packed padding; unreplaced slots retain their original references.
+     */
     @Test
     void randomImmigrantsReplaceDistinctIndividualsWithDirtyValidGenomes() {
         Population population = population(5, 13);
@@ -47,6 +56,9 @@ class DiversityStrategyTest {
         assertThat(replaced).isEqualTo(3);
     }
 
+    /**
+     * Requires consensus crowding of four identical nine-bit genomes to protect the best reference, mark three replacements dirty and preserve valid padding.
+     */
     @Test
     void crowdingReplacesConsensusClonesButPreservesAtLeastTheBestIndividual() {
         Population population = population(4, 9);
@@ -64,6 +76,9 @@ class DiversityStrategyTest {
                 (individual.getGene()[1] & 0b11111110) == 0);
     }
 
+    /**
+     * Migrates one elite per temporary island and requires population size four with all resulting genome IDs drawn from one and two; exercises simultaneous rather than chained migration.
+     */
     @Test
     void islandMigrationMovesElitesSimultaneouslyAndPreservesPopulationSize() {
         Population population = population(4, 8);
@@ -81,6 +96,9 @@ class DiversityStrategyTest {
                 individual.getGene()[0] == 1 || individual.getGene()[0] == 2).count()).isEqualTo(4);
     }
 
+    /**
+     * Uses uneven islands and two migrants to require an exact eight-slot state oracle including adjusted score, raw score and dirty flag. Checks detached ownership, unchanged original state and RNG snapshot.
+     */
     @Test
     void unevenRingMigratesTwoFrozenElitesAndPreservesCachedStateAndOwnership() {
         Population population = islandFixture(40, 25, 90, -20, 10, 5, -30, 55);
@@ -106,6 +124,9 @@ class DiversityStrategyTest {
         assertThat(RandomUtils.snapshot()).containsExactly(randomBefore);
     }
 
+    /**
+     * Requires stable local-slot tie handling at both source selection and destination replacement boundaries through the exact merged genome ID sequence.
+     */
     @Test
     void migrationBreaksSourceCutoffAndDestinationTiesByLocalSlotOrder() {
         Population population = islandFixture(10, 20, 6, 10, 40, 6, 0, 40);
@@ -116,6 +137,9 @@ class DiversityStrategyTest {
                 .containsExactly(3, 6, 7, 2, 7, 1, 2, 5);
     }
 
+    /**
+     * Requests more migrants than the local partition can supply or receive and checks the exact capped merged genome sequence.
+     */
     @Test
     void migrationSizeIsLimitedByEachSourceAndDestinationSize() {
         Population population = islandFixture(40, 25, 90, -20, 10, 5, -30, 55);
@@ -126,6 +150,9 @@ class DiversityStrategyTest {
                 .containsExactly(6, 3, 7, 4, 1, 7, 5, 2);
     }
 
+    /**
+     * Rejects invalid island counts, migration size, genome width, NaN similarity threshold, excessive immigrant count and mismatched population size.
+     */
     @Test
     void islandModelValidatesConfigurationAndPopulationShape() {
         assertThatThrownBy(() -> new IslandModelStrategy(0, 1, 0, 8, 4))
@@ -145,6 +172,9 @@ class DiversityStrategyTest {
                 .hasMessageContaining("Population size");
     }
 
+    /**
+     * Requires raw-fitness sharing to give scores minus six, minus six and minus four, and verifies repeated application does not compound penalties.
+     */
     @Test
     void fitnessSharingUsesRawFitnessAndCanBeRepeatedWithoutCompounding() {
         Population population = population(3, 8);
@@ -162,6 +192,9 @@ class DiversityStrategyTest {
         assertThat(population.get(2).getFitness()).isEqualTo(-4.0);
     }
 
+    /**
+     * Checks positive minimization scores of five, five and eight after sharing, and finite saturation behavior for extreme objectives.
+     */
     @Test
     void fitnessSharingPenalizesCrowdedMinimizationNichesForPositiveAndNegativeObjectives() {
         Population positive = population(3, 8);
@@ -182,6 +215,9 @@ class DiversityStrategyTest {
         assertThat(extreme.get(1).getFitness()).isEqualTo(Double.MAX_VALUE);
     }
 
+    /**
+     * Requires null populations to be rejected by immigrant and crowding policies and an empty population to be rejected by fitness sharing.
+     */
     @Test
     void diversityStrategiesRejectInvalidPopulations() {
         assertThatThrownBy(() -> new RandomImmigrantsStrategy(1, 8).apply(null, 0))
@@ -194,6 +230,9 @@ class DiversityStrategyTest {
                 .hasMessageContaining("non-empty");
     }
 
+    /**
+     * Checks empty and disabled crowding paths, invalid constructor settings, malformed or nonfinite members and null slots; tied identical candidates retain one clean member and one dirty replacement.
+     */
     @Test
     void crowdingHandlesEmptyAndDisabledCasesAndValidatesGenomeAndFitness() {
         Population empty = PopulationFactory.create(0, 8);
@@ -233,6 +272,9 @@ class DiversityStrategyTest {
         assertThat(tied.getAll().stream().filter(Individual::needsEvaluation).count()).isEqualTo(1);
     }
 
+    /**
+     * Requires zero immigrant replacements to preserve references, and rejects negative counts, wrong logical widths and null members even with count zero.
+     */
     @Test
     void immigrantsAllowZeroReplacementsAndRejectMalformedPopulation() {
         Population unchanged = population(2, 8);
@@ -253,6 +295,9 @@ class DiversityStrategyTest {
                 .hasMessageContaining("gene length");
     }
 
+    /**
+     * Requires invalid sharing radii and null population to fail; zero raw score remains zero, and malformed packed bytes, NaN raw score, zero width and null member are rejected.
+     */
     @Test
     void fitnessSharingHandlesZeroFitnessAndRejectsInvalidConfigurationAndGenomes() {
         assertThatThrownBy(() -> new FitnessSharingStrategy(0.0))
@@ -288,6 +333,9 @@ class DiversityStrategyTest {
                 .hasMessageContaining("invalid");
     }
 
+    /**
+     * Checks no migration at the tested non-due generations or zero migration size, and one-island ordering; rejects invalid population size, null population, negative generation, invalid interval, count or width and malformed members.
+     */
     @Test
     void islandModelSkipsMigrationWhenNotDueDisabledOrOnlyOneIsland() {
         IslandModelStrategy interval = new IslandModelStrategy(2, 2, 1, 8, 4);
@@ -331,6 +379,11 @@ class DiversityStrategyTest {
                 .hasMessageContaining("invalid");
     }
 
+    /**
+     * Builds clean eight-bit members whose genome IDs are one-based slot indexes, adjusted scores are supplied and raw scores are negative IDs.
+     * @param fitness adjusted scores in slot order
+     * @return island fixture
+     */
     private static Population islandFixture(double... fitness) {
         Population population = population(fitness.length, 8);
         for (int i = 0; i < fitness.length; i++) {
@@ -342,17 +395,32 @@ class DiversityStrategyTest {
         return population;
     }
 
+    /**
+     * Checks one-byte eight-bit shape and converts its byte to an unsigned identifier.
+     * @param individual source member
+     * @return unsigned genome ID
+     */
     private static int genomeId(Individual individual) {
         assertThat(individual.getGeneLength()).isEqualTo(8);
         assertThat(individual.getGene()).hasSize(1);
         return Byte.toUnsignedInt(individual.getGene()[0]);
     }
 
+    /**
+     * Captures the genome ID, adjusted score, raw score and dirty flag for exact state comparisons.
+     * @param individual source member
+     * @return assertion tuple
+     */
     private static Tuple islandState(Individual individual) {
         return tuple(genomeId(individual), individual.getFitness(), individual.getRawFitness(),
                 individual.needsEvaluation());
     }
 
+    /**
+     * Uses identity sets seeded with all original members and genome arrays, requiring every merged member and its array to be distinct from the originals and other merged results.
+     * @param originals pre-migration references
+     * @param merged merged result
+     */
     private static void assertIndependentIslandCopies(List<Individual> originals, Population merged) {
         Set<Individual> individuals = Collections.newSetFromMap(new IdentityHashMap<>());
         Set<byte[]> genomes = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -366,6 +434,12 @@ class DiversityStrategyTest {
         }
     }
 
+    /**
+     * Creates a population of the requested size and width and marks every member clean.
+     * @param size number of members
+     * @param geneLength logical bit width
+     * @return fixture population
+     */
     private static Population population(int size, int geneLength) {
         Population population = PopulationFactory.create(size, geneLength);
         for (int i = 0; i < size; i++) {
@@ -374,6 +448,12 @@ class DiversityStrategyTest {
         return population;
     }
 
+    /**
+     * Sets packed genome and equal raw and adjusted fitness and marks the member clean.
+     * @param individual target member
+     * @param gene packed genome
+     * @param fitness raw and adjusted score
+     */
     private static void set(Individual individual, byte[] gene, double fitness) {
         individual.setGene(gene);
         individual.setFitness(fitness);
@@ -381,6 +461,12 @@ class DiversityStrategyTest {
         individual.setNeedsEvaluation(false);
     }
 
+    /**
+     * Installs packed genome, equal raw and adjusted scores, and a clean evaluation flag for sharing tests.
+     * @param individual target member
+     * @param gene packed genome
+     * @param rawFitness unadjusted objective score
+     */
     private static void setRaw(Individual individual, byte[] gene, double rawFitness) {
         individual.setGene(gene);
         individual.setRawFitness(rawFitness);

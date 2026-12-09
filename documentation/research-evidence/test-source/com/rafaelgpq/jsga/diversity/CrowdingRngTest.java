@@ -1,0 +1,250 @@
+package com.rafaelgpq.jsga.diversity;
+
+import com.rafaelgpq.jsga.model.Individual;
+import com.rafaelgpq.jsga.model.Population;
+import com.rafaelgpq.jsga.model.PopulationFactory;
+import com.rafaelgpq.jsga.random.StatefulRandom;
+import com.rafaelgpq.jsga.selection.ScriptedRandomGenerator;
+import com.rafaelgpq.jsga.util.RandomUtils;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+
+import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
+class CrowdingRngTest {
+
+    private static final int GENE_LENGTH = 13;
+    private static final double[] TIED_FITNESS = {3, 1, 1, 5};
+
+    @Test
+    void suppliedGeneratorReplacesEligibleMembersExceptFirstBestInAscendingOrder() {
+        Population population = zeroPopulation(TIED_FITNESS);
+        Individual[] originals = individuals(population);
+        ScriptedRandomGenerator random = new ScriptedRandomGenerator(
+                new double[0], new int[]{255, 255, 128, 34, 1, 64});
+
+        new CrowdingStrategy(GENE_LENGTH, 0.5, random).apply(population, 0);
+
+        random.assertRequestedBounds(256, 256, 256, 256, 256, 256);
+        random.assertIntConsumption(6);
+        random.assertDoubleConsumption(0);
+
+        assertThat(population.get(0)).isNotSameAs(originals[0]);
+        assertGene(population.get(0), 255, 31);
+        assertThat(population.get(0).needsEvaluation()).isTrue();
+
+        assertThat(population.get(1)).isSameAs(originals[1]);
+        assertGene(population.get(1), 0, 0);
+        assertThat(population.get(1).needsEvaluation()).isFalse();
+
+        assertThat(population.get(2)).isNotSameAs(originals[2]);
+        assertGene(population.get(2), 128, 2);
+        assertThat(population.get(2).needsEvaluation()).isTrue();
+
+        assertThat(population.get(3)).isNotSameAs(originals[3]);
+        assertGene(population.get(3), 1, 0);
+        assertThat(population.get(3).needsEvaluation()).isTrue();
+
+        for (Individual original : originals) {
+            assertGene(original, 0, 0);
+        }
+    }
+
+    @Test
+    void strictCutoffKeepsDistanceEqualToThresholdAndReplacesOnlyEligibleMember() {
+        Population population = PopulationFactory.create(2, 2);
+        population.get(0).setGene(new byte[]{0});
+        population.get(0).setFitness(0);
+        population.get(0).setRawFitness(0);
+        population.get(0).setNeedsEvaluation(false);
+        population.get(1).setGene(new byte[]{3});
+        population.get(1).setFitness(1);
+        population.get(1).setRawFitness(1);
+        population.get(1).setNeedsEvaluation(false);
+        Individual survivor = population.get(1);
+
+        ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0], new int[]{2});
+        new CrowdingStrategy(2, 1.0, random).apply(population, 0);
+
+        random.assertRequestedBounds(256);
+        random.assertIntConsumption(1);
+        random.assertDoubleConsumption(0);
+        assertThat(population.get(0).getGene()).containsExactly((byte) 2);
+        assertThat(population.get(0).needsEvaluation()).isTrue();
+        assertThat(population.get(1)).isSameAs(survivor);
+        assertThat(population.get(1).getGene()).containsExactly((byte) 3);
+        assertThat(population.get(1).needsEvaluation()).isFalse();
+    }
+
+    @Test
+    void emptyThresholdZeroAndSingletonEligibleCasesDrawNothing() {
+        ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0], new int[0]);
+
+        new CrowdingStrategy(GENE_LENGTH, 0.5, random).apply(PopulationFactory.create(0, GENE_LENGTH), 0);
+        random.assertIntConsumption(0);
+
+        Population disabled = zeroPopulation(TIED_FITNESS);
+        Individual[] disabledOriginals = individuals(disabled);
+        new CrowdingStrategy(GENE_LENGTH, 0.0, random).apply(disabled, 0);
+        random.assertIntConsumption(0);
+        for (int i = 0; i < disabledOriginals.length; i++) {
+            assertThat(disabled.get(i)).isSameAs(disabledOriginals[i]);
+        }
+
+        Population singleton = zeroPopulation(new double[]{2});
+        Individual original = singleton.get(0);
+        new CrowdingStrategy(GENE_LENGTH, 0.5, random).apply(singleton, 0);
+        random.assertIntConsumption(0);
+        assertThat(singleton.get(0)).isSameAs(original);
+        assertThat(singleton.get(0).needsEvaluation()).isFalse();
+    }
+
+    @Test
+    void invalidConfigurationAndPopulationRejectWithoutConsumingDraws() {
+        ScriptedRandomGenerator random = new ScriptedRandomGenerator(
+                new double[0], new int[]{255, 255, 128, 34, 1, 64});
+
+        assertThatThrownBy(() -> new CrowdingStrategy(0, 0.5, random))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CrowdingStrategy(GENE_LENGTH, Double.NaN, random))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CrowdingStrategy(GENE_LENGTH, -0.1, random))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CrowdingStrategy(GENE_LENGTH, 1.1, random))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CrowdingStrategy(GENE_LENGTH, 0.5, (RandomGenerator) null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("Random generator must not be null.");
+
+        assertThatThrownBy(() -> new CrowdingStrategy(GENE_LENGTH, 0.5, random).apply(null, 0))
+                .isInstanceOf(NullPointerException.class);
+
+        Population malformedShape = zeroPopulation(TIED_FITNESS);
+        malformedShape.get(2).setGene(new byte[1]);
+        assertThatThrownBy(() -> new CrowdingStrategy(GENE_LENGTH, 0.5, random).apply(malformedShape, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("invalid");
+
+        Population nonFinite = zeroPopulation(TIED_FITNESS);
+        nonFinite.get(1).setFitness(Double.NaN);
+        assertThatThrownBy(() -> new CrowdingStrategy(GENE_LENGTH, 0.5, random).apply(nonFinite, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("finite");
+
+        Population nullMember = zeroPopulation(TIED_FITNESS);
+        nullMember.set(2, null);
+        assertThatThrownBy(() -> new CrowdingStrategy(GENE_LENGTH, 0.5, random).apply(nullMember, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("invalid");
+
+        random.assertIntConsumption(0);
+        random.assertDoubleConsumption(0);
+    }
+
+    @Test
+    void injectedStrategyIgnoresGlobalReseedAndRestore() {
+        long[] saved = RandomUtils.snapshot();
+        try {
+            long[] advanced = advancedSnapshot(9L, 17);
+            assertInjectedOwnership(() -> RandomUtils.initialize(7L));
+            assertInjectedOwnership(() -> RandomUtils.restore(advanced));
+        } finally {
+            RandomUtils.restore(saved);
+        }
+    }
+
+    @Test
+    void legacyStrategyFollowsLateGlobalReseedAndRestore() {
+        long[] saved = RandomUtils.snapshot();
+        try {
+            CrowdingStrategy legacy = new CrowdingStrategy(GENE_LENGTH, 0.5);
+            long[] advanced = advancedSnapshot(31L, 5);
+            assertLegacyScenario(legacy, () -> RandomUtils.initialize(101L), () -> new StatefulRandom(101L));
+            assertLegacyScenario(legacy, () -> RandomUtils.initialize(202L), () -> new StatefulRandom(202L));
+            assertLegacyScenario(legacy, () -> RandomUtils.restore(advanced), () -> StatefulRandom.restore(advanced));
+        } finally {
+            RandomUtils.restore(saved);
+        }
+    }
+
+    private static void assertInjectedOwnership(Runnable replaceGlobal) {
+        StatefulRandom supplied = new StatefulRandom(42L);
+        CrowdingStrategy injected = new CrowdingStrategy(GENE_LENGTH, 0.5, supplied);
+        replaceGlobal.run();
+        long[] globalBefore = RandomUtils.snapshot();
+
+        Population actual = zeroPopulation(TIED_FITNESS);
+        injected.apply(actual, 0);
+
+        StatefulRandom reference = new StatefulRandom(42L);
+        Population expected = zeroPopulation(TIED_FITNESS);
+        new CrowdingStrategy(GENE_LENGTH, 0.5, reference).apply(expected, 0);
+
+        assertSameState(actual, expected);
+        assertThat(supplied.snapshot()).containsExactly(reference.snapshot());
+        assertThat(RandomUtils.snapshot()).containsExactly(globalBefore);
+    }
+
+    private static void assertLegacyScenario(CrowdingStrategy legacy, Runnable replaceGlobal,
+                                             Supplier<StatefulRandom> referenceFactory) {
+        replaceGlobal.run();
+        Population actual = zeroPopulation(TIED_FITNESS);
+        legacy.apply(actual, 0);
+
+        StatefulRandom reference = referenceFactory.get();
+        Population expected = zeroPopulation(TIED_FITNESS);
+        new CrowdingStrategy(GENE_LENGTH, 0.5, reference).apply(expected, 0);
+
+        assertSameState(actual, expected);
+        assertThat(RandomUtils.snapshot()).containsExactly(reference.snapshot());
+    }
+
+    private static long[] advancedSnapshot(long seed, int draws) {
+        StatefulRandom random = new StatefulRandom(seed);
+        for (int i = 0; i < draws; i++) {
+            random.nextInt();
+        }
+        return random.snapshot();
+    }
+
+    private static Population zeroPopulation(double[] fitness) {
+        Population population = PopulationFactory.create(fitness.length, GENE_LENGTH);
+        for (int i = 0; i < fitness.length; i++) {
+            Individual individual = population.get(i);
+            individual.setGene(new byte[2]);
+            individual.setFitness(fitness[i]);
+            individual.setRawFitness(fitness[i]);
+            individual.setNeedsEvaluation(false);
+        }
+        return population;
+    }
+
+    private static Individual[] individuals(Population population) {
+        Individual[] result = new Individual[population.size()];
+        for (int i = 0; i < result.length; i++) {
+            result[i] = population.get(i);
+        }
+        return result;
+    }
+
+    private static void assertSameState(Population actual, Population expected) {
+        assertThat(actual.size()).isEqualTo(expected.size());
+        for (int i = 0; i < actual.size(); i++) {
+            assertThat(actual.get(i).getGene()).containsExactly(expected.get(i).getGene());
+            assertThat(actual.get(i).needsEvaluation()).isEqualTo(expected.get(i).needsEvaluation());
+        }
+    }
+
+    private static void assertGene(Individual individual, int... unsignedBytes) {
+        byte[] expected = new byte[unsignedBytes.length];
+        for (int i = 0; i < expected.length; i++) {
+            expected[i] = (byte) unsignedBytes[i];
+        }
+        assertThat(individual.getGene()).containsExactly(expected);
+    }
+}

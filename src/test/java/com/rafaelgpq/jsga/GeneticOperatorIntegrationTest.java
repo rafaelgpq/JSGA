@@ -19,13 +19,23 @@ import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * End-to-end packed simulator wiring tests for crossover and mutation combinations, selection, diversity, convergence, report generation and seeded consensus-replacement compatibility. Locks stdout and the shared RNG.
+ */
 @ResourceLock(Resources.SYSTEM_OUT)
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class GeneticOperatorIntegrationTest {
 
+    /**
+     * Temporary directory for configuration, checkpoint, report and schema fixtures.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Exercises all twelve combinations of three crossover and four mutation policies, requiring correct displayed policy names, four initial evaluations and a subsequent generation. This checks integration, not comparative performance.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void simulatorRunsEveryConfiguredCrossoverAndMutationCombination() throws Exception {
         String[] crossoverTypes = {"onepoint", "twopoint", "uniform"};
@@ -53,6 +63,10 @@ class GeneticOperatorIntegrationTest {
         }
     }
 
+    /**
+     * Exercises tournament, roulette, rank and SUS through CLI configuration and requires the displayed selection and two generation traces.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void simulatorWiresEveryPhaseFourSelectionStrategy() throws Exception {
         for (String selectionType : new String[]{"tournament", "roulette", "rank", "sus"}) {
@@ -69,6 +83,10 @@ class GeneticOperatorIntegrationTest {
         }
     }
 
+    /**
+     * Sets a quarter-generation gap and disables variation; requires unchanged evaluation count four after one transition.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void simulatorAppliesPartialGenerationalGapAndReevaluatesImmigrants() throws Exception {
         Path configPath = writeBaseConfig("partial-gap");
@@ -86,6 +104,10 @@ class GeneticOperatorIntegrationTest {
                 .contains("Gen 1, Evaluations 4");
     }
 
+    /**
+     * Introduces two random immigrants with a quarter gap and disabled variation, requiring evaluation count to rise from four to six.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void simulatorEvaluatesConfiguredRandomImmigrants() throws Exception {
         Path configPath = writeBaseConfig("immigrants");
@@ -105,6 +127,10 @@ class GeneticOperatorIntegrationTest {
                 .contains("Gen 1, Evaluations 6");
     }
 
+    /**
+     * Configures two temporary islands and one migrant after a quarter-gap transition, requiring two generation traces with four evaluations and no additional objective evaluations in the fixture.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void simulatorMigratesIslandsAfterPartialGapCreatesTheNewGeneration() throws Exception {
         Path configPath = writeBaseConfig("island-model");
@@ -125,6 +151,10 @@ class GeneticOperatorIntegrationTest {
                 .contains("Gen 1, Evaluations 4");
     }
 
+    /**
+     * Runs consensus crowding and fitness sharing separately, requiring successful initial and subsequent traces; exact operator effects are tested elsewhere.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void simulatorAppliesCrowdingAndFitnessSharingStrategies() throws Exception {
         Path crowdingConfig = writeBaseConfig("crowding");
@@ -143,6 +173,10 @@ class GeneticOperatorIntegrationTest {
         assertThat(sharingOutput).contains("Gen 0, Evaluations 4", "Gen 1,");
     }
 
+    /**
+     * Requires byte-identical checkpoints for canonical consensus replacement and legacy crowding names at generations zero through two. Checks initial zero genomes and untouched seed 193, then literal replacement genomes and scores, seven evaluations and 24 primitive RNG draws at generation one.
+     * @throws Exception if fixture or checkpoint I/O fails
+     */
     @Test
     void consensusReplacementAndCrowdingProduceIdenticalSeededCheckpoints() throws Exception {
         CheckpointState initial = assertConsensusCheckpointParity(0);
@@ -168,6 +202,10 @@ class GeneticOperatorIntegrationTest {
         assertConsensusCheckpointParity(2);
     }
 
+    /**
+     * Requires an unknown diversity policy to fail naming the configuration key, then verifies random initialization is wired and produces two generation traces.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void simulatorValidatesDiversityStrategyAndSupportsRandomInitialization() throws Exception {
         Path invalidConfig = writeBaseConfig("invalid-diversity");
@@ -187,6 +225,10 @@ class GeneticOperatorIntegrationTest {
         assertThat(output).contains("Initialization  = random", "Gen 0, Evaluations 4", "Gen 1,");
     }
 
+    /**
+     * Uses uniform initial genomes to exercise distinct stopping diagnostics for configured convergence and low diversity.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void simulatorStopsOnConfiguredConvergenceAndLowDiversity() throws Exception {
         Path convergenceConfig = writeBaseConfig("convergence");
@@ -212,6 +254,10 @@ class GeneticOperatorIntegrationTest {
         assertThat(diversityOutput).contains("Population diversity too low");
     }
 
+    /**
+     * Requests a report at each of four generations; verifies four rows, nine whitespace-delimited columns and consecutive generation indices, then independently checks ReportGenerator's row count.
+     * @throws Exception if fixture or report I/O fails
+     */
     @Test
     void simulatorWritesOptionalGaOutputReportThatReportGeneratorCanSummarize() throws Exception {
         Path reportPath = tempDir.resolve("ga_output.txt");
@@ -238,6 +284,10 @@ class GeneticOperatorIntegrationTest {
         assertThat(summary.getRowCount()).isEqualTo(4);
     }
 
+    /**
+     * Enables schema tracking with a literal fixed-first-bit schema and requires a separate four-line output without changing the schema input file.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void simulatorWritesOptionalSchemaMeasurementsToSeparateFile() throws Exception {
         Path schemaPath = tempDir.resolve("schema.txt");
@@ -257,6 +307,12 @@ class GeneticOperatorIntegrationTest {
         assertThat(Files.readAllLines(resultsPath)).hasSize(4);
     }
 
+    /**
+     * Writes checkpoints for both configuration aliases and requires exact bytes, correct decoded generation, clean members and equality of raw and adjusted fitness.
+     * @param generation target generation index
+     * @return decoded canonical state
+     * @throws Exception if fixture or checkpoint I/O fails
+     */
     private CheckpointState assertConsensusCheckpointParity(int generation) throws Exception {
         Path canonical = writeConsensusCheckpoint("consensus_replacement", generation);
         Path legacy = writeConsensusCheckpoint("crowding", generation);
@@ -273,6 +329,13 @@ class GeneticOperatorIntegrationTest {
         return state;
     }
 
+    /**
+     * Writes a seed-193 manual zero-genome fixture with zero variation, fixed rank selection and the requested diversity alias; sets generation cap one above target and enables checkpointing each generation.
+     * @param selector diversity configuration spelling
+     * @param generation target generation index
+     * @return written checkpoint path
+     * @throws Exception if fixture or execution fails
+     */
     private Path writeConsensusCheckpoint(String selector, int generation) throws Exception {
         Path checkpoint = tempDir.resolve(selector + "-" + generation + ".chk");
         Path config = tempDir.resolve(selector + "-" + generation + ".properties");
@@ -306,6 +369,13 @@ class GeneticOperatorIntegrationTest {
         return checkpoint;
     }
 
+    /**
+     * Writes the seeded four-member thirteen-bit fixture for an operator combination, with crossover and mutation probability one, adaptive mutation option enabled and unrelated stopping disabled.
+     * @param crossoverType crossover configuration spelling
+     * @param mutationType mutation configuration spelling
+     * @return configuration path
+     * @throws Exception if fixture I/O fails
+     */
     private Path writeConfig(String crossoverType, String mutationType) throws Exception {
         Properties properties = new Properties();
         properties.setProperty("population.size", "4");
@@ -332,6 +402,12 @@ class GeneticOperatorIntegrationTest {
         return configPath;
     }
 
+    /**
+     * Writes the common seed-193 four-member thirteen-bit manual fixture with zero variation, two generations and unrelated stopping disabled.
+     * @param name configuration filename stem
+     * @return configuration path
+     * @throws Exception if fixture I/O fails
+     */
     private Path writeBaseConfig(String name) throws Exception {
         Properties properties = new Properties();
         properties.setProperty("population.size", "4");
@@ -352,6 +428,12 @@ class GeneticOperatorIntegrationTest {
         return save(tempDir.resolve(name + ".properties"), properties);
     }
 
+    /**
+     * Reads Java properties using a managed input stream.
+     * @param path properties file
+     * @return loaded configuration
+     * @throws Exception if reading fails
+     */
     private Properties load(Path path) throws Exception {
         Properties properties = new Properties();
         try (java.io.InputStream input = Files.newInputStream(path)) {
@@ -360,6 +442,13 @@ class GeneticOperatorIntegrationTest {
         return properties;
     }
 
+    /**
+     * Stores supplied Java properties at the target path using a managed output stream.
+     * @param path target file
+     * @param properties values to store
+     * @return target path
+     * @throws Exception if writing fails
+     */
     private Path save(Path path, Properties properties) throws Exception {
         try (java.io.OutputStream output = Files.newOutputStream(path)) {
             properties.store(output, null);
@@ -367,6 +456,12 @@ class GeneticOperatorIntegrationTest {
         return path;
     }
 
+    /**
+     * Runs the simulator, captures UTF-8 stdout and restores the original output stream even on failure.
+     * @param configPath configuration path
+     * @return captured output
+     * @throws Exception if execution fails
+     */
     private String runSimulator(Path configPath) throws Exception {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOut = System.out;

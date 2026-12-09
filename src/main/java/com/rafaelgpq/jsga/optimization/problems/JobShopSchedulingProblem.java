@@ -6,14 +6,35 @@ import com.rafaelgpq.jsga.optimization.OptimizationUtils;
 import java.util.List;
 import java.util.Random;
 
-/** Job-shop makespan minimization using operation-priority permutations. */
+/**
+ * Job-shop makespan minimization using a permutation of operation priorities. The decoder repeatedly chooses the first eligible operation, respects job precedence and serializes each machine by its next available time. This is a constructive schedule, not exhaustive enumeration or an exact optimality certificate.
+ */
 public final class JobShopSchedulingProblem implements OptimizationProblem<List<Integer>> {
 
+    /**
+     * Private copied processing durations, indexed by job and operation.
+     */
     private final int[][] processingTimes;
+    /**
+     * Private copied machine identifiers for each job operation.
+     */
     private final int[][] machineOrder;
+    /**
+     * Number of available machines.
+     */
     private final int machineCount;
+    /**
+     * Total number of operations in the rectangular instance.
+     */
     private final int operationCount;
 
+    /**
+     * Validates equal positive operation counts per job, positive durations, legal machine indices and total operation count representable as int; copies all rows.
+     * @param processingTimes durations by job and operation
+     * @param machineOrder machine indices by job and operation
+     * @param machineCount positive number of machines
+     * @throws IllegalArgumentException for invalid instance
+     */
     public JobShopSchedulingProblem(int[][] processingTimes, int[][] machineOrder, int machineCount) {
         if (processingTimes == null || machineOrder == null || processingTimes.length == 0
                 || processingTimes.length != machineOrder.length || machineCount <= 0
@@ -46,11 +67,26 @@ public final class JobShopSchedulingProblem implements OptimizationProblem<List<
         }
     }
 
+    /**
+     * Returns the catalog display name, Job-Shop Scheduling.
+     * @return stable display label
+     */
     @Override public String name() { return "Job-Shop Scheduling"; }
+    /**
+     * Shuffles every operation identifier exactly once.
+     * @param random caller-owned random source
+     * @return immutable priority permutation
+     */
     @Override public List<Integer> randomSolution(Random random) {
         return OptimizationUtils.randomPermutation(operationCount, random);
     }
 
+    /**
+     * For each scheduling step, scans priorities for the first operation whose predecessors have been scheduled. Its completion time is max(job ready, machine ready) plus duration. Updates both readiness arrays using long times and returns the largest job completion time.
+     * @param priorities complete permutation of operation IDs
+     * @return makespan converted to double
+     * @throws IllegalArgumentException for invalid priorities
+     */
     @Override
     public double evaluate(List<Integer> priorities) {
         validate(priorities);
@@ -86,17 +122,36 @@ public final class JobShopSchedulingProblem implements OptimizationProblem<List<
         return makespan;
     }
 
+    /**
+     * Validates both priority permutations and uses list-based ordered crossover.
+     * @param first first priority order
+     * @param second second priority order
+     * @param random caller-owned random source
+     * @return immutable child
+     */
     @Override public List<Integer> crossover(List<Integer> first, List<Integer> second, Random random) {
         validate(first);
         validate(second);
         return OptimizationUtils.orderedCrossover(first, second, random);
     }
 
+    /**
+     * Validates the order and applies list-based per-position swap mutation.
+     * @param solution priority permutation
+     * @param rate per-position probability
+     * @param random caller-owned random source
+     * @return immutable priority order
+     */
     @Override public List<Integer> mutate(List<Integer> solution, double rate, Random random) {
         validate(solution);
         return OptimizationUtils.swapMutation(solution, rate, random);
     }
 
+    /**
+     * Requires a nonnull list with every operation identifier exactly once, ranging from zero through operation count minus one.
+     * @param priorities proposed order
+     * @throws IllegalArgumentException for invalid order
+     */
     private void validate(List<Integer> priorities) {
         if (priorities == null || priorities.size() != operationCount
                 || priorities.stream().anyMatch(id -> id == null || id < 0 || id >= operationCount)

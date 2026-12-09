@@ -16,13 +16,28 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression tests for partially mapped crossover, including literal mapping-chain oracles, exhaustive finite invariants, ownership and scripted cut consumption.
+ */
 class PartiallyMappedCrossoverTest {
 
+    /**
+     * First seven-identifier parent fixture.
+     */
     private static final int[] SEVEN_A = {3, 5, 7, 2, 1, 4, 6};
+    /**
+     * Second parent using the identical identifier universe in another order.
+     */
     private static final int[] SEVEN_B = {1, 3, 2, 6, 7, 5, 4};
 
+    /**
+     * Stateless partially mapped crossover under test.
+     */
     private final PartiallyMappedCrossover pmx = new PartiallyMappedCrossover();
 
+    /**
+     * Checks literal offspring for explicit intervals, including multi-step conflict mapping, edge cuts and reversed parent roles.
+     */
     @Test
     void explicitCutsProduceExactOffspringIncludingMappingChains() {
         assertChild(SEVEN_A, SEVEN_B, 2, 5, new int[] {6, 3, 7, 2, 1, 5, 4});
@@ -36,6 +51,9 @@ class PartiallyMappedCrossoverTest {
                 1, 3, new int[] {Integer.MAX_VALUE, -1, 0, Integer.MIN_VALUE});
     }
 
+    /**
+     * Requires empty intervals to produce the second parent and the full interval to produce the first, including degenerate sizes.
+     */
     @Test
     void emptyAndFullIntervalsReturnSecondAndFirstParents() {
         Permutation first = Permutation.of(SEVEN_A);
@@ -54,6 +72,9 @@ class PartiallyMappedCrossoverTest {
         assertThat(pmx.crossover(singleton, singleton, 0, 1)).isEqualTo(singleton);
     }
 
+    /**
+     * Checks four scripted cut pairs and exact offspring, including reversed boundaries, adjacent boundaries and a full interval.
+     */
     @Test
     void randomizedCallUsesTwoBoundedDrawsAndSamplesExpectedIntervals() {
         assertRandomChild(new int[] {2, 4}, new int[] {6, 3, 7, 2, 1, 5, 4});
@@ -62,6 +83,9 @@ class PartiallyMappedCrossoverTest {
         assertRandomChild(new int[] {0, 6}, SEVEN_A);
     }
 
+    /**
+     * Exercises the generic crossover interface with exact result [6, 3, 7, 2, 1, 5, 4] and bounds eight and seven.
+     */
     @Test
     void typedReferenceDelegatesToRandomizedCrossover() {
         CrossoverOperator<Permutation> operator = pmx;
@@ -72,6 +96,9 @@ class PartiallyMappedCrossoverTest {
         random.assertExhaustedWithBounds(8, 7);
     }
 
+    /**
+     * Rejects null parents and incompatible universes before any bounded draws; also checks explicit-cut validation.
+     */
     @Test
     void invalidParentsAreRejectedBeforeAnyDraw() {
         Permutation seven = Permutation.of(SEVEN_A);
@@ -91,6 +118,9 @@ class PartiallyMappedCrossoverTest {
         assertThat(noDraws.bounds()).isEmpty();
     }
 
+    /**
+     * Requires null generator rejection even for empty and singleton parents.
+     */
     @Test
     void nullRandomIsRejectedEvenForEmptyAndSingletonParents() {
         assertThatThrownBy(() -> pmx.crossover(Permutation.of(), Permutation.of(), null))
@@ -99,6 +129,9 @@ class PartiallyMappedCrossoverTest {
                 .isInstanceOf(NullPointerException.class);
     }
 
+    /**
+     * Rejects negative, reversed or out-of-range explicit cuts.
+     */
     @Test
     void invalidCutsAreRejected() {
         Permutation seven = Permutation.of(SEVEN_A);
@@ -115,6 +148,9 @@ class PartiallyMappedCrossoverTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Requires empty and singleton outputs to remain equal to the parent without bounded draws.
+     */
     @Test
     void emptyAndSingletonRandomizedCallsReturnEqualParentsWithoutDraws() {
         ScriptedRandom random = new ScriptedRandom();
@@ -125,6 +161,9 @@ class PartiallyMappedCrossoverTest {
         assertThat(random.bounds()).isEmpty();
     }
 
+    /**
+     * Requires two bounded draws for identical parents of lengths seven and two, preserving their order.
+     */
     @Test
     void identicalParentsStillMakeTwoDrawsAndReturnTheSameOrder() {
         Permutation parent = Permutation.of(SEVEN_A);
@@ -138,6 +177,9 @@ class PartiallyMappedCrossoverTest {
         pairRandom.assertExhaustedWithBounds(3, 2);
     }
 
+    /**
+     * Modifies an exported child array and verifies both parent values and hashes, child value and repeat output remain unchanged.
+     */
     @Test
     void parentsAndHashCodesAreUnchangedAndOutputCannotAliasState() {
         Permutation first = Permutation.of(SEVEN_A);
@@ -157,6 +199,9 @@ class PartiallyMappedCrossoverTest {
         assertThat(pmx.crossover(first, second, 2, 5)).isEqualTo(child);
     }
 
+    /**
+     * Compares ten seeded outputs, requiring equal seeds to repeat and the selected different seed to produce a different sequence.
+     */
     @Test
     void equalSeedsProduceIdenticalSequencesAndStatelessOperatorDoesNotShareRandomness() {
         Permutation first = Permutation.of(SEVEN_A);
@@ -168,6 +213,9 @@ class PartiallyMappedCrossoverTest {
                 .isNotEqualTo(firstRun);
     }
 
+    /**
+     * Enumerates six permutations of three identifiers for each parent and ten cut intervals, checking 360 cases.
+     */
     @Test
     void smallExhaustiveGridPreservesUniverseSegmentAndOutsideIdentifiers() {
         int[][] permutations = {
@@ -190,6 +238,14 @@ class PartiallyMappedCrossoverTest {
         assertThat(cases).isEqualTo(360);
     }
 
+    /**
+     * Checks universe preservation, exact copied segment and retention of nonconflicting second-parent identifiers at their original outside positions.
+     * @param firstValues segment donor
+     * @param secondValues outside-position donor
+     * @param from inclusive cut start
+     * @param to exclusive cut end
+     * @param child produced permutation
+     */
     private static void assertGridInvariants(int[] firstValues, int[] secondValues,
                                              int from, int to, Permutation child) {
         assertThat(child.size()).isEqualTo(3);
@@ -208,6 +264,13 @@ class PartiallyMappedCrossoverTest {
         }
     }
 
+    /**
+     * Runs ten crossovers using the supplied stream and fixed parents.
+     * @param first first parent
+     * @param second second parent
+     * @param random caller-owned seeded stream
+     * @return children in generation order
+     */
     private List<Permutation> childSequence(Permutation first, Permutation second, Random random) {
         List<Permutation> children = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
@@ -216,11 +279,24 @@ class PartiallyMappedCrossoverTest {
         return children;
     }
 
+    /**
+     * Asserts exact offspring for explicit half-open cut boundaries.
+     * @param first first parent identifiers
+     * @param second second parent identifiers
+     * @param from inclusive cut start
+     * @param to exclusive cut end
+     * @param expected expected child identifiers
+     */
     private void assertChild(int[] first, int[] second, int from, int to, int[] expected) {
         assertThat(pmx.crossover(Permutation.of(first), Permutation.of(second), from, to))
                 .isEqualTo(Permutation.of(expected));
     }
 
+    /**
+     * Checks the child against a literal oracle and requires exactly two bounded draws with bounds eight and seven.
+     * @param draws scripted bounded integers
+     * @param expected expected child identifiers
+     */
     private void assertRandomChild(int[] draws, int[] expected) {
         ScriptedRandom random = new ScriptedRandom(draws);
         Permutation child = pmx.crossover(Permutation.of(SEVEN_A), Permutation.of(SEVEN_B), random);
@@ -228,13 +304,28 @@ class PartiallyMappedCrossoverTest {
         random.assertExhaustedWithBounds(8, 7);
     }
 
-    /** Scripts bounded draws and fails on exhausted script, unbounded or unexpected randomness. */
+    /**
+     * Test double accepting only scripted bounded integer draws; unexpected inherited draws fail immediately.
+     */
     private static final class ScriptedRandom extends Random {
+        /**
+         * Serialization identifier; the transient script and bounds are not a persistence fixture.
+         */
         private static final long serialVersionUID = 1L;
 
+        /**
+         * Remaining scripted integer values in FIFO order.
+         */
         private final transient Deque<Integer> script = new ArrayDeque<>();
+        /**
+         * Recorded bounds in chronological order, including a failed request.
+         */
         private final transient List<Integer> bounds = new ArrayList<>();
 
+        /**
+         * Initializes the bounded-draw script in order.
+         * @param values scripted integers
+         */
         ScriptedRandom(int... values) {
             super(0L);
             for (int value : values) {
@@ -242,6 +333,12 @@ class PartiallyMappedCrossoverTest {
             }
         }
 
+        /**
+         * Records the requested bound and consumes a valid scripted value, rejecting exhaustion or out-of-range values.
+         * @param bound exclusive upper limit
+         * @return next scripted integer
+         * @throws AssertionError for an unexpected or invalid draw
+         */
         @Override
         public int nextInt(int bound) {
             bounds.add(bound);
@@ -255,15 +352,29 @@ class PartiallyMappedCrossoverTest {
             return value;
         }
 
+        /**
+         * Rejects calls to the inherited primitive generator.
+         * @param bits ignored bit count
+         * @return never returns normally
+         * @throws AssertionError always
+         */
         @Override
         protected int next(int bits) {
             throw new AssertionError("Unexpected unbounded draw");
         }
 
+        /**
+         * Returns the live bounds list for test inspection.
+         * @return requested bounds
+         */
         List<Integer> bounds() {
             return bounds;
         }
 
+        /**
+         * Checks the exact requested bounds and absence of remaining scripted values.
+         * @param expected expected bounds in chronological order
+         */
         void assertExhaustedWithBounds(int... expected) {
             assertThat(bounds).containsExactly(Arrays.stream(expected).boxed()
                     .toArray(Integer[]::new));

@@ -15,10 +15,22 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Writes a checkpoint file containing the generation and population state.
+ * Writes ordinary packed-population text checkpoints with logical bit strings, stored and raw fitness, evaluation flags and optional metadata. The format is distinct from persistent islands; the ordinary reader restores only a subset of the optional sections.
  */
 public class CheckpointWriter {
 
+    /**
+     * Writes a checkpoint without an evaluation count, using the unavailable sentinel.
+     * @param path destination filename
+     * @param population nonempty population with finite scores
+     * @param generation nonnegative generation index
+     * @param fitnessWindow optional finite window values
+     * @param randomState optional RNG values
+     * @param rngPosition nonnegative legacy RNG position; zero with four values denotes snapshot
+     * @param dpeState optional finite four-value rows
+     * @param saveBest whether to append the current best member
+     * @throws IOException for write or replacement failure
+     */
     public void writeCheckpoint(String path,
                                 Population population,
                                 int generation,
@@ -31,6 +43,20 @@ public class CheckpointWriter {
                 rngPosition, dpeState, saveBest, -1L);
     }
 
+    /**
+     * Validates the supplied state, writes a sibling temporary file and replaces the destination. Attempts an atomic move first and falls back to non-atomic replacement if unsupported. Removes the temporary file on exit; this is not a cryptographic or crash-durability guarantee.
+     * @param path destination filename
+     * @param population nonempty population with finite scores
+     * @param generation nonnegative generation index
+     * @param fitnessWindow optional finite window values
+     * @param randomState optional RNG values
+     * @param rngPosition nonnegative legacy RNG position; zero with four values denotes snapshot
+     * @param dpeState optional finite four-value rows
+     * @param saveBest whether to append the current best member
+     * @param evaluationCount nonnegative count or -1 when unavailable
+     * @throws IOException for file or replacement failure
+     * @throws IllegalArgumentException for invalid state or path
+     */
     public void writeCheckpoint(String path,
                                 Population population,
                                 int generation,
@@ -66,6 +92,19 @@ public class CheckpointWriter {
         }
     }
 
+    /**
+     * Serializes the validated state in UTF-8 with platform line separators for section records, including optional metadata and an optional current best row. Four RNG values and a zero position produce the Random Snapshot section; other supplied RNG values use Random State.
+     * @param path temporary output file
+     * @param population validated members
+     * @param generation generation index
+     * @param fitnessWindow optional window
+     * @param randomState optional RNG values
+     * @param rngPosition RNG position
+     * @param dpeState optional DPE rows
+     * @param saveBest append current best
+     * @param evaluationCount count or unavailable sentinel
+     * @throws IOException for write failure
+     */
     private static void writeCheckpointFile(Path path,
                                             Population population,
                                             int generation,
@@ -137,6 +176,18 @@ public class CheckpointWriter {
         }
     }
 
+    /**
+     * Checks dimensions, nonempty population, finite fitness and optional numeric metadata, nonnegative generation and RNG position, and evaluation count at least -1. It does not validate the random-state array contents or prove the fitness matches the objective.
+     * @param population candidate population
+     * @param generation generation index
+     * @param fitnessWindow optional statistics
+     * @param randomState optional RNG values (not inspected here)
+     * @param rngPosition RNG position
+     * @param dpeState optional four-value rows
+     * @param evaluationCount count or sentinel
+     * @throws IllegalArgumentException for invalid numeric state or shape
+     * @throws NullPointerException for null population or member
+     */
     private static void validate(Population population,
                                  int generation,
                                  double[] fitnessWindow,
@@ -189,6 +240,12 @@ public class CheckpointWriter {
         }
     }
 
+    /**
+     * Writes the logical genome without padding, followed by stored fitness, a numeric dirty flag and raw fitness. Uses root-locale 17-significant-digit formatting.
+     * @param writer open output stream
+     * @param individual validated member
+     * @throws IOException for write failure
+     */
     private static void writeIndividual(BufferedWriter writer, Individual individual) throws IOException {
         boolean[] bits = DecodeUtils.unpack(individual.getGene(), individual.getGeneLength());
         for (boolean bit : bits) writer.write(bit ? '1' : '0');
@@ -196,10 +253,22 @@ public class CheckpointWriter {
                 individual.getFitness(), individual.needsEvaluation() ? 1 : 0, individual.getRawFitness()));
     }
 
+    /**
+     * Writes a root-locale floating-point value with 17 significant digits, without a separator.
+     * @param writer open output stream
+     * @param value numeric value
+     * @throws IOException for write failure
+     */
     private static void writeNumber(BufferedWriter writer, double value) throws IOException {
         writer.write(String.format(Locale.ROOT, "%.17g", value));
     }
 
+    /**
+     * Rejects NaN and either infinity.
+     * @param value number to validate
+     * @param message diagnostic for rejected values
+     * @throws IllegalArgumentException for nonfinite value
+     */
     private static void requireFinite(double value, String message) {
         if (!Double.isFinite(value)) {
             throw new IllegalArgumentException(message);

@@ -13,9 +13,15 @@ import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression tests for packed MeasureEngine statistics, cumulative evaluation counts, window policy, rejected observations and trace flags.
+ */
 @ResourceLock(Resources.SYSTEM_OUT)
 class MeasureEngineTest {
 
+    /**
+     * Checks implicit trial count two and generation one for scores 2,4; requires worst threshold 3 plus square root of two and rejects a NaN constructor parameter.
+     */
     @Test
     void implicitTrialCountsAndNegativeWindowUseTheSigmaFormula() {
         MeasureEngine measure = new MeasureEngine(1.0, -1, false, false, false);
@@ -28,6 +34,9 @@ class MeasureEngineTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Observes scores -4,-2 then -5,-1 with cumulative evaluations two and five; requires generation two, online -3, offline -4.5, worst -1 and mean -3.
+     */
     @Test
     void tracksMinimizationMetricsAndCumulativeObjectiveEvaluationCount() {
         MeasureEngine measure = new MeasureEngine(-1.0, 0, false, true, true);
@@ -49,6 +58,9 @@ class MeasureEngineTest {
         assertThat(measure.getAverage()).isEqualTo(-3.0);
     }
 
+    /**
+     * Checks singleton worst -2; rejects empty population and a decreasing evaluation count.
+     */
     @Test
     void handlesSingletonAndRejectsInvalidUpdates() {
         MeasureEngine measure = new MeasureEngine(0.0, 0, false, false, false);
@@ -65,6 +77,9 @@ class MeasureEngineTest {
                 .hasMessageContaining("must not decrease");
     }
 
+    /**
+     * With positive window two, observes three pairs of negative scores and requires worst values -6,-4,-2, guarding against zero-filled window artifacts.
+     */
     @Test
     void positiveWindowUsesOnlyObservedNegativeFitnessValues() {
         MeasureEngine measure = new MeasureEngine(1.0, 2, false, false, false);
@@ -79,6 +94,9 @@ class MeasureEngineTest {
         assertThat(measure.getWorst()).isEqualTo(-2.0);
     }
 
+    /**
+     * Rejects window -2 and NaN score in an observation; checks generation and trial counters remain zero.
+     */
     @Test
     void rejectsInvalidWindowsAndDoesNotCommitAnInvalidObservation() {
         assertThatThrownBy(() -> new MeasureEngine(0.0, -2, false, false, false))
@@ -94,6 +112,10 @@ class MeasureEngineTest {
         assertThat(measure.getTrials()).isZero();
     }
 
+    /**
+     * Rejects null population/member and extreme-score numerical overflow without advancing generation; uses reflection to force maximum generation counter and requires overflow rejection.
+     * @throws Exception for reflection failure
+     */
     @Test
     void rejectsNullIndividualsOverflowAndGenerationCounterExhaustion() throws Exception {
         MeasureEngine measure = new MeasureEngine(0.0, 0, false, false, false);
@@ -117,6 +139,9 @@ class MeasureEngineTest {
                 .hasMessageContaining("overflow");
     }
 
+    /**
+     * Captures trace with online enabled and offline disabled; requires generation/evaluation heading and Online label but no Offline label.
+     */
     @Test
     void traceHonorsOnlineAndOfflineOutputFlags() {
         MeasureEngine measure = new MeasureEngine(0.0, 0, true, true, false);
@@ -133,6 +158,9 @@ class MeasureEngineTest {
                 .doesNotContain("Offline:");
     }
 
+    /**
+     * Captures trace with both flags enabled and requires both labels.
+     */
     @Test
     void traceCanReportBothOnlineAndOfflineMetrics() {
         MeasureEngine measure = new MeasureEngine(0.0, 0, true, true, true);
@@ -148,6 +176,12 @@ class MeasureEngineTest {
                 .contains("Online:", "Offline:");
     }
 
+    /**
+     * Constructs two eight-bit members with supplied adjusted fitness.
+     * @param first first score
+     * @param second second score
+     * @return test population
+     */
     private static Population populationWithFitness(double first, double second) {
         Population population = PopulationFactory.create(2, 8);
         population.get(0).setFitness(first);

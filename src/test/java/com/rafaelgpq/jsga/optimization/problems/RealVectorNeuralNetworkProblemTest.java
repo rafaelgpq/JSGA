@@ -26,7 +26,13 @@ import java.util.Random;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Regression suite for the typed real-vector neural-network adapter, with independent MSE oracles, scripted operator traces and exact legacy/typed run parity. These tests characterize deterministic behavior, not predictive accuracy on unseen data.
+ */
 class RealVectorNeuralNetworkProblemTest {
+    /**
+     * Requires IllegalArgumentException for null or empty data, zero hidden width, ragged input or target matrices, NaN inputs and nonfinite or out-of-range targets.
+     */
     @Test
     void constructorPreservesDataAndTopologyValidation() {
         assertThatThrownBy(() -> new RealVectorNeuralNetworkProblem(null, new double[][] {{.5}}, 1)).isInstanceOf(IllegalArgumentException.class);
@@ -41,6 +47,9 @@ class RealVectorNeuralNetworkProblemTest {
         }
     }
 
+    /**
+     * Pins name, minimization and false solved predicate; all-zero weights score .0625. A two-input, two-hidden, two-output fixture scores .0225477855814967 within 1e-15 for the given flattened vector.
+     */
     @Test
     void metadataFlatLayoutAndRawMseHaveFixedIndependentOracles() {
         var p = network();
@@ -53,6 +62,9 @@ class RealVectorNeuralNetworkProblemTest {
         assertThat(two.evaluate(weights)).isCloseTo(.0225477855814967, within(1e-15));
     }
 
+    /**
+     * Changes original training rows and top-level entries after construction; identical score for fixed weights checks defensive data ownership.
+     */
     @Test
     void trainingArraysAndRowsRemainDefensivelyOwnedByTheConsumer() {
         double[][] inputs = {{0}, {1}}, targets = {{.25}, {.75}};
@@ -63,6 +75,9 @@ class RealVectorNeuralNetworkProblemTest {
         assertThat(p.evaluate(weights)).isEqualTo(original);
     }
 
+    /**
+     * Four draws 0,.25,.5,.75 produce [-1,-.5,0,.5] for a one-by-one-by-one topology. Requires exact draw count and detached toArray output.
+     */
     @Test
     void initializationHasLiteralTopologyCoordinatesAndExactlyFourDoubleDraws() {
         Script r = new Script(new double[] {0, .25, .5, .75});
@@ -72,6 +87,9 @@ class RealVectorNeuralNetworkProblemTest {
         double[] copy = weights.toArray(); copy[0] = 99; assertThat(weights.get(0)).isEqualTo(-1);
     }
 
+    /**
+     * With alphas .25,.5,.75,0 requires [1,0,1,8], unchanged parents, four uniform draws and finite evaluation of an out-of-clamp parent. Crossover does not apply mutation projection.
+     */
     @Test
     void crossoverRetainsIndependentAlphaOrderWithoutApplyingMutationBounds() {
         RealVector a = RealVector.of(-2, 4, 0, 8), b = RealVector.of(2, -4, 4, 8);
@@ -82,6 +100,9 @@ class RealVectorNeuralNetworkProblemTest {
         assertThat(network().evaluate(a)).isFinite();
     }
 
+    /**
+     * At rate .5, gates 0,.5,.25,.99 and Gaussian draws 4,-2 produce [5,-4.9,-.5,.25]; checks strict threshold, projection, unchanged parent and D,G,D,D,G,D ordering.
+     */
     @Test
     void mutationUsesStrictGatesConditionalQuarterScaleGaussiansAndProjection() {
         RealVector parent = RealVector.of(4.9, -4.9, 0, .25);
@@ -91,6 +112,9 @@ class RealVectorNeuralNetworkProblemTest {
         assertThat(r.events).containsExactly("D", "G", "D", "D", "G", "D"); r.exhausted();
     }
 
+    /**
+     * For both signs of zero rate, consumes four gates without Gaussian noise but projects [10,-10,4,-4] to [5,-5,4,-4]. The input remains evaluable outside that interval.
+     */
     @Test
     void zeroAndNegativeZeroStillDrawEveryGateAndProjectFiniteWeights() {
         for (double rate : new double[] {0, -0.0}) {
@@ -101,6 +125,9 @@ class RealVectorNeuralNetworkProblemTest {
         assertThat(network().evaluate(RealVector.of(10, -10, 4, -4))).isFinite();
     }
 
+    /**
+     * At rate one, requires [.25,-.25,.5,-.5] and alternating uniform/Gaussian calls for four coordinates.
+     */
     @Test
     void rateOneStillUsesOneGateAndGaussianPerWeight() {
         Script r = new Script(new double[] {0, .25, .5, .99}, new double[] {1, -1, 2, -2});
@@ -108,6 +135,9 @@ class RealVectorNeuralNetworkProblemTest {
         assertThat(r.events).containsExactly("D", "G", "D", "G", "D", "G", "D", "G"); r.exhausted();
     }
 
+    /**
+     * Null or incorrect vector size fails evaluation, both crossover operand positions and mutation before RNG use. Null raises NullPointerException; wrong size raises IllegalArgumentException. Finite values beyond the clamp are legal inputs.
+     */
     @Test
     void bothParentsAndMutationShapeAreValidatedBeforeDrawsWithoutABoundRestriction() {
         var p = network(); RealVector valid = RealVector.of(10, -10, 4, -4);
@@ -121,6 +151,9 @@ class RealVectorNeuralNetworkProblemTest {
         }
     }
 
+    /**
+     * Checks negative, above-one and nonfinite rates fail before drawing; null RNG is rejected for initialization, crossover and mutation. This is the typed boundary contract.
+     */
     @Test
     void typedRateAndNullRngChecksDoNotChangeLegacyApisOrConsumeDraws() {
         var p = network(); RealVector valid = RealVector.of(0, 0, 0, 0);
@@ -134,6 +167,9 @@ class RealVectorNeuralNetworkProblemTest {
         assertThatThrownBy(() -> p.mutate(valid, .5, null)).isInstanceOf(NullPointerException.class);
     }
 
+    /**
+     * Across 108 cases (three topologies, 12 seeds and three rates), checks initialization bounds and genome lengths 4,12,11, finite scores and mutation projection to [-5,5], with unchanged parents.
+     */
     @Test
     void seededTopologyGridKeepsShapeFiniteValuesProjectionAndParentOwnership() {
         int cases = 0;
@@ -150,6 +186,9 @@ class RealVectorNeuralNetworkProblemTest {
         assertThat(cases).isEqualTo(108);
     }
 
+    /**
+     * Across 64 configurations (two topologies, four mating and four replacement policies, two seeds), compares legacy observed, typed observed and typed plain runs exactly. Checks candidates, score bits, counts, RNG identity and next value, observer snapshots, evaluation-budget termination and expected generation counts 1,1,1,7.
+     */
     @Test
     void legacyObservedTypedObservedAndTypedPlainRunsHaveExactTraceSnapshotAndRngParity() {
         int cases = 0;
@@ -180,25 +219,70 @@ class RealVectorNeuralNetworkProblemTest {
         assertThat(cases).isEqualTo(64);
     }
 
+    /**
+     * Creates the smallest typed network fixture.
+     * @return fresh one-input, one-hidden, one-output problem
+     */
     private static RealVectorNeuralNetworkProblem network() { return typed(0); }
+    /**
+     * Provides new input matrices for the three tested topologies.
+     * @param mode topology index
+     * @return sample matrix
+     */
     private static double[][] inputs(int mode) {
         return switch (mode) { case 0 -> new double[][] {{0}, {1}}; case 1 -> new double[][] {{.5, -1}, {-.25, .75}};
             case 2 -> new double[][] {{0, .5, 1}, {1, -.5, 0}}; default -> throw new AssertionError(); };
     }
+    /**
+     * Provides two output columns for topology one and a single output otherwise.
+     * @param mode topology index
+     * @return target matrix
+     */
     private static double[][] targets(int mode) { return mode == 1 ? new double[][] {{.2, .8}, {.6, .1}} : new double[][] {{.25}, {.75}}; }
+    /**
+     * Constructs a typed fixture with one hidden unit for mode zero, two otherwise.
+     * @param mode topology index
+     * @return new typed problem
+     */
     private static RealVectorNeuralNetworkProblem typed(int mode) { return new RealVectorNeuralNetworkProblem(inputs(mode), targets(mode), mode == 0 ? 1 : 2); }
+    /**
+     * Constructs the equivalent list-based fixture.
+     * @param mode topology index
+     * @return new legacy problem
+     */
     private static NeuralNetworkWeightProblem legacy(int mode) { return new NeuralNetworkWeightProblem(inputs(mode), targets(mode), mode == 0 ? 1 : 2); }
+    /**
+     * Maps modes 0 through 3 to size-three tournament, roulette, SUS and linear rank respectively; unexpected modes fail the fixture.
+     * @param mode selection index
+     * @return fresh selection policy
+     */
     private static ParentSelection selection(int mode) {
         return switch (mode) { case 0 -> new TournamentParentSelection(3); case 1 -> new RouletteParentSelection();
             case 2 -> new StochasticUniversalParentSelection(); case 3 -> new LinearRankParentSelection(); default -> throw new AssertionError(); };
     }
+    /**
+     * Mode three selects steady state; modes zero through two select generational replacement with that elite count.
+     * @param <S> candidate representation
+     * @param mode replacement index
+     * @return fresh policy
+     */
     private static <S> ReplacementPolicy<S> replacement(int mode) { return mode == 3 ? new SteadyStateReplacement<>() : new GenerationalReplacement<>(mode); }
+    /**
+     * Compares best vector coordinates, raw objective bits, completed generations, evaluation count and termination reason across the legacy and typed results.
+     * @param a legacy result
+     * @param b typed result
+     */
     private static void same(OptimizationResult<List<Double>> a, OptimizationResult<RealVector> b) {
         assertThat(a.getBestSolution()).containsExactlyElementsOf(b.getBestSolution().toList());
         assertThat(Double.doubleToRawLongBits(a.getBestFitness())).isEqualTo(Double.doubleToRawLongBits(b.getBestFitness()));
         assertThat(a.getGenerations()).isEqualTo(b.getGenerations()); assertThat(a.getEvaluations()).isEqualTo(b.getEvaluations());
         assertThat(a.getTerminationReason()).isEqualTo(b.getTerminationReason());
     }
+    /**
+     * Compares generation, evaluations, population size, direction and raw bits of best, worst, mean and sample deviation.
+     * @param a reference observation
+     * @param b typed observation
+     */
     private static void sameSnapshot(ObjectiveStatistics a, ObjectiveStatistics b) {
         assertThat(a.getCompletedGenerations()).isEqualTo(b.getCompletedGenerations()); assertThat(a.getEvaluations()).isEqualTo(b.getEvaluations());
         assertThat(a.getPopulationSize()).isEqualTo(b.getPopulationSize()); assertThat(a.getObjectiveDirection()).isEqualTo(b.getObjectiveDirection());
@@ -207,25 +291,126 @@ class RealVectorNeuralNetworkProblemTest {
         assertThat(Double.doubleToRawLongBits(a.getMeanFitness())).isEqualTo(Double.doubleToRawLongBits(b.getMeanFitness()));
         assertThat(Double.doubleToRawLongBits(a.getSampleStandardDeviation())).isEqualTo(Double.doubleToRawLongBits(b.getSampleStandardDeviation()));
     }
+    /**
+     * Instrumentation wrapper that records evaluated coordinate snapshots and scores and asserts one RNG reference per run.
+     * @param <S> candidate representation
+     */
     private static final class Tracked<S> implements OptimizationProblem<S> {
-        final OptimizationProblem<S> delegate; final Function<S,List<Double>> coordinates;
-        final List<List<Double>> values = new ArrayList<>(); final List<Double> scores = new ArrayList<>(); Random rng; long calls;
+        /**
+         * Underlying optimization problem.
+         */
+        final OptimizationProblem<S> delegate; /**
+  * Function converting candidates into coordinate lists for representation-neutral comparison.
+  */
+    final Function<S,List<Double>> coordinates;
+        /**
+         * Ordered snapshots of evaluated candidates.
+         */
+        final List<List<Double>> values = new ArrayList<>(); /**
+  * Ordered raw objective scores.
+  */
+    final List<Double> scores = new ArrayList<>(); /**
+  * First random-generator reference captured in this run.
+  */
+    Random rng; /**
+  * Direct objective callback count.
+  */
+    long calls;
+        /**
+         * Stores the delegate and coordinate extractor.
+         * @param delegate instrumented problem
+         * @param coordinates representation-neutral extractor
+         */
         Tracked(OptimizationProblem<S> delegate, Function<S,List<Double>> coordinates) { this.delegate=delegate; this.coordinates=coordinates; }
+        /**
+         * Captures first RNG and requires subsequent callbacks to use the same object.
+         * @param r random source
+         */
         void random(Random r) { if (rng==null) rng=r; assertThat(r).isSameAs(rng); }
+        /**
+         * Returns delegate name.
+         * @return problem label
+         */
         public String name() { return delegate.name(); }
+        /**
+         * Returns delegate direction.
+         * @return objective direction
+         */
         public ObjectiveDirection objectiveDirection() { return delegate.objectiveDirection(); }
+        /**
+         * Preserves stopping predicate.
+         * @param score raw objective
+         * @return delegate decision
+         */
         public boolean isSolved(double score) { return delegate.isSolved(score); }
+        /**
+         * Checks stream identity before initialization.
+         * @param r random source
+         * @return initialized candidate
+         */
         public S randomSolution(Random r) { random(r); return delegate.randomSolution(r); }
+        /**
+         * Counts evaluation and records a copied coordinate list and score.
+         * @param v evaluated candidate
+         * @return raw objective
+         */
         public double evaluate(S v) { calls++; double score=delegate.evaluate(v); values.add(List.copyOf(coordinates.apply(v))); scores.add(score); return score; }
+        /**
+         * Checks stream identity and delegates recombination.
+         * @param a first parent
+         * @param b second parent
+         * @param r random source
+         * @return child
+         */
         public S crossover(S a,S b,Random r) { random(r); return delegate.crossover(a,b,r); }
+        /**
+         * Checks stream identity and delegates mutation.
+         * @param v candidate
+         * @param rate mutation probability
+         * @param r random source
+         * @return mutant
+         */
         public S mutate(S v,double rate,Random r) { random(r); return delegate.mutate(v,rate,r); }
     }
+    /**
+     * Strict scripted random fixture; separate uniform and Gaussian sequences and an ordered event log expose accidental extra or reordered calls.
+     */
     private static final class Script extends Random {
-        final double[] doubles,gaussians; final List<String> events=new ArrayList<>(); int di,gi;
+        /**
+         * Private copies of the uniform and Gaussian inputs.
+         */
+        final double[] doubles,gaussians; /**
+  * Ordered draw kinds: D for uniform, G for Gaussian.
+  */
+    final List<String> events=new ArrayList<>(); /**
+  * Next unread index for each scripted sequence.
+  */
+    int di,gi;
+        /**
+         * Copies both scripts so caller mutation cannot affect the oracle.
+         * @param doubles uniform sequence
+         * @param gaussians Gaussian sequence
+         */
         Script(double[] doubles,double... gaussians) { this.doubles=doubles.clone(); this.gaussians=gaussians.clone(); }
+        /**
+         * Records a D event and consumes the next uniform value; fails on over-consumption.
+         * @return next scripted uniform
+         */
         @Override public double nextDouble() { if (di==doubles.length) throw new AssertionError("unexpected double"); events.add("D"); return doubles[di++]; }
+        /**
+         * Records a G event and consumes the next Gaussian value; fails on over-consumption.
+         * @return next scripted Gaussian
+         */
         @Override public double nextGaussian() { if (gi==gaussians.length) throw new AssertionError("unexpected Gaussian"); events.add("G"); return gaussians[gi++]; }
+        /**
+         * Rejects any use of the inherited primitive generator, preventing fallback randomness.
+         * @param bits requested bit count
+         * @return never returns
+         */
         @Override protected int next(int bits) { throw new AssertionError("unexpected inherited RNG"); }
+        /**
+         * Requires both scripts to be fully consumed, detecting missing draws.
+         */
         void exhausted() { assertThat(di).isEqualTo(doubles.length); assertThat(gi).isEqualTo(gaussians.length); }
     }
 }

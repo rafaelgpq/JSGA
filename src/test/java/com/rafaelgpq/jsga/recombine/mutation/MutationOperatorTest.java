@@ -13,14 +13,23 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Seeded packed mutation regression covering exact boundary behavior, parent ownership, padding, factory validation and a fixed intermediate-rate sanity check. Uses a shared RNG resource lock.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class MutationOperatorTest {
 
+    /**
+     * Resets the legacy global stream to seed 71 before each test.
+     */
     @BeforeEach
     void seedRandomGenerator() {
         RandomUtils.initialize(71L);
     }
 
+    /**
+     * At rate one requires all thirteen logical bits set, final-byte padding clear, dirty offspring and unchanged zero parent.
+     */
     @Test
     void bitFlipAtRateOneFlipsEveryLogicalBitAndKeepsPaddingClear() {
         Individual parent = individual(13, new byte[]{0, 0});
@@ -34,6 +43,9 @@ class MutationOperatorTest {
         assertThat(mutated.getGene()).isNotSameAs(parent.getGene());
     }
 
+    /**
+     * Requires adaptive mutation at base rate one to flip all logical bits despite amplification.
+     */
     @Test
     void adaptiveBitFlipCapsTheAdjustedRateAtOne() {
         Individual parent = individual(13, new byte[]{0, 0});
@@ -45,6 +57,9 @@ class MutationOperatorTest {
         assertThat(mutated.needsEvaluation()).isTrue();
     }
 
+    /**
+     * Compares ordinary and disabled-adaptive bit-flip at seed 32 and base rate 0.35 for identical output.
+     */
     @Test
     void disabledAdaptiveFlagUsesExactlyTheBaseBitFlipRate() {
         Individual parent = individual(13, new byte[]{0, 0});
@@ -56,6 +71,9 @@ class MutationOperatorTest {
         assertThat(nonAdaptiveResult).containsExactly(basicResult);
     }
 
+    /**
+     * At seed 817 and width 4096 checks the flipped-bit count lies between 900 and 1148; this is a fixed-seed sanity bound, not a statistical proof.
+     */
     @Test
     void bitFlipMutationUsesTheConfiguredIntermediatePerBitProbability() {
         int geneLength = 4096;
@@ -68,6 +86,9 @@ class MutationOperatorTest {
         assertThat(flippedBits).isBetween(900, 1148);
     }
 
+    /**
+     * Checks all four mutation families at zero rate return independent clean copies of the valid genome.
+     */
     @Test
     void zeroMutationRateReturnsAnIndependentCleanCloneForEveryMutationType() {
         Individual parent = individual(13, new byte[]{0x55, 0x05});
@@ -86,6 +107,9 @@ class MutationOperatorTest {
         }
     }
 
+    /**
+     * Checks swap preserves logical one-bit count, clears padding and leaves the original parent unchanged.
+     */
     @Test
     void swapMutationPreservesTheNumberOfSetBitsAndSourceGenome() {
         Individual parent = individual(13, new byte[]{0x55, 0x05});
@@ -99,6 +123,9 @@ class MutationOperatorTest {
         assertThat(mutated.needsEvaluation()).isEqualTo(!java.util.Arrays.equals(original, mutated.getGene()));
     }
 
+    /**
+     * Across seeds zero through nineteen requires the two-locus genome 01 to become 10, demonstrating distinct position selection.
+     */
     @Test
     void swapMutationSelectsDistinctLociWhenAValidSwapIsPossible() {
         Individual parent = individual(2, new byte[]{1});
@@ -112,6 +139,9 @@ class MutationOperatorTest {
         }
     }
 
+    /**
+     * Requires a one-locus input to retain its genome and clean flag at rate one.
+     */
     @Test
     void swapMutationDoesNotAttemptAnImpossibleOneLocusSwap() {
         Individual parent = individual(1, new byte[]{1});
@@ -123,6 +153,9 @@ class MutationOperatorTest {
         assertThat(mutated.needsEvaluation()).isFalse();
     }
 
+    /**
+     * At seed 1234 checks Gaussian mutation creates valid nonidentical packed offspring with cleared padding and dirty state.
+     */
     @Test
     void gaussianMutationProducesValidDirtyOffspringWhenTheSeededPerturbationChangesBits() {
         Individual parent = individual(13, new byte[]{0, 0});
@@ -137,6 +170,9 @@ class MutationOperatorTest {
         assertThat(parent.getGene()).containsExactly((byte) 0, (byte) 0);
     }
 
+    /**
+     * Checks factory name normalization for all four types and rejection of unsupported names and invalid settings.
+     */
     @Test
     void mutationFactoriesNormalizeSupportedNamesAndRejectInvalidSettings() {
         for (String type : List.of("bitflip", "adaptivebitflip", "swap", "gaussian")) {
@@ -157,6 +193,9 @@ class MutationOperatorTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Requires operators configured for width nine to reject a width-eight individual.
+     */
     @Test
     void mutationsRejectMismatchedGeneShapes() {
         Individual wrongLength = PopulationFactory.create(1, 8).get(0);
@@ -173,6 +212,9 @@ class MutationOperatorTest {
         }
     }
 
+    /**
+     * Requires all mutation families to reject null or incorrectly sized packed genomes.
+     */
     @Test
     void mutationsRejectNullAndIncorrectlyPackedGenes() {
         Individual malformed = individual(8, new byte[]{1});
@@ -197,6 +239,9 @@ class MutationOperatorTest {
         }
     }
 
+    /**
+     * Exercises logical widths one through seventeen and verifies packed sizes and unused-bit masking across byte boundaries.
+     */
     @Test
     void mutationTypesHandleByteBoundariesWithoutTouchingPadding() {
         for (int geneLength = 1; geneLength <= 17; geneLength++) {
@@ -220,6 +265,9 @@ class MutationOperatorTest {
         }
     }
 
+    /**
+     * At zero rate clears invalid padding from a nine-bit genome and marks the repaired clone dirty while preserving the parent.
+     */
     @Test
     void mutationClearsUnusedPaddingAndMarksTheGenomeDirty() {
         Individual parent = individual(9, new byte[]{0, (byte) 0xfe});
@@ -231,6 +279,12 @@ class MutationOperatorTest {
         assertThat(parent.getGene()).containsExactly((byte) 0, (byte) 0xfe);
     }
 
+    /**
+     * Creates a one-member population and installs a clean genome with cached fitness -2.
+     * @param geneLength logical width
+     * @param gene packed fixture
+     * @return test individual
+     */
     private static Individual individual(int geneLength, byte[] gene) {
         Population population = PopulationFactory.create(1, geneLength);
         Individual individual = population.get(0);
@@ -240,6 +294,11 @@ class MutationOperatorTest {
         return individual;
     }
 
+    /**
+     * Counts only logical set bits using low-bit-first byte indexing.
+     * @param individual packed candidate
+     * @return number of set logical bits
+     */
     private static int validBitCount(Individual individual) {
         int count = 0;
         for (int bit = 0; bit < individual.getGeneLength(); bit++) {

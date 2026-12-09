@@ -10,10 +10,22 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Characterizes generational replacement using literal slot oracles, extreme scores, ownership checks and an independent small exhaustive grid.
+ */
 class GenerationalReplacementTest {
+    /**
+     * Minimization direction used by fixtures.
+     */
     private static final ObjectiveDirection MIN = ObjectiveDirection.MINIMIZE;
+    /**
+     * Maximization direction used by fixtures.
+     */
     private static final ObjectiveDirection MAX = ObjectiveDirection.MAXIMIZE;
 
+    /**
+     * Checks the default one elite and exact offspring cardinality for explicit elite counts.
+     */
     @Test
     void defaultAndExplicitEliteCountsDetermineExactOffspringSlots() {
         GenerationalReplacement<String> defaultPolicy = new GenerationalReplacement<>();
@@ -25,6 +37,9 @@ class GenerationalReplacementTest {
         assertThat(two.offspringCount(5)).isEqualTo(3);
     }
 
+    /**
+     * Rejects negative elite counts and invalid population sizes; includes extreme counts without allocating a corresponding population.
+     */
     @Test
     void validatesEliteCountsAndSizesWithoutAllocatingByTheCount() {
         for (int e : new int[] {-1, Integer.MIN_VALUE}) {
@@ -43,6 +58,9 @@ class GenerationalReplacementTest {
         assertThat(new GenerationalReplacement<>(Integer.MAX_VALUE - 1).offspringCount(Integer.MAX_VALUE)).isEqualTo(1);
     }
 
+    /**
+     * Requires the best minimization parent followed by all supplied children in their order even when every child is worse.
+     */
     @Test
     void defaultMinimizeKeepsOneParentThenEveryOffspringEvenWhenWorse() {
         List<EvaluatedSolution<String>> parents = rows("p", 4, 1, 3, 2);
@@ -53,6 +71,9 @@ class GenerationalReplacementTest {
         for (int i = 0; i < 3; i++) assertThat(result.get(i + 1)).isSameAs(children.get(i));
     }
 
+    /**
+     * Requires the best maximization parent followed by all supplied children in their order even when every child is worse.
+     */
     @Test
     void defaultMaximizeKeepsOneParentThenEveryOffspringEvenWhenWorse() {
         List<EvaluatedSolution<String>> parents = rows("p", 4, 1, 3, 2);
@@ -62,6 +83,9 @@ class GenerationalReplacementTest {
         assertThat(result.get(0)).isSameAs(parents.get(0));
     }
 
+    /**
+     * Checks both objective directions retain only the children in input order when elite count is zero.
+     */
     @Test
     void zeroElitesUsesOnlyOffspringInTheirOriginalOrder() {
         List<EvaluatedSolution<String>> parents = rows("p", 1, 2, 3, 4);
@@ -73,6 +97,9 @@ class GenerationalReplacementTest {
         }
     }
 
+    /**
+     * Checks stable ordering of tied best parents and preservation of unsorted offspring order.
+     */
     @Test
     void multipleElitesAreBestParentsInStableOrderAndChildrenAreNotSorted() {
         List<EvaluatedSolution<String>> parents = rows("p", 5, 1, 5, 1, 4);
@@ -82,6 +109,9 @@ class GenerationalReplacementTest {
         assertThat(ids(policy.replace(parents, children, MAX, new NoDrawRandom()))).containsExactly("p0", "p2", "c0", "c1", "c2");
     }
 
+    /**
+     * Checks signed-zero ties preserve the first parent's raw IEEE 754 bits in both directions.
+     */
     @Test
     void signedZerosTieWithoutChangingTheFirstParentsRawBits() {
         for (double first : new double[] {0.0, -0.0}) {
@@ -99,6 +129,9 @@ class GenerationalReplacementTest {
         }
     }
 
+    /**
+     * Checks ordering of opposite finite extremes and subnormal differences without overflow from score subtraction.
+     */
     @Test
     void finiteExtremesAndSubnormalsAreOrderedWithoutScoreSubtraction() {
         List<EvaluatedSolution<String>> parents = rows("p", Double.MAX_VALUE, -Double.MAX_VALUE,
@@ -109,6 +142,9 @@ class GenerationalReplacementTest {
         assertThat(ids(policy.replace(parents, children, MAX, new NoDrawRandom()))).containsExactly("p0", "p2", "c0", "c1", "c2", "c3");
     }
 
+    /**
+     * Checks structural independence from subsequent input-list edits, unmodifiable result and unchanged input lists.
+     */
     @Test
     void resultStructureIsIndependentOfLaterInputListEditsAndIsUnmodifiable() {
         List<EvaluatedSolution<String>> parents = new ArrayList<>(rows("p", 3, 1, 2, 4));
@@ -125,6 +161,9 @@ class GenerationalReplacementTest {
         assertThatThrownBy(() -> result.set(0, parentCopy.get(0))).isInstanceOf(UnsupportedOperationException.class);
     }
 
+    /**
+     * Rejects null parent or offspring lists, objective direction and null evaluated entries.
+     */
     @Test
     void rejectsNullListsDirectionAndSlots() {
         GenerationalReplacement<String> policy = new GenerationalReplacement<>();
@@ -138,6 +177,9 @@ class GenerationalReplacementTest {
         assertThatThrownBy(() -> policy.replace(parents, badChildren, MIN, new NoDrawRandom())).isInstanceOf(NullPointerException.class);
     }
 
+    /**
+     * Rejects incompatible population and offspring counts, including a population consisting entirely of elites.
+     */
     @Test
     void rejectsPopulationAndOffspringShapesIncludingAnAllElitePopulation() {
         GenerationalReplacement<String> policy = new GenerationalReplacement<>();
@@ -152,6 +194,9 @@ class GenerationalReplacementTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("Elite count must be smaller than population size.");
     }
 
+    /**
+     * Requires repeated references to occupy separate slots rather than being deduplicated.
+     */
     @Test
     void duplicateReferencesRemainDistinctPopulationSlots() {
         EvaluatedSolution<String> shared = new EvaluatedSolution<>("same", 7);
@@ -162,6 +207,9 @@ class GenerationalReplacementTest {
         for (EvaluatedSolution<String> row : result) assertThat(row).isSameAs(shared);
     }
 
+    /**
+     * Exercises both directions with opaque candidate objects that fail if inspected by equality, hashing or string conversion.
+     */
     @Test
     void opaqueSolutionsAreNotInspectedAndOnePolicyCanBeReusedInBothDirections() {
         List<EvaluatedSolution<Opaque>> parents = List.of(new EvaluatedSolution<>(new Opaque(), 2),
@@ -177,6 +225,9 @@ class GenerationalReplacementTest {
         assertThat(max.get(2)).isSameAs(children.get(1));
     }
 
+    /**
+     * Uses independently computed expected elite ordering and offspring concatenation over small population sizes and elite counts in both directions.
+     */
     @Test
     void independentSmallGridPinsDownEliteOrderOffspringOrderAndCardinality() {
         int cases = 0;
@@ -204,6 +255,9 @@ class GenerationalReplacementTest {
         assertThat(cases).isEqualTo(210);
     }
 
+    /**
+     * Requires a nonnull random collaborator even though generational replacement consumes no draws.
+     */
     @Test
     void randomCollaboratorIsRequiredEvenForAZeroElitePolicy() {
         ReplacementPolicy<String> policy = new GenerationalReplacement<>(0);
@@ -211,24 +265,62 @@ class GenerationalReplacementTest {
                 .isInstanceOf(NullPointerException.class).hasMessage("Run random must not be null.");
     }
 
+    /**
+     * Random fixture that fails on any primitive draw.
+     */
     private static final class NoDrawRandom extends Random {
+        /**
+         * Initializes the unused superclass stream deterministically.
+         */
         NoDrawRandom() { super(0L); }
+        /**
+         * Fails if replacement attempts to draw random bits.
+         * @param bits requested width
+         * @return never returns normally
+         */
         @Override protected int next(int bits) { throw new AssertionError("Generational replacement must not draw"); }
     }
 
+    /**
+     * Creates evaluated slots with stable distinct labels formed from the prefix and index.
+     * @param prefix label prefix
+     * @param scores cached objectives
+     * @return ordered rows
+     */
     private static List<EvaluatedSolution<String>> rows(String prefix, double... scores) {
         List<EvaluatedSolution<String>> result = new ArrayList<>();
         for (int i = 0; i < scores.length; i++) result.add(new EvaluatedSolution<>(prefix + i, scores[i]));
         return result;
     }
 
+    /**
+     * Extracts solution labels in their existing slot order.
+     * @param rows evaluated slots
+     * @return ordered labels
+     */
     private static List<String> ids(List<EvaluatedSolution<String>> rows) {
         return rows.stream().map(EvaluatedSolution::solution).toList();
     }
 
+    /**
+     * Opaque candidate that forbids equality, hashing and text inspection to enforce score-only replacement.
+     */
     private static final class Opaque {
+        /**
+         * Fails on attempted candidate equality inspection.
+         * @param other comparison operand
+         * @return never returns normally
+         */
         @Override public boolean equals(Object other) { throw new AssertionError("Do not inspect solution equality"); }
+        /**
+         * Fails on attempted candidate hash inspection.
+         * @return never returns normally
+         */
         @Override public int hashCode() { throw new AssertionError("Do not inspect solution hashing"); }
+        /**
+         * Fails on attempted candidate text inspection.
+         * @return never returns normally
+         */
         @Override public String toString() { throw new AssertionError("Do not inspect solution text"); }
     }
 }

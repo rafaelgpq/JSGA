@@ -8,23 +8,32 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Plans one child per cycle and replaces the first worst parent only when the
- * child's cached raw score is strictly better. Ties, including signed zeros,
- * reject the child. Accepted children occupy the victim's original position;
- * all other parent slots keep their order and wrapper identity.
- *
- * <p>This stateless policy neither evaluates nor draws from or retains the
- * required run RNG. Inputs are structurally copied, the result is unmodifiable,
- * and solutions/wrappers are retained by reference. Rejection still follows a
- * completed child evaluation when used through solveWithReplacement.
+ * Stateless one-child replacement policy. Identifies the first worst parent by strict directional comparisons; replaces that slot only if the child's raw score strictly improves it. Ties, including signed zeros, reject the child. Rejection does not undo its evaluation or completed cycle in the runner. Parent order and other wrapper identities are preserved. No objective calls or RNG draws occur in this policy.
+ * @param <S> immutable solution representation
  */
 public final class SteadyStateReplacement<S> implements ReplacementPolicy<S> {
+    /**
+     * Plans exactly one child, independent of population size once valid.
+     * @param populationSize number of parent slots, at least two
+     * @return one
+     * @throws IllegalArgumentException if populationSize is below two
+     */
     @Override
     public int offspringCount(int populationSize) {
         requirePopulationSize(populationSize);
         return 1;
     }
 
+    /**
+     * Copies the input list structures, finds the first worst slot and accepts only a strictly better child. Accepted child takes the victim's original position; rejected child leaves all parent slots intact.
+     * @param parents nonnull evaluated population in slot order
+     * @param offspring nonnull list containing exactly one evaluated child
+     * @param direction nonnull objective direction
+     * @param random nonnull run random source, unused
+     * @return unmodifiable survivor list preserving evaluated wrapper identities
+     * @throws NullPointerException if an argument or slot is null
+     * @throws IllegalArgumentException if parent size is below two or child count is not one
+     */
     @Override
     public List<EvaluatedSolution<S>> replace(List<EvaluatedSolution<S>> parents,
                                              List<EvaluatedSolution<S>> offspring,
@@ -54,6 +63,11 @@ public final class SteadyStateReplacement<S> implements ReplacementPolicy<S> {
         return List.copyOf(result);
     }
 
+    /**
+     * Rejects invalid small populations before survivor selection.
+     * @param populationSize number of parent slots
+     * @throws IllegalArgumentException if populationSize is below two
+     */
     private static void requirePopulationSize(int populationSize) {
         if (populationSize < 2) {
             throw new IllegalArgumentException("Population size must be at least two.");

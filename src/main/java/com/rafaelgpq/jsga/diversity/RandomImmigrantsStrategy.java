@@ -12,30 +12,48 @@ import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
 /**
- * Diversity strategy that injects random individuals into the next generation.
+ * Replaces a fixed number of distinct packed-population slots with random unevaluated genomes. Slot selection is uniform without replacement through a full Fisher-Yates shuffle, independent of fitness. Unlike deterministic crowding, no parent-child matching or fitness competition occurs. The caller evaluates immigrants later.
  */
 public class RandomImmigrantsStrategy implements DiversityStrategy {
+    /**
+     * Number of slots replaced per application; nonnegative and checked against the actual population size.
+     */
     private final int count;
+    /**
+     * Positive logical genome length in bits.
+     */
     private final int geneLength;
+    /**
+     * Generator supplier resolved on application; explicit generators are retained while the legacy constructor follows the current global stream.
+     */
     private final Supplier<RandomGenerator> randomSource;
 
     /**
-     * Creates a strategy that draws from the global {@link RandomUtils} generator, resolved on each apply.
+     * Creates a policy using the current legacy global generator on each application.
+     * @param count nonnegative number of immigrants
+     * @param geneLength positive logical genome length
      */
     public RandomImmigrantsStrategy(int count, int geneLength) {
         this(count, geneLength, (Supplier<RandomGenerator>) () -> RandomUtils.getInstance());
     }
 
     /**
-     * Creates a strategy whose draws use the supplied generator exclusively.
-     *
-     * @param random generator for shuffle and genome draws; must not be null
-     * @throws NullPointerException if random is null
+     * Creates a policy bound to the supplied generator.
+     * @param count nonnegative number of immigrants
+     * @param geneLength positive logical genome length
+     * @param random nonnull generator retained by reference
      */
     public RandomImmigrantsStrategy(int count, int geneLength, RandomGenerator random) {
         this(count, geneLength, requireRandom(random));
     }
 
+    /**
+     * Validates configuration and retains the random-source supplier.
+     * @param count nonnegative immigrant count
+     * @param geneLength positive logical length
+     * @param randomSource nonnull supplier
+     * @throws IllegalArgumentException for negative count or nonpositive length
+     */
     private RandomImmigrantsStrategy(int count, int geneLength, Supplier<RandomGenerator> randomSource) {
         if (count < 0) {
             throw new IllegalArgumentException("Immigrant count must not be negative.");
@@ -48,11 +66,23 @@ public class RandomImmigrantsStrategy implements DiversityStrategy {
         this.randomSource = Objects.requireNonNull(randomSource, "Random source must not be null.");
     }
 
+    /**
+     * Captures a nonnull generator without consuming randomness.
+     * @param random generator to retain
+     * @return supplier of that same instance
+     * @throws NullPointerException for null generator
+     */
     private static Supplier<RandomGenerator> requireRandom(RandomGenerator random) {
         RandomGenerator validatedRandom = Objects.requireNonNull(random, "Random generator must not be null.");
         return () -> validatedRandom;
     }
 
+    /**
+     * Validates count and member logical lengths before drawing. Shuffles all slot indices using descending bounds from size to two, even when count is zero; then replaces the first count shuffled slots. Draws one bounded integer per packed byte of each immigrant, masks padding and marks the new individual dirty. Unselected slots retain their original references. No objective evaluation is performed.
+     * @param nextGen population exposing a mutable backing list
+     * @param generation unused generation index
+     * @throws IllegalArgumentException for null population, excessive count or null/mismatched members
+     */
     @Override
     public void apply(Population nextGen, int generation) {
         if (nextGen == null) {

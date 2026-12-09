@@ -14,14 +14,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reads the population from a JSGA checkpoint file.
+ * Reads the ordinary packed-population text checkpoint, including generation, optional evaluation count and the supported four-long RNG snapshot. It is not the versioned persistent-island codec and does not restore window, DPE or best-archive history.
  */
 public class CheckpointReader {
 
+    /**
+     * Loads only the population portion through the state reader, discarding generation and optional metadata from the return value.
+     * @param path checkpoint filename
+     * @param geneLength expected logical bits per genome
+     * @param populationSize expected member count
+     * @return newly reconstructed mutable population
+     * @throws IOException for invalid or unreadable checkpoint
+     * @throws IllegalArgumentException for empty path or nonpositive dimensions
+     */
     public Population readCheckpoint(String path, int geneLength, int populationSize) throws IOException {
         return readCheckpointState(path, geneLength, populationSize).getPopulation();
     }
 
+    /**
+     * Reads UTF-8 metadata before the Population section, then exactly the configured number of member rows; requires a nonnegative generation. Missing evaluation count is represented by -1, and missing random snapshot by null. Legacy three-field member rows reuse stored fitness as raw fitness. Stops at the population section boundary and does not validate trailing best or other sections.
+     * @param path checkpoint filename
+     * @param geneLength positive expected bit length
+     * @param populationSize positive expected size
+     * @return reconstructed checkpoint state
+     * @throws IOException for missing or malformed required records or file failure
+     * @throws IllegalArgumentException for invalid arguments
+     */
     public CheckpointState readCheckpointState(String path, int geneLength, int populationSize) throws IOException {
         if (path == null || path.trim().isEmpty()) {
             throw new IllegalArgumentException("Checkpoint path must not be empty.");
@@ -97,6 +115,12 @@ public class CheckpointReader {
         }
     }
 
+    /**
+     * Parses exactly four signed long values, checking a nonnegative draw count, a Boolean cache flag and finite cached Gaussian bits. Does not prove reachability from a particular seed.
+     * @param line whitespace-delimited snapshot record
+     * @return four-element RNG snapshot
+     * @throws IOException for missing or invalid state
+     */
     private static long[] parseRandomState(String line) throws IOException {
         if (line == null) throw new IOException("Checkpoint random snapshot is missing.");
         String[] values = line.trim().split("\\s+");
@@ -116,6 +140,14 @@ public class CheckpointReader {
         return state;
     }
 
+    /**
+     * Reconstructs a member from logical bits, finite stored fitness, a zero-or-one evaluation flag and optional finite raw fitness. Preserves dirty state rather than re-evaluating.
+     * @param line member record
+     * @param geneLength expected logical bits
+     * @param index zero-based slot for diagnostic messages
+     * @return new independent individual
+     * @throws IOException for malformed data
+     */
     private static Individual parseIndividual(String line, int geneLength, int index) throws IOException {
         String[] parts = line.split("\\s+");
         if (parts.length != 3 && parts.length != 4) {
@@ -150,6 +182,11 @@ public class CheckpointReader {
         return individual;
     }
 
+    /**
+     * Packs an already validated binary string in least-significant-bit-first byte order with zero padding.
+     * @param bitString validated binary digits
+     * @return independent packed byte array
+     */
     private static byte[] packBits(String bitString) {
         byte[] packed = new byte[(bitString.length() + Byte.SIZE - 1) / Byte.SIZE];
         for (int i = 0; i < bitString.length(); i++) {

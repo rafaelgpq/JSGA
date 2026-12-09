@@ -7,11 +7,19 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Adjusts minimization fitness using Hamming-distance niche sharing.
+ * Adjusts cached selection fitness to discourage crowded niches in the packed minimization engine. Uses linear Hamming-distance sharing over logical bits and scales fitness to reduce overflow risk. Raw objective values and dirty flags are preserved; this operation performs no objective evaluations.
  */
 public class FitnessSharingStrategy implements DiversityStrategy {
+    /**
+     * Positive finite niche radius measured in differing logical bits.
+     */
     private final double nicheRadius;
 
+    /**
+     * Constructs the sharing strategy with a positive finite radius.
+     * @param nicheRadius distance at which sharing contribution falls to zero
+     * @throws IllegalArgumentException if radius is nonpositive or nonfinite
+     */
     public FitnessSharingStrategy(double nicheRadius) {
         if (!Double.isFinite(nicheRadius) || nicheRadius <= 0.0) {
             throw new IllegalArgumentException("Niche radius must be finite and greater than zero.");
@@ -19,6 +27,13 @@ public class FitnessSharingStrategy implements DiversityStrategy {
         this.nicheRadius = nicheRadius;
     }
 
+    /**
+     * Computes each individual's sharing sum over the population, including itself. A neighbor at distance d contributes 1 - d/radius when d is smaller than the radius. In scaled fitness space, adjusts each value toward the maximum by dividing its improvement over the maximum by the sharing sum, then clamps within the original range. Commits adjusted selection fitness only after all values are calculated.
+     * @param nextGen nonempty packed population with consistent positive lengths and finite raw objectives
+     * @param generation generation index (unused by this strategy)
+     * @throws NullPointerException if the population or its first member is null
+     * @throws IllegalArgumentException if the population shape or objective values are invalid, or an adjusted value is nonfinite
+     */
     @Override
     public void apply(Population nextGen, int generation) {
         Objects.requireNonNull(nextGen, "Population must not be null.");
@@ -74,6 +89,13 @@ public class FitnessSharingStrategy implements DiversityStrategy {
         }
     }
 
+    /**
+     * Counts differing logical bits without including unused padding.
+     * @param first first packed individual
+     * @param second second packed individual
+     * @param geneLength common logical length
+     * @return number of differing bits
+     */
     private int hammingDistance(Individual first, Individual second, int geneLength) {
         int distance = 0;
         for (int bit = 0; bit < geneLength; bit++) {

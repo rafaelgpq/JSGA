@@ -1,0 +1,878 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/ObjectiveDirection.java",
+    "ordinal": 5,
+    "before": "/**\n     * Rejects a NaN or infinite score before objective comparisons.\n     * \n     * @param value the value supplied to this operation\n     * @param role the role supplied to this operation\n     */",
+    "after": "    /**\n     * Validates one operand before comparison, retaining its role in the diagnostic.\n     * @param value proposed objective score\n     * @param role operand label used in the exception\n     * @throws IllegalArgumentException if value is nonfinite\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/ObjectiveDirection.java",
+    "ordinal": 4,
+    "before": "/**\n     * Returns whether {@code candidate} strictly improves on {@code incumbent}.\n     *\n     * @throws IllegalArgumentException if either argument is NaN or infinite\n     \n     * @param candidate candidate score or value to compare\n     * @param incumbent current reference score or value\n     * @return true exactly when the candidate is strictly better in this direction; equal scores do not improve\n     */",
+    "after": "    /**\n     * Validates candidate then incumbent and compares directly in this direction. No score transformation or tolerance is applied.\n     * @param candidate proposed finite raw objective\n     * @param incumbent finite reference objective\n     * @return true only for strict improvement\n     * @throws IllegalArgumentException if either score is NaN or infinite\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/ObjectiveDirection.java",
+    "ordinal": 3,
+    "before": "/** Strictly larger finite scores are better. */",
+    "after": "    /**\n     * Maximization: a strictly larger raw score wins.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/ObjectiveDirection.java",
+    "ordinal": 2,
+    "before": "/** Strictly smaller finite scores are better. */",
+    "after": "    /**\n     * Minimization: a strictly smaller raw score wins.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/ObjectiveDirection.java",
+    "ordinal": 1,
+    "before": "/**\n * Direction in which a finite objective score improves.\n *\n * <p>An improvement is a strictly better score. Equal scores are ties, so an incumbent is\n * never replaced by a tie. Signed zeros are equal under this rule: {@code +0.0} and {@code -0.0}\n * tie. Nonfinite arguments are rejected rather than ordered.\n */",
+    "after": "/**\n * Comparison direction for finite raw objective scores. A candidate improves an incumbent only when strictly better; equal values, including signed zeros, are ties. Direct comparison avoids overflow from subtracting extreme scores or negating an objective. Invalid nonfinite scores are rejected, not ranked.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/EvaluatedSolution.java",
+    "ordinal": 2,
+    "before": "/**\n     * Constructs {@code EvaluatedSolution} from {@code solution}, {@code fitness}.\n     * \n     * @param solution the solution supplied to this operation\n     * @param fitness the fitness supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Evaluated fitness must be finite.\n     */",
+    "after": "    /**\n     * Validates the solution reference first, then the raw score; stores both without alteration.\n     * @param solution nonnull immutable solution\n     * @param fitness finite raw objective score\n     * @throws NullPointerException if solution is null\n     * @throws IllegalArgumentException if fitness is NaN or infinite\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/EvaluatedSolution.java",
+    "ordinal": 1,
+    "before": "/**\n * A solution reference and its already evaluated, finite raw objective score.\n * The wrapper does not evaluate or copy the solution. Callers must preserve the\n * solution-score association and treat solutions as immutable while in use.\n * Repeated references are valid population slots; this is not a uniqueness key.\n \n * @param <S> immutable solution representation type\n * @param solution the solution supplied to this operation\n * @param fitness the fitness supplied to this operation\n */",
+    "after": "/**\n * Associates an immutable solution reference with its already computed finite raw objective. No evaluation, copying or selection scaling is performed. Multiple population slots may reference the same wrapper. Callers must not change a solution while its cached score is in use.\n * @param <S> immutable solution representation\n * @param solution nonnull original solution reference\n * @param fitness finite raw score, including signed zero\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java",
+    "ordinal": 8,
+    "before": "/**\n     * Returns whether {@code fitness}, the untransformed finite score from {@link #evaluate},\n     * is accepted as solved.\n     \n     * @param fitness raw finite objective score, without selection scaling or sign conversion\n     * @return true when the score satisfies the problem-specific stopping criterion\n     */",
+    "after": "    /**\n     * Tests whether a best-ever raw score satisfies the domain's stopping criterion. The default never reports solved; a true result is only as strong as the problem's criterion, not a general proof of global optimality.\n     * @param fitness finite untransformed raw objective\n     * @return true if accepted as solved\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java",
+    "ordinal": 7,
+    "before": "/**\n     * Returns the direction in which {@link #evaluate} scores improve. The default is\n     * {@link ObjectiveDirection#MINIMIZE}. Problems that naturally maximize their score\n     * override this method rather than negating the score.\n     \n     * @return declared score comparison direction; minimization by default\n     */",
+    "after": "    /**\n     * Declares the direction used for strict comparisons of raw scores. Override for maximization instead of negating the objective.\n     * @return minimization unless overridden\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java",
+    "ordinal": 6,
+    "before": "/**\n     * Applies problem-specific mutation at the supplied rate without changing the input solution.\n     * \n     * @param solution candidate solution in the problem representation\n     * @param mutationRate mutation rate supplied to the variation operator\n     * @param random random source supplied by the caller\n     * @return non-null immutable mutation result (may be the input reference)\n     */",
+    "after": "    /**\n     * Applies domain-specific mutation. The mutation rate's per-locus or per-solution interpretation belongs to the implementation, and the input must remain unchanged.\n     * @param solution candidate to mutate\n     * @param mutationRate configured finite probability in [0, 1]\n     * @param random run random source\n     * @return nonnull immutable result, possibly the original reference\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java",
+    "ordinal": 5,
+    "before": "/**\n     * Creates an immutable child from two parents without changing their solution-score associations.\n     * \n     * @param first first parent solution\n     * @param second second parent solution\n     * @param random random source supplied by the caller\n     * @return non-null immutable child\n     */",
+    "after": "    /**\n     * Produces an immutable offspring without changing either parent's stored value or cached score association.\n     * @param first first parent\n     * @param second second parent\n     * @param random run random source\n     * @return nonnull immutable offspring, possibly an existing parent\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java",
+    "ordinal": 4,
+    "before": "/**\n     * Computes the raw objective score of a solution. The generic runner rejects nonfinite scores.\n     * \n     * @param solution candidate solution in the problem representation\n     * @return raw finite score in the declared objective direction\n     */",
+    "after": "    /**\n     * Computes the untransformed objective of a candidate. The generic runner counts its own invocations and rejects nonfinite returned scores; hidden evaluations inside domain operators are outside that ledger.\n     * @param solution candidate in the problem representation\n     * @return finite raw score in the declared direction\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java",
+    "ordinal": 3,
+    "before": "/**\n     * Creates an initial immutable solution using the supplied random stream.\n     * \n     * @param random random source supplied by the caller\n     * @return non-null immutable initial solution\n     */",
+    "after": "    /**\n     * Generates one initial immutable candidate using the run random stream. Domain validity and constraints are the problem's responsibility.\n     * @param random caller-owned random source\n     * @return nonnull immutable candidate\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java",
+    "ordinal": 2,
+    "before": "/**\n     * Returns the nonempty name identifying the problem.\n     * \n     * @return nonempty problem identifier\n     */",
+    "after": "    /**\n     * Identifies the problem for diagnostics. The runner rejects null or whitespace-only names.\n     * @return nonempty problem name\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java",
+    "ordinal": 1,
+    "before": "/**\n * Defines an immutable solution representation and its problem-specific GA operators.\n * Returned solutions must be immutable because the runner retains elites by reference.\n \n * @param <S> immutable solution representation type\n */",
+    "after": "/**\n * Domain adapter for the generic genetic algorithm. Defines solution creation, objective evaluation, variation, objective direction and optional solved criterion. The runner keeps solution references in evaluated slots, so implementations must return immutable solutions and preserve the association between each solution and its cached score. A problem may supply its own operators or callers may substitute operators compatible with the same representation.\n * @param <S> immutable solution representation\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 12,
+    "before": "/**\n     * Returns reason the successfully completed run stopped.\n     * \n     * @return reason the successfully completed run stopped\n     */",
+    "after": "    /**\n     * Identifies why a successful run stopped. A generation or evaluation limit does not imply optimality.\n     * @return nonnull stopping reason\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 11,
+    "before": "/**\n     * Returns count of direct runner objective evaluations, including initialization.\n     * \n     * @return count of direct runner objective evaluations, including initialization\n     */",
+    "after": "    /**\n     * Reports direct runner evaluations, not unique genomes, elapsed time or hidden domain evaluations.\n     * @return count including initialization and evaluated offspring\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 10,
+    "before": "/**\n     * Returns number of completed reproduction cycles.\n     * \n     * @return number of completed reproduction cycles\n     */",
+    "after": "    /**\n     * Reports completed cycles; an initially solved run has zero.\n     * @return nonnegative generation count\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 9,
+    "before": "/**\n     * Returns untransformed raw objective score associated with the best-ever solution.\n     * \n     * @return untransformed raw objective score associated with the best-ever solution\n     */",
+    "after": "    /**\n     * Returns the cached raw score of the recorded candidate. Its interpretation depends on the problem's objective direction.\n     * @return finite objective score\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 8,
+    "before": "/**\n     * Returns best-ever evaluated solution reference, not necessarily a final survivor.\n     * \n     * @return best-ever evaluated solution reference, not necessarily a final survivor\n     */",
+    "after": "    /**\n     * Returns the best-ever candidate reference, even if a custom replacement policy discarded it.\n     * @return immutable solution reference\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 7,
+    "before": "/**\n     * Constructs {@code OptimizationResult} from {@code bestSolution}, {@code bestFitness}, {@code generations}, {@code evaluations}, {@code terminationReason}. Stores {@code bestSolution}, {@code bestFitness}, {@code generations}, {@code evaluations}, {@code terminationReason}.\n     * \n     * @param bestSolution the best solution supplied to this operation\n     * @param bestFitness the best fitness supplied to this operation\n     * @param generations the generations supplied to this operation\n     * @param evaluations the evaluations supplied to this operation\n     * @param terminationReason the termination reason supplied to this operation\n     */",
+    "after": "    /**\n     * Packages runner-produced results without re-evaluating or copying the candidate. Only the termination reason is independently null-checked here; the runner establishes the other invariants.\n     * @param bestSolution immutable best-ever candidate\n     * @param bestFitness its finite raw score\n     * @param generations completed reproduction cycles\n     * @param evaluations direct objective-call count\n     * @param terminationReason nonnull stopping rule\n     * @throws NullPointerException if terminationReason is null\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 6,
+    "before": "/**\n     * Reason the successfully completed run stopped.\n     */",
+    "after": "    /**\n     * Non-null stopping rule selected by the runner.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 5,
+    "before": "/**\n     * Count of direct runner objective evaluations, including initialization.\n     */",
+    "after": "    /**\n     * Number of direct runner objective calls, including all initial slots and all evaluated children.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 4,
+    "before": "/**\n     * Number of completed reproduction cycles.\n     */",
+    "after": "    /**\n     * Number of completed replacement cycles, excluding initialization.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 3,
+    "before": "/**\n     * Untransformed raw objective score associated with the best-ever solution.\n     */",
+    "after": "    /**\n     * Finite raw objective associated with the recorded solution, without sign conversion or selection scaling.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 2,
+    "before": "/**\n     * Best-ever evaluated solution reference, not necessarily a final survivor.\n     */",
+    "after": "    /**\n     * Best-ever directly evaluated solution reference; no defensive copy is made.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "ordinal": 1,
+    "before": "/**\n * Immutable summary of one genetic algorithm run.\n \n * @param <S> immutable solution representation type\n */",
+    "after": "/**\n * Immutable summary of a successfully completed generic run. Records the best directly evaluated candidate ever observed, not necessarily a final survivor, and the reason and counters at termination. Solutions are held by reference and must obey the problem's immutability contract.\n * @param <S> immutable solution representation\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 17,
+    "before": "/** Returns the direct-evaluation cap, or zero when disabled. \n     * @return maximum direct objective evaluations, with zero denoting no cap\n     */",
+    "after": "    /**\n     * Returns the maximum direct runner evaluations, including initialization.\n     * @return positive cap or zero for unlimited\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 16,
+    "before": "/**\n     * Returns initial seed of the generic runner random stream.\n     * \n     * @return initial seed of the generic runner random stream\n     */",
+    "after": "    /**\n     * Returns the initial seed; this is not a snapshot of RNG state.\n     * @return run seed\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 15,
+    "before": "/**\n     * Returns rate passed to the mutation callback; the callback defines its locus-level interpretation.\n     * \n     * @return rate passed to the mutation callback; the callback defines its locus-level interpretation\n     */",
+    "after": "    /**\n     * Returns the rate passed to each mutation invocation, even when zero.\n     * @return configured mutation rate\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 14,
+    "before": "/**\n     * Returns probability that selected parents pass the crossover gate.\n     * \n     * @return probability that selected parents pass the crossover gate\n     */",
+    "after": "    /**\n     * Returns the crossover probability, applied per child after parent selection.\n     * @return configured crossover rate\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 13,
+    "before": "/**\n     * Returns number of candidate draws for default tournament selection.\n     * \n     * @return number of candidate draws for default tournament selection\n     */",
+    "after": "    /**\n     * Returns the default tournament draw count; it is not a unique-parent requirement.\n     * @return configured tournament size\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 12,
+    "before": "/**\n     * Returns upper bound on completed reproduction cycles.\n     * \n     * @return upper bound on completed reproduction cycles\n     */",
+    "after": "    /**\n     * Returns the reproduction-cycle limit; zero allows only initialization.\n     * @return maximum completed cycles\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 11,
+    "before": "/**\n     * Returns number of individuals maintained in the population.\n     * \n     * @return number of individuals maintained in the population\n     */",
+    "after": "    /**\n     * Returns the fixed number of evaluated slots maintained through replacement.\n     * @return population size\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 10,
+    "before": "/**\n     * Creates settings with a hard cap on direct runner objective evaluations.\n     * Zero disables the cap. A positive cap must fit the entire initial population.\n     * Only complete offspring generations are admitted, so some budget may remain unused.\n     * Arbitrary objective work inside user operators or observers is outside this counter.\n     \n     * @param populationSize number of population slots, at least two\n     * @param maxGenerations maximum number of completed reproduction cycles (nonnegative)\n     * @param tournamentSize number of draws per default tournament, between one and population size\n     * @param crossoverRate finite probability in [0, 1] of applying crossover\n     * @param mutationRate finite mutation rate in [0, 1], interpreted by the mutation callback\n     * @param seed seed used to initialize the random stream\n     * @param maxEvaluations hard cap on direct runner objective calls, or zero for unlimited\n     * @throws IllegalArgumentException if population size, generation count, tournament size, rates or evaluation cap (if supplied) violates the documented range\n     */",
+    "after": "    /**\n     * Validates sizes, generation count, tournament size, finite rates and budget in that order. A positive cap must permit initialization of every slot; a later generation is admitted only if its complete planned child count fits.\n     * @param populationSize population slots, at least two\n     * @param maxGenerations nonnegative maximum reproduction cycles\n     * @param tournamentSize draws in [1, populationSize]\n     * @param crossoverRate finite probability in [0, 1]\n     * @param mutationRate finite rate in [0, 1]\n     * @param seed initial run seed\n     * @param maxEvaluations zero or at least populationSize\n     * @throws IllegalArgumentException if a documented range is violated\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 9,
+    "before": "/**\n     * Creates settings with no direct-evaluation cap; other validation is identical to the seven-argument constructor.\n     * \n     * @param populationSize number of population slots, at least two\n     * @param maxGenerations maximum number of completed reproduction cycles (nonnegative)\n     * @param tournamentSize number of draws per default tournament, between one and population size\n     * @param crossoverRate finite probability in [0, 1] of applying crossover\n     * @param mutationRate finite mutation rate in [0, 1], interpreted by the mutation callback\n     * @param seed seed used to initialize the random stream\n     * @throws IllegalArgumentException if population size, generation count, tournament size, rates or evaluation cap (if supplied) violates the documented range\n     */",
+    "after": "    /**\n     * Creates configuration with an unlimited direct-evaluation budget. All other validation is delegated to the full constructor.\n     * @param populationSize population slots, at least two\n     * @param maxGenerations nonnegative maximum reproduction cycles\n     * @param tournamentSize draws in [1, populationSize]\n     * @param crossoverRate finite probability in [0, 1]\n     * @param mutationRate finite rate in [0, 1]\n     * @param seed initial run seed\n     * @throws IllegalArgumentException if any size, count or rate is outside its range\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 8,
+    "before": "/**\n     * Maximum direct objective evaluations, with zero denoting no cap.\n     */",
+    "after": "    /**\n     * Hard direct-evaluation limit; zero disables the limit.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 7,
+    "before": "/**\n     * Initial seed of the generic runner random stream.\n     */",
+    "after": "    /**\n     * Seed used to create a fresh java.util.Random for each run.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 6,
+    "before": "/**\n     * Rate passed to the mutation callback; the callback defines its locus-level interpretation.\n     */",
+    "after": "    /**\n     * Rate passed to the mutation callback; the callback defines its meaning.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 5,
+    "before": "/**\n     * Probability that selected parents pass the crossover gate.\n     */",
+    "after": "    /**\n     * Probability gate for crossover of two selected parents.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 4,
+    "before": "/**\n     * Number of candidate draws for default tournament selection.\n     */",
+    "after": "    /**\n     * Default tournament draw count; custom selection policies need not use it.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 3,
+    "before": "/**\n     * Upper bound on completed reproduction cycles.\n     */",
+    "after": "    /**\n     * Maximum number of completed replacement cycles, excluding initialization.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 2,
+    "before": "/**\n     * Number of individuals maintained in the population.\n     */",
+    "after": "    /**\n     * Number of evaluated population slots, at least two.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "ordinal": 1,
+    "before": "/**\n * Immutable settings for the reusable, representation-independent GA runner.\n */",
+    "after": "/**\n * Immutable configuration of a generic optimization run. Population size and tournament size count slots, which may represent repeated solutions. A finite evaluation cap applies to direct runner calls only and may leave an unusable remainder because replacement cycles are admitted atomically. The seed initializes a fresh run-owned random generator.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/TerminationReason.java",
+    "ordinal": 4,
+    "before": "/** The direct-evaluation budget cannot admit the next complete offspring generation. */",
+    "after": "    /**\n     * The remaining direct-evaluation budget could not admit a complete planned offspring batch; some budget may be unused.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/TerminationReason.java",
+    "ordinal": 3,
+    "before": "/** The configured number of completed reproduction generations was reached. */",
+    "after": "    /**\n     * The maximum completed replacement cycles were reached without a solved result.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/TerminationReason.java",
+    "ordinal": 2,
+    "before": "/** The problem reported the current best fitness as solved. */",
+    "after": "    /**\n     * The problem's solved predicate accepted the best-ever directly evaluated score.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/TerminationReason.java",
+    "ordinal": 1,
+    "before": "/** The stopping rule that ended a successfully returned generic run. */",
+    "after": "/**\n * Stopping rule for a successfully returned generic optimization run. Exceptions abort the run rather than producing a termination reason.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 11,
+    "before": "/**\n     * Require same length.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Parent solutions must be non-null and have equal lengths.\n     */",
+    "after": "    /**\n     * Checks parent shape, not element values or domain membership.\n     * @param first first parent list\n     * @param second second parent list\n     * @throws IllegalArgumentException if either is null or lengths differ\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 10,
+    "before": "/**\n     * Blend and mutate. The implementation returns {@code List.copyOf(child)}.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param rate the rate supplied to this operation\n     * @param minimum the minimum supplied to this operation\n     * @param maximum the maximum supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(child)}\n     */",
+    "after": "    /**\n     * For each coordinate draws a blend coefficient alpha, combines parents as alpha times first plus (1-alpha) times second, then draws a mutation gate. On acceptance adds Gaussian noise with scale 0.1 times the bound span. Clamps the result to the supplied bounds. Caller must supply compatible finite coordinates, valid bounds and rate.\n     * @param first first coordinate list\n     * @param second second coordinate list of equal length\n     * @param rate per-coordinate mutation probability\n     * @param minimum lower clipping bound\n     * @param maximum upper clipping bound\n     * @param random caller-owned source\n     * @return unmodifiable offspring coordinates\n     * @throws IllegalArgumentException if either list is null or lengths differ\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 9,
+    "before": "/**\n     * Random values. The implementation returns {@code List.copyOf(values)}.\n     * \n     * @param length the length supplied to this operation\n     * @param minimum the minimum supplied to this operation\n     * @param maximum the maximum supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(values)}\n     */",
+    "after": "    /**\n     * Generates each coordinate by affine interpolation of one uniform draw between the supplied bounds. The caller must ensure valid finite arithmetic and ordered bounds; rounding can reach an endpoint.\n     * @param length nonnegative number of coordinates\n     * @param minimum lower bound\n     * @param maximum upper bound\n     * @param random caller-owned source\n     * @return unmodifiable coordinates\n     * @throws IllegalArgumentException if length is negative\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 8,
+    "before": "/**\n     * Swap mutation. The implementation returns {@code List.copyOf(mutant)}.\n     * \n     * @param values the values supplied to this operation\n     * @param rate the rate supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(mutant)}\n     */",
+    "after": "    /**\n     * Copies the sequence and, for each position of a list longer than one, draws a probability gate. On acceptance swaps with a uniformly drawn position, which may equal the current position. Multiple swaps can occur, unlike the single-swap permutation operator.\n     * @param values nonnull identifier list\n     * @param rate per-position probability, validated by caller\n     * @param random caller-owned source\n     * @return unmodifiable reordered list\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 7,
+    "before": "/**\n     * Ordered crossover.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * List-based ordered crossover. For length below two returns an immutable copy without draws. Otherwise draws two cut indexes, orders them, copies the inclusive first-parent segment and fills remaining positions cyclically from the second parent, skipping used identifiers. Requires valid equal-universe permutations; only length/null validation is explicit. This is distinct from the generic permutation operator's cut convention.\n     * @param first first valid permutation\n     * @param second second permutation over the same universe\n     * @param random caller-owned source\n     * @return unmodifiable child\n     * @throws IllegalArgumentException if parents are null or lengths differ\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 6,
+    "before": "/**\n     * Random permutation. The implementation returns {@code List.copyOf(values)}.\n     * \n     * @param length the length supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(values)}\n     */",
+    "after": "    /**\n     * Shuffles the ordered identifier range from zero through length minus one using Collections.shuffle.\n     * @param length nonnegative permutation length\n     * @param random caller-owned source\n     * @return unmodifiable permutation\n     * @throws IllegalArgumentException if length is negative\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 5,
+    "before": "/**\n     * Mutate bits. The implementation returns {@code List.copyOf(mutant)}.\n     * \n     * @param bits the bits supplied to this operation\n     * @param rate the rate supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(mutant)}\n     */",
+    "after": "    /**\n     * Copies the bits and draws one uniform value per locus; flips each bit when the draw is strictly below the supplied rate, including draws at rate zero and one. The caller validates the rate.\n     * @param bits nonnull bit list\n     * @param rate per-bit probability\n     * @param random caller-owned source\n     * @return unmodifiable mutated list\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 4,
+    "before": "/**\n     * Uniform bits. The implementation returns {@code List.copyOf(child)}.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(child)}\n     */",
+    "after": "    /**\n     * Chooses one parent at each locus with an independent boolean draw. Requires equal lengths; no mutation is performed.\n     * @param first first nonnull bit list\n     * @param second second bit list of equal length\n     * @param random caller-owned source\n     * @return unmodifiable offspring bits\n     * @throws IllegalArgumentException if either list is null or lengths differ\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 3,
+    "before": "/**\n     * Random bits. The implementation returns {@code List.copyOf(bits)}.\n     * \n     * @param length the length supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(bits)}\n     */",
+    "after": "    /**\n     * Draws one random boolean per position.\n     * @param length nonnegative number of bits\n     * @param random caller-owned source\n     * @return unmodifiable ordered bit list\n     * @throws IllegalArgumentException if length is negative\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 2,
+    "before": "/**\n     * Constructs {@code OptimizationUtils}.\n     */",
+    "after": "    /**\n     * Prevents instantiation of this static helper class.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "ordinal": 1,
+    "before": "/**\n * Shared utility operations for the representation-independent optimization problems.\n */",
+    "after": "/**\n * List-based initialization and variation utilities shared by generic problems. They construct structurally unmodifiable outputs without changing caller lists. They rely on domain callers for valid inputs; unlike the validated representation-specific operators, most helpers do not independently validate rates, finite bounds or permutation membership.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java",
+    "ordinal": 7,
+    "before": "/**\n     * Retains the configured number of best parent slots, in stable tie order, then appends all supplied offspring.\n     * \n     * @param parents evaluated parent slots in population order\n     * @param offspring evaluated offspring slots in creation order\n     * @param direction objective direction used when comparing raw scores\n     * @param random required run random source; this policy does not draw from it\n     * @return structurally unmodifiable survivor list retaining evaluated wrapper identities\n     * @throws IllegalArgumentException if the following check fails: Offspring count must equal population size minus elite count.\n     */",
+    "after": "    /**\n     * Copies input list structures; keeps E best parents by direction with stable ties then all children in original creation order. Returned wrappers and immutable solutions are retained by identity. No input list is changed, no random draws occur and no evaluation is performed.\n     * @param parents nonnull evaluated parent slots in population order\n     * @param offspring exactly N-E evaluated child slots\n     * @param direction nonnull objective comparison direction\n     * @param random required nonnull run RNG, unused\n     * @return unmodifiable N-slot survivor list\n     * @throws NullPointerException if an argument or slot is null\n     * @throws IllegalArgumentException if the parent size or elite count is invalid, or child count differs from N-E\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java",
+    "ordinal": 6,
+    "before": "/**\n     * Computes the exact offspring count as population size minus elite count.\n     * \n     * @param populationSize the population size supplied to this operation\n     * @return positive number of children required per complete generation\n     * @throws IllegalArgumentException if the following check fails: Population size must be at least two.\n     */",
+    "after": "    /**\n     * Computes N-E, the exact positive child count used for evaluation-budget admission.\n     * @param populationSize N, at least two\n     * @return number of children needed for one complete cycle\n     * @throws IllegalArgumentException if N is below two or E is at least N\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java",
+    "ordinal": 5,
+    "before": "/**\n     * Returns elite count. The implementation returns {@code eliteCount}.\n     * \n     * @return {@code eliteCount}\n     */",
+    "after": "    /**\n     * Returns the configured elite count, which is not a count of unique genomes.\n     * @return nonnegative retained-parent count\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java",
+    "ordinal": 4,
+    "before": "/**\n     * Creates a replacement policy retaining the requested number of elite parents. The count must be nonnegative and smaller than the population when used.\n     * \n     * @param eliteCount number of parent slots retained before offspring, nonnegative\n     * @throws IllegalArgumentException if the following check fails: Elite count must not be negative.\n     */",
+    "after": "    /**\n     * Sets the number of retained slots. Validation against population size occurs when planning or replacing.\n     * @param eliteCount nonnegative number of elites\n     * @throws IllegalArgumentException if eliteCount is negative\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java",
+    "ordinal": 3,
+    "before": "/**\n     * Creates a replacement policy retaining one elite parent.\n     */",
+    "after": "    /**\n     * Creates the default policy with exactly one retained elite parent.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java",
+    "ordinal": 2,
+    "before": "/**\n     * The elite count state used by {@code GenerationalReplacement}.\n     */",
+    "after": "    /**\n     * Number of parent slots retained each cycle; zero means complete replacement.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java",
+    "ordinal": 1,
+    "before": "/**\n * Keeps the best E parent slots, then all N-E offspring slots in supplied order.\n * E defaults to one and must be in [0, N). Parent-score ties, including signed\n * zeros, retain parent order. Offspring are not sorted or compared for survival:\n * worse children still replace nonelite parents. This is generational replacement,\n * not best-N selection from the combined parents and offspring.\n *\n * <p>Inputs are structurally copied and the returned list is unmodifiable, but\n * evaluated wrappers and their solutions are retained by reference. No evaluation\n * or random draw is performed. Runner wiring is separate from this standalone API.\n \n * @param <S> immutable solution representation type\n */",
+    "after": "/**\n * Generational policy retaining E best evaluated parent slots then N-E children in creation order. E defaults to one and must be smaller than N. The single-elite case uses a linear scan; larger elite sets use stable ranking. Ties retain original parent order, including signed zeros. Offspring are admitted regardless of their scores: this is not best-N selection from the combined population. No random draws or evaluations occur.\n * @param <S> immutable solution representation\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/ReplacementPolicy.java",
+    "ordinal": 3,
+    "before": "/**\n     * Returns a complete, structurally unmodifiable survivor list using cached\n     * raw scores and the supplied direction. Slots may share solution references.\n     * Implementations specify input validation; no universal deep copying is promised.\n     \n     * @param parents evaluated parent slots in population order\n     * @param offspring evaluated offspring slots in creation order\n     * @param direction objective direction used when comparing raw scores\n     * @param random random source supplied by the caller\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Selects a complete, structurally unmodifiable next population from cached evaluated slots. The generic runner requires the returned list to contain exactly N supplied wrapper identities, permits repeated identities and snapshots it; individual policy implementations define order, ties and validation.\n     * @param parents evaluated parent slots in population order\n     * @param offspring evaluated child slots in creation order\n     * @param direction raw objective comparison direction\n     * @param random run-owned source for any policy draws\n     * @return structurally unmodifiable survivor list of N supplied evaluated slots\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/ReplacementPolicy.java",
+    "ordinal": 2,
+    "before": "/** Returns the exact number of offspring slots required for a population of this size. \n     * @param populationSize number of population slots\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Plans the exact child count for one complete cycle. The generic runner requires a positive count and checks its evaluation budget before preparing mating.\n     * @param populationSize number of current parent slots\n     * @return positive number of required offspring slots\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/ReplacementPolicy.java",
+    "ordinal": 1,
+    "before": "/**\n * Plans an offspring-slot count and selects a complete next population from\n * already evaluated parent and offspring slots. Parent selection for mating is\n * a separate contract. Implementations document their counts, ordering and ties.\n *\n * <p>The caller owns evaluation, RNG state, best-ever tracking, stopping and\n * observations. A policy uses only the supplied run RNG when randomness is\n * part of its documented behavior, never a global or privately owned generator.\n * Callers must not mutate solution-score associations.\n \n * @param <S> immutable solution representation type\n */",
+    "after": "/**\n * Separates survivor selection from mating selection. A policy first specifies how many offspring slots a complete cycle requires, then chooses the next population from already evaluated parent and child slots. The generic runner owns the objective ledger, best-ever tracking, stopping and observations; it validates that survivors are supplied wrapper identities. Policies must use only the supplied RNG for documented stochastic behavior and must not mutate solution-score associations.\n * @param <S> immutable solution representation\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacement.java",
+    "ordinal": 4,
+    "before": "/**\n     * Require population size.\n     * \n     * @param populationSize the population size supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Population size must be at least two.\n     */",
+    "after": "    /**\n     * Rejects invalid small populations before survivor selection.\n     * @param populationSize number of parent slots\n     * @throws IllegalArgumentException if populationSize is below two\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacement.java",
+    "ordinal": 3,
+    "before": "/**\n     * Replaces the first worst parent slot only when the sole child is strictly better; otherwise returns the original parent ordering.\n     * \n     * @param parents evaluated parent slots in population order\n     * @param offspring evaluated offspring slots in creation order\n     * @param direction objective direction used when comparing raw scores\n     * @param random required run random source; this policy does not draw from it\n     * @return structurally unmodifiable survivor list retaining evaluated wrapper identities\n     * @throws IllegalArgumentException if the following check fails: Steady-state replacement requires exactly one offspring slot.\n     */",
+    "after": "    /**\n     * Copies the input list structures, finds the first worst slot and accepts only a strictly better child. Accepted child takes the victim's original position; rejected child leaves all parent slots intact.\n     * @param parents nonnull evaluated population in slot order\n     * @param offspring nonnull list containing exactly one evaluated child\n     * @param direction nonnull objective direction\n     * @param random nonnull run random source, unused\n     * @return unmodifiable survivor list preserving evaluated wrapper identities\n     * @throws NullPointerException if an argument or slot is null\n     * @throws IllegalArgumentException if parent size is below two or child count is not one\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacement.java",
+    "ordinal": 2,
+    "before": "/**\n     * Validates the population size and plans exactly one child per replacement cycle.\n     * \n     * @param populationSize the population size supplied to this operation\n     * @return one\n     */",
+    "after": "    /**\n     * Plans exactly one child, independent of population size once valid.\n     * @param populationSize number of parent slots, at least two\n     * @return one\n     * @throws IllegalArgumentException if populationSize is below two\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacement.java",
+    "ordinal": 1,
+    "before": "/**\n * Plans one child per cycle and replaces the first worst parent only when the\n * child's cached raw score is strictly better. Ties, including signed zeros,\n * reject the child. Accepted children occupy the victim's original position;\n * all other parent slots keep their order and wrapper identity.\n *\n * <p>This stateless policy neither evaluates nor draws from or retains the\n * required run RNG. Inputs are structurally copied, the result is unmodifiable,\n * and solutions/wrappers are retained by reference. Rejection still follows a\n * completed child evaluation when used through solveWithReplacement.\n \n * @param <S> immutable solution representation type\n */",
+    "after": "/**\n * Stateless one-child replacement policy. Identifies the first worst parent by strict directional comparisons; replaces that slot only if the child's raw score strictly improves it. Ties, including signed zeros, reject the child. Rejection does not undo its evaluation or completed cycle in the runner. Parent order and other wrapper identities are preserved. No objective calls or RNG draws occur in this policy.\n * @param <S> immutable solution representation\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 25,
+    "before": "/**\n         * Value. The implementation returns {@code sum + correction}.\n         * \n         * @return {@code sum + correction}\n         */",
+    "after": "        /**\n         * Combines the rounded sum and correction.\n         * @return compensated floating-point total\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 24,
+    "before": "/**\n         * Add.\n         * \n         * @param value the value supplied to this operation\n         */",
+    "after": "        /**\n         * Adds a value and accumulates the roundoff correction using the larger-magnitude operand in the error-recovery expression.\n         * @param value next normalized term\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 23,
+    "before": "/**\n         * The correction state used by {@code CompensatedSum}.\n         */",
+    "after": "        /**\n         * Accumulated low-order rounding corrections.\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 22,
+    "before": "/**\n         * The sum state used by {@code CompensatedSum}.\n         */",
+    "after": "        /**\n         * Running floating-point sum before compensation.\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 21,
+    "before": "/**\n     * Supporting class for {@code ObjectiveStatistics}: compensated sum.\n     */",
+    "after": "    /**\n     * Neumaier-style compensated accumulator used for scaled sums and residual statistics. Keeps the rounded sum separate from the accumulated correction.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 20,
+    "before": "/**\n     * Wide range mean. The implementation returns {@code sum.divide(BigDecimal.valueOf(values.length), MathContext.DECIMAL128).doubleValue()}.\n     * \n     * @param values the values supplied to this operation\n     * @return {@code sum.divide(BigDecimal.valueOf(values.length), MathContext.DECIMAL128).doubleValue()}\n     */",
+    "after": "    /**\n     * Accumulates exact decimal representations of finite double inputs so tiny terms are not lost before cancellation of very large terms. Divides with DECIMAL128 and converts to double.\n     * @param values nonempty finite score array\n     * @return mean rounded to double\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 19,
+    "before": "/**\n     * Returns sample standard deviation. The implementation returns {@code sampleStandardDeviation}.\n     * \n     * @return {@code sampleStandardDeviation}\n     */",
+    "after": "    /**\n     * Returns sample deviation with Bessel correction; a singleton has zero deviation.\n     * @return finite nonnegative standard deviation\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 18,
+    "before": "/**\n     * Returns mean fitness. The implementation returns {@code meanFitness}.\n     * \n     * @return {@code meanFitness}\n     */",
+    "after": "    /**\n     * Returns the arithmetic mean, with zero canonicalized to positive zero.\n     * @return finite mean in raw objective units\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 17,
+    "before": "/**\n     * Returns worst fitness. The implementation returns {@code worstFitness}.\n     * \n     * @return {@code worstFitness}\n     */",
+    "after": "    /**\n     * Returns the worst raw score in the observed population.\n     * @return opposite directional extremum, first on ties\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 16,
+    "before": "/**\n     * Returns best fitness. The implementation returns {@code bestFitness}.\n     * \n     * @return {@code bestFitness}\n     */",
+    "after": "    /**\n     * Returns the best raw score in the observed population, not the run's best-ever candidate.\n     * @return directional extremum, first on ties\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 15,
+    "before": "/**\n     * Returns objective direction. The implementation returns {@code objectiveDirection}.\n     * \n     * @return {@code objectiveDirection}\n     */",
+    "after": "    /**\n     * Returns the comparison direction used for extrema.\n     * @return minimization or maximization\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 14,
+    "before": "/**\n     * Returns population size. The implementation returns {@code populationSize}.\n     * \n     * @return {@code populationSize}\n     */",
+    "after": "    /**\n     * Reports the number of summarized slots, not distinct solutions.\n     * @return positive population size\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 13,
+    "before": "/**\n     * Returns evaluations. The implementation returns {@code evaluations}.\n     * \n     * @return {@code evaluations}\n     */",
+    "after": "    /**\n     * Reports the explicit direct objective ledger supplied at the boundary.\n     * @return nonnegative evaluation count\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 12,
+    "before": "/**\n     * Returns completed generations. The implementation returns {@code completedGenerations}.\n     * \n     * @return {@code completedGenerations}\n     */",
+    "after": "    /**\n     * Reports the generation boundary described by this snapshot.\n     * @return nonnegative completed-cycle count\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 11,
+    "before": "/**\n     * Summarizes a nonempty array of finite raw objective scores.\n     * Generations count completed reproduction steps; evaluations are an explicit\n     * nonnegative ledger, not an estimate derived from population size.\n     * Sample deviation uses n-1, with zero for a singleton. Unrepresentable\n     * nonfinite summaries are rejected. Computation uses double arithmetic;\n     * tiny results may round to zero. Tied best/worst values retain the first\n     * score, including the sign of zero. Aggregate zero values are canonical +0.\n     *\n     * @throws NullPointerException if direction or scores is null\n     * @throws IllegalArgumentException for negative metadata, empty/nonfinite\n     *         scores, or summaries outside the finite double range\n     \n     * @param completedGenerations the completed generations supplied to this operation\n     * @param evaluations the evaluations supplied to this operation\n     * @param direction objective direction used when comparing raw scores\n     * @param scores the scores supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Summarizes a nonempty finite score array, copying it first. Directional extrema retain the first tie, including signed zero. Uses a power-of-two scale and compensated summation to reduce overflow and cancellation; a wide-exponent mean falls back to exact BigDecimal accumulation and DECIMAL128 division. Deviation uses corrected squared residuals divided by n-1, or zero for one score; negative rounding residue is clamped to zero. Nonfinite final summaries are rejected, and aggregate zero is canonical positive zero. Tiny results may round to zero; this is not arbitrary-precision variance.\n     * @param completedGenerations nonnegative completed-cycle count\n     * @param evaluations nonnegative explicit evaluation count\n     * @param direction nonnull objective direction\n     * @param scores nonempty array of finite raw scores\n     * @return detached immutable snapshot\n     * @throws NullPointerException if direction or scores is null\n     * @throws IllegalArgumentException for negative counts, empty/nonfinite scores or nonfinite summaries\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 10,
+    "before": "/**\n     * Constructs {@code ObjectiveStatistics} from {@code completedGenerations}, {@code evaluations}, {@code populationSize}, {@code objectiveDirection}, {@code bestFitness}, {@code worstFitness}, {@code meanFitness}, {@code sampleStandardDeviation}. Stores {@code completedGenerations}, {@code evaluations}, {@code populationSize}, {@code objectiveDirection}, {@code bestFitness}, {@code worstFitness} among other state.\n     * \n     * @param completedGenerations the completed generations supplied to this operation\n     * @param evaluations the evaluations supplied to this operation\n     * @param populationSize the population size supplied to this operation\n     * @param objectiveDirection the objective direction supplied to this operation\n     * @param bestFitness the best fitness supplied to this operation\n     * @param worstFitness the worst fitness supplied to this operation\n     * @param meanFitness the mean fitness supplied to this operation\n     * @param sampleStandardDeviation the sample standard deviation supplied to this operation\n     */",
+    "after": "    /**\n     * Stores a completed validated statistical snapshot. The factory establishes nonnegative counters, nonempty population and finite statistics.\n     * @param completedGenerations completed cycles\n     * @param evaluations supplied objective ledger\n     * @param populationSize number of scores\n     * @param objectiveDirection comparison direction\n     * @param bestFitness directional best\n     * @param worstFitness directional worst\n     * @param meanFitness arithmetic mean\n     * @param sampleStandardDeviation sample deviation in objective units\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 9,
+    "before": "/**\n     * The sample standard deviation state used by {@code ObjectiveStatistics}.\n     */",
+    "after": "    /**\n     * Sample standard deviation using n-1, with zero for a singleton.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 8,
+    "before": "/**\n     * The mean fitness state used by {@code ObjectiveStatistics}.\n     */",
+    "after": "    /**\n     * Arithmetic mean of current population scores in raw units.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 7,
+    "before": "/**\n     * The worst fitness state used by {@code ObjectiveStatistics}.\n     */",
+    "after": "    /**\n     * Worst current population score; first tied score is retained.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 6,
+    "before": "/**\n     * The best fitness state used by {@code ObjectiveStatistics}.\n     */",
+    "after": "    /**\n     * Best current population score; first tied score is retained.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 5,
+    "before": "/**\n     * The objective direction state used by {@code ObjectiveStatistics}.\n     */",
+    "after": "    /**\n     * Direction defining which raw extremum is best and which is worst.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 4,
+    "before": "/**\n     * The population size state used by {@code ObjectiveStatistics}.\n     */",
+    "after": "    /**\n     * Number of score entries summarized, including repeated slots.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 3,
+    "before": "/**\n     * The evaluations state used by {@code ObjectiveStatistics}.\n     */",
+    "after": "    /**\n     * Explicit direct-evaluation ledger at the boundary, not an inferred count.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 2,
+    "before": "/**\n     * The completed generations state used by {@code ObjectiveStatistics}.\n     */",
+    "after": "    /**\n     * Number of completed reproduction cycles at the observed boundary; zero denotes initialization.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "ordinal": 1,
+    "before": "/**\n * Immutable statistics for one population's cached, raw objective scores.\n * This class does not evaluate solutions or retain the supplied score array.\n * It does not aggregate observation history or best-ever incumbents.\n */",
+    "after": "/**\n * Immutable numerical snapshot of one population's finite cached raw objectives. Reports directional extrema, arithmetic mean and sample standard deviation, not best-ever history or genetic diversity. Counts are supplied by the caller, and the input score array is not retained. No objective calls or random draws occur.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 14,
+    "before": "/**\n     * Result. The implementation returns {@code new OptimizationResult<>(best.solution(), best.fitness(), generations, evaluations, terminationReason)}.\n     * \n     * @param <S> immutable solution representation type\n     * @param best the best supplied to this operation\n     * @param generations the generations supplied to this operation\n     * @param evaluations the evaluations supplied to this operation\n     * @param terminationReason the termination reason supplied to this operation\n     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason\n     */",
+    "after": "    /**\n     * Packages the already tracked best-ever solution and score with explicit termination metadata, without re-evaluation.\n     * @param <S> immutable representation\n     * @param best best-ever evaluated wrapper\n     * @param generations completed reproduction cycles\n     * @param evaluations direct evaluation count\n     * @param terminationReason nonnull stopping rule\n     * @return immutable run summary\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 13,
+    "before": "/**\n     * Best of. The implementation returns {@code best}.\n     * \n     * @param <S> immutable solution representation type\n     * @param population the population supplied to this operation\n     * @param direction objective direction used when comparing raw scores\n     * @return {@code best}\n     */",
+    "after": "    /**\n     * Scans a nonempty evaluated list with strict directional comparison, retaining the first tied slot. Does not sort or evaluate.\n     * @param <S> immutable representation\n     * @param population nonempty list of evaluated slots\n     * @param direction raw objective comparison direction\n     * @return first best evaluated wrapper\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 12,
+    "before": "/**\n     * Select. The implementation returns {@code population.get(index).solution()}.\n     * \n     * @param <S> immutable solution representation type\n     * @param population the population supplied to this operation\n     * @param sampler the sampler supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code population.get(index).solution()}\n     */",
+    "after": "    /**\n     * Requests one index from the prepared sampler, validates it before variation and returns the selected immutable solution reference.\n     * @param <S> immutable representation\n     * @param population current evaluated slots in sampler order\n     * @param sampler prepared index sampler\n     * @param random shared run RNG\n     * @return selected parent reference\n     * @throws IllegalArgumentException if index is outside the population\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 11,
+    "before": "/**\n     * Invokes the problem objective and rejects a nonfinite result before it enters the evaluated population.\n     * \n     * @param <S> immutable solution representation type\n     * @param problem problem providing representation, objective and domain operations\n     * @param solution candidate solution in the problem representation\n     * @return {@code fitness}\n     */",
+    "after": "    /**\n     * Invokes the domain objective once and validates finiteness before caching. The caller increments the evaluation ledger after a successful return.\n     * @param <S> immutable representation\n     * @param problem domain objective provider\n     * @param solution candidate to evaluate\n     * @return finite raw objective\n     * @throws IllegalArgumentException if the returned score is nonfinite\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 10,
+    "before": "/**\n     * Delivers a snapshot of cached survivor scores to the optional synchronous observer without re-evaluating solutions.\n     * \n     * @param <S> immutable solution representation type\n     * @param observer synchronous recipient of population statistics\n     * @param population the population supplied to this operation\n     * @param direction objective direction used when comparing raw scores\n     * @param completedGenerations the completed generations supplied to this operation\n     * @param evaluations the evaluations supplied to this operation\n     */",
+    "after": "    /**\n     * Does nothing when observation is disabled. Otherwise copies cached survivor scores into a numeric array and synchronously passes a statistical snapshot with explicit counters to the observer.\n     * @param <S> immutable representation\n     * @param observer nullable statistics consumer\n     * @param population current evaluated survivor slots\n     * @param direction objective comparison direction\n     * @param completedGenerations completed reproduction count\n     * @param evaluations direct evaluation ledger\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 9,
+    "before": "/**\n     * Rejects null, incorrectly sized or foreign survivor slots and returns an unmodifiable snapshot of supplied evaluated identities.\n     * \n     * @param <S> immutable solution representation type\n     * @param result the result supplied to this operation\n     * @param parents evaluated parent slots in population order\n     * @param offspring evaluated offspring slots in creation order\n     * @return {@code snapshot}\n     * @throws IllegalArgumentException if the following check fails: Replacement population size must equal configured population size.\n     */",
+    "after": "    /**\n     * Validates that replacement returns exactly the parent count and only evaluated wrapper identities already supplied. Uses identity rather than solution equality or score equality, so newly wrapped copies are rejected while repeated supplied slots are allowed.\n     * @param <S> immutable representation\n     * @param result proposed survivor list\n     * @param parents supplied evaluated parents\n     * @param offspring supplied evaluated children\n     * @return unmodifiable survivor snapshot\n     * @throws NullPointerException if result or a survivor is null\n     * @throws IllegalArgumentException if size or survivor identity is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 8,
+    "before": "/**\n     * Executes the shared optimization loop: initializes and evaluates the population, admits complete reproduction cycles under the evaluation budget, validates survivor identity and retains the best evaluated candidate.\n     * \n     * @param <S> immutable solution representation type\n     * @param problem problem providing representation, objective and domain operations\n     * @param config run settings, including population size, seed, rates and stopping limits\n     * @param crossoverOperator caller-supplied crossover used instead of the problem callback\n     * @param mutationOperator caller-supplied mutation used instead of the problem callback\n     * @param parentSelection policy that prepares parent-index sampling\n     * @param replacementPolicy policy that plans offspring and selects survivor slots\n     * @param observer synchronous recipient of population statistics\n     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason\n     * @throws IllegalArgumentException if the following check fails: Optimization problem name must not be empty.\n     */",
+    "after": "    /**\n     * Shared loop: validates collaborators and problem name/direction, initializes and evaluates N slots, observes boundary zero, then checks solved. At each eligible cycle obtains a positive child count, checks the remaining budget, prepares a sampler for twice that count, selects two parents per child and draws the crossover gate. Mutation runs even if crossover is skipped; every nonnull resulting child is evaluated exactly once by the runner. Validates survivor identities, updates the best-ever on strict improvement, increments completed cycles, observes survivors and checks solved. Stops on solved, generation limit or inability to admit a complete child batch.\n     * @param <S> immutable representation\n     * @param problem domain adapter\n     * @param config run configuration\n     * @param crossoverOperator child-producing operator\n     * @param mutationOperator mutation operator\n     * @param parentSelection mating policy\n     * @param replacementPolicy offspring planning and survivor selection\n     * @param observer optional synchronous statistics consumer, null disables observation\n     * @return best-ever candidate and explicit run counters\n     * @throws NullPointerException if a required collaborator or result is null\n     * @throws IllegalArgumentException for an invalid name, count, score, index or replacement population\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 7,
+    "before": "/**\n     * Runs with explicit replacement and a required synchronous observer. Snapshots describe the\n     * actual survivor population, while the result/solved check uses the best directly evaluated\n     * candidate ever seen, which a custom policy may have discarded. A successful G-generation\n     * run emits G+1 snapshots; validation or callback failures return no partial result.\n     \n     * @param <S> immutable solution representation type\n     * @param problem problem providing representation, objective and domain operations\n     * @param config run settings, including population size, seed, rates and stopping limits\n     * @param crossoverOperator caller-supplied crossover used instead of the problem callback\n     * @param mutationOperator caller-supplied mutation used instead of the problem callback\n     * @param parentSelection policy that prepares parent-index sampling\n     * @param replacementPolicy policy that plans offspring and selects survivor slots\n     * @param observer synchronous recipient of population statistics\n     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason\n     */",
+    "after": "    /**\n     * Runs custom mating and replacement with synchronous observation. A successful run of G completed cycles delivers G+1 snapshots of actual survivors. The solved check and result instead use the best-ever directly evaluated candidate. Callback or validation failures propagate rather than returning a partial result.\n     * @param <S> immutable representation\n     * @param problem domain adapter\n     * @param config run configuration\n     * @param crossoverOperator child-producing operator\n     * @param mutationOperator mutation operator\n     * @param parentSelection mating policy\n     * @param replacementPolicy offspring planning and survivor selection\n     * @param observer required synchronous statistics consumer\n     * @return completed run summary\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 6,
+    "before": "/**\n     * Runs with an explicit replacement policy and observations disabled. The policy plans\n     * a positive offspring count once per otherwise eligible generation, before evaluation-budget\n     * admission. Admitted generations evaluate that many children and request two parents per child.\n     * All collaborators are required, even if no reproduction occurs.\n     *\n     * <p>Replacement receives unmodifiable evaluated-parent/child lists and the same run-owned RNG\n     * used by initialization, mating and variation. It must return exactly N supplied evaluated\n     * slots by identity; repeated slots are allowed. Foreign or rewrapped slots are rejected.\n     * Results track the best of all directly evaluated candidates, including a discarded child.\n     \n     * @param <S> immutable solution representation type\n     * @param problem problem providing representation, objective and domain operations\n     * @param config run settings, including population size, seed, rates and stopping limits\n     * @param crossoverOperator caller-supplied crossover used instead of the problem callback\n     * @param mutationOperator caller-supplied mutation used instead of the problem callback\n     * @param parentSelection policy that prepares parent-index sampling\n     * @param replacementPolicy policy that plans offspring and selects survivor slots\n     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason\n     */",
+    "after": "    /**\n     * Runs custom mating and survivor selection without observation. The replacement policy determines the positive child count before budget admission. Receives unmodifiable evaluated parent/child lists; must return exactly N supplied wrapper identities (duplicates allowed). The runner tracks the best evaluated candidate even if discarded.\n     * @param <S> immutable representation\n     * @param problem domain adapter\n     * @param config run configuration\n     * @param crossoverOperator child-producing operator\n     * @param mutationOperator mutation operator\n     * @param parentSelection mating policy\n     * @param replacementPolicy offspring planning and survivor selection\n     * @return completed run summary\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 5,
+    "before": "/**\n     * Runs the GA with synchronous, opt-in population observations. The required observer is\n     * called on the calling thread after full initialization and after every completed generation,\n     * before that population's solved check. Snapshots use cached raw scores and explicit counters;\n     * no objective evaluations or RNG draws are added by observation delivery.\n     *\n     * <p>No history is retained by the runner. Observer exceptions propagate unchanged. Snapshot\n     * construction failures, including unrepresentable sample deviation, abort this observed run\n     * before delivery of the failing snapshot. Existing overloads do not compute snapshots and\n     * retain their original numeric acceptance. User callback side effects are the caller's concern.\n     \n     * @param <S> immutable solution representation type\n     * @param problem problem providing representation, objective and domain operations\n     * @param config run settings, including population size, seed, rates and stopping limits\n     * @param crossoverOperator caller-supplied crossover used instead of the problem callback\n     * @param mutationOperator caller-supplied mutation used instead of the problem callback\n     * @param parentSelection policy that prepares parent-index sampling\n     * @param observer synchronous recipient of population statistics\n     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason\n     */",
+    "after": "    /**\n     * Adds synchronous observations to custom mating and default replacement. Delivers initialization and each completed survivor population before testing its best-ever solved criterion; no evaluation or random draw is added by snapshot construction. No history is retained. Snapshot or observer failures abort the run; numerical acceptance can differ from an unobserved run if deviation overflows.\n     * @param <S> immutable representation\n     * @param problem domain adapter\n     * @param config run configuration\n     * @param crossoverOperator child-producing operator\n     * @param mutationOperator mutation operator\n     * @param parentSelection policy preparing index sampling\n     * @param observer required synchronous statistics consumer\n     * @return completed run summary\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 4,
+    "before": "/**\n     * Runs the GA with caller-selected variation and parent selection. The policy receives a fresh,\n     * unmodifiable raw-fitness snapshot in population order once per reproduced generation, with a\n     * budget of two parents per nonelite child. Sampling is lazy and uses the run-owned RNG shared\n     * with initialization and variation. Nothing is prepared when no offspring generation runs.\n     *\n     * <p>All collaborators are required, even for zero-generation or initially solved runs. A null\n     * prepared sampler is rejected with {@link NullPointerException}; an index outside the population\n     * is rejected with {@link IllegalArgumentException} before any variation or RNG gate for that child.\n     \n     * @param <S> immutable solution representation type\n     * @param problem problem providing representation, objective and domain operations\n     * @param config run settings, including population size, seed, rates and stopping limits\n     * @param crossoverOperator caller-supplied crossover used instead of the problem callback\n     * @param mutationOperator caller-supplied mutation used instead of the problem callback\n     * @param parentSelection policy that prepares parent-index sampling\n     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason\n     */",
+    "after": "    /**\n     * Uses custom mating selection with default one-elite replacement. Each admitted generation prepares a fresh unmodifiable list of cached scores and a budget of two parent selections per child. Sampling is lazy, using the same RNG as initialization and variation; no sampler is prepared when no reproduction is admitted.\n     * @param <S> immutable representation\n     * @param problem domain adapter\n     * @param config run configuration\n     * @param crossoverOperator child-producing operator\n     * @param mutationOperator mutation operator\n     * @param parentSelection policy preparing an index sampler\n     * @return completed run summary\n     * @throws NullPointerException if a required collaborator or prepared sampler is null\n     * @throws IllegalArgumentException if a sampler index or other run contract is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 3,
+    "before": "/**\n     * Runs the GA with caller-selected variation. The supplied operators replace the problem's\n     * legacy crossover and mutation for this run. Both operators are required even when a rate is zero.\n     \n     * @param <S> immutable solution representation type\n     * @param problem problem providing representation, objective and domain operations\n     * @param config run settings, including population size, seed, rates and stopping limits\n     * @param crossoverOperator caller-supplied crossover used instead of the problem callback\n     * @param mutationOperator caller-supplied mutation used instead of the problem callback\n     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason\n     */",
+    "after": "    /**\n     * Runs with caller-supplied variation, default tournament selection and one-elite generational replacement. Both operators are required even when rates are zero; mutation is invoked for every child.\n     * @param <S> immutable representation\n     * @param problem problem providing initialization and objective\n     * @param config run configuration\n     * @param crossoverOperator substitute crossover\n     * @param mutationOperator substitute mutation\n     * @return completed run summary\n     * @throws NullPointerException if a required collaborator is null\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 2,
+    "before": "/**\n     * Runs the GA with the problem's own {@link OptimizationProblem#crossover} and\n     * {@link OptimizationProblem#mutate} operators.\n     \n     * @param <S> immutable solution representation type\n     * @param problem problem providing representation, objective and domain operations\n     * @param config run settings, including population size, seed, rates and stopping limits\n     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason\n     */",
+    "after": "    /**\n     * Runs with the problem's own crossover and mutation, default tournament selection and one-elite generational replacement.\n     * @param <S> immutable representation\n     * @param problem nonnull problem providing domain operators\n     * @param config run configuration\n     * @return best-ever candidate, counters and stopping reason\n     * @throws NullPointerException if a required collaborator is null\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "ordinal": 1,
+    "before": "/**\n * Runs a GA. Representation and initialization come from the problem; the objective direction comes\n * from {@link OptimizationProblem#objectiveDirection()} and defaults to minimization. Variation comes\n * from the problem's own operators or from caller-supplied operators; both paths share one implementation.\n */",
+    "after": "/**\n * Representation-independent genetic algorithm runner. Creates a fresh seeded random stream per solve, caches each direct objective evaluation, and separates mating, variation and survivor selection. The default replacement retains one parent elite. Best-ever tracking includes discarded children; observations describe actual survivors. The runner neither guarantees global optimality nor counts hidden objective work inside domain callbacks. Caller-provided mutable collaborators must be scoped appropriately for reproducibility.\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java",
+    "ordinal": 6,
+    "before": "/**\n     * Verifies that rejects nonfinite arguments in either position. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Requires IllegalArgumentException for NaN and either infinity in either comparison position for both directions.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java",
+    "ordinal": 5,
+    "before": "/**\n     * Verifies that compares finite extremes without arithmetic. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks directional comparisons across both signs of Double.MAX_VALUE without subtracting the operands.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java",
+    "ordinal": 4,
+    "before": "/**\n     * Verifies that signed zeros tie in both directions. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks that neither sign of zero strictly improves the other in either direction.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java",
+    "ordinal": 3,
+    "before": "/**\n     * Verifies that maximize accepts only strictly larger finite scores. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Requires 3 to improve 2 and -1 to improve -2 for maximization; reverse and equal comparisons must fail.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java",
+    "ordinal": 2,
+    "before": "/**\n     * Verifies that minimize accepts only strictly smaller finite scores. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Requires -1 to improve 0 for minimization, the reverse to fail, and equal twos to tie.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java",
+    "ordinal": 1,
+    "before": "/**\n * Regression fixture for objective direction. The test methods specify the expected behavior and failure cases.\n */",
+    "after": "/**\n * Regression oracles for strict raw-objective comparison: minimization, maximization, ties, finite extremes and invalid inputs. These tests establish comparison behavior, not search effectiveness.\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/EvaluatedSolutionTest.java",
+    "ordinal": 3,
+    "before": "/**\n     * Verifies that rejects missing solutions and nonfinite raw scores. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Requires a null solution to throw NullPointerException with the specified diagnostic; NaN and either infinity must throw IllegalArgumentException with the finite-score diagnostic.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/EvaluatedSolutionTest.java",
+    "ordinal": 2,
+    "before": "/**\n     * Verifies that keeps the solution reference and exact finite raw score. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks that the original object identity and every raw score bit survive construction, including signed zeros, subnormals, finite extremes and ordinary scores.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/EvaluatedSolutionTest.java",
+    "ordinal": 1,
+    "before": "/**\n * Regression fixture for evaluated solution. The test methods specify the expected behavior and failure cases.\n */",
+    "after": "/**\n * Regression oracles for the cached evaluated-slot wrapper: reference identity, exact raw score bits and validation.\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 25,
+    "before": "/**\n         * To string.\n         * \n         * @return the result of this operation\n         */",
+    "after": "        /**\n         * Fails if a policy formats the solution.\n         * @return never returns\n         * @throws AssertionError always\n         */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 24,
+    "before": "/**\n         * Hash code.\n         * \n         * @return the result of this operation\n         */",
+    "after": "        /**\n         * Fails if a policy hashes the solution.\n         * @return never returns\n         * @throws AssertionError always\n         */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 23,
+    "before": "/**\n         * Equals.\n         * \n         * @param o the o supplied to this operation\n         * @return true if the comparison succeeds; otherwise false\n         */",
+    "after": "        /**\n         * Fails if a policy inspects solution equality.\n         * @param o other object\n         * @return never returns\n         * @throws AssertionError always\n         */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 22,
+    "before": "/**\n     * Supporting class for {@code SteadyStateReplacementTest}: opaque.\n     */",
+    "after": "    /**\n     * Opaque solution fixture whose object inspection methods fail, proving the policy uses only wrapper scores and identities in the tested case.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 21,
+    "before": "/**\n         * Next.\n         * \n         * @param bits the bits supplied to this operation\n         * @return the result of this operation\n         */",
+    "after": "        /**\n         * Fails the test on any primitive random request.\n         * @param bits requested bit count\n         * @return never returns\n         * @throws AssertionError always\n         */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 20,
+    "before": "/**\n         * Constructs {@code NoDrawRandom}.\n         */",
+    "after": "        /**\n         * Initializes the fail-on-draw fixture with a fixed seed.\n         */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 19,
+    "before": "/**\n     * Supporting class for {@code SteadyStateReplacementTest}: no draw random.\n     */",
+    "after": "    /**\n     * Random fixture that fails immediately on any primitive draw; detects accidental stochastic replacement behavior.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 18,
+    "before": "/**\n     * Ids. The implementation returns {@code rows.stream().map(EvaluatedSolution::solution).toList()}.\n     * \n     * @param rows the rows supplied to this operation\n     * @return {@code rows.stream().map(EvaluatedSolution::solution).toList()}\n     */",
+    "after": "    /**\n     * Projects survivor identifiers in slot order for exact sequence assertions.\n     * @param rows evaluated wrappers\n     * @return ordered solution identifiers\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 17,
+    "before": "/**\n     * Rows. The implementation returns {@code rows}.\n     * \n     * @param prefix the prefix supplied to this operation\n     * @param scores the scores supplied to this operation\n     * @return {@code rows}\n     */",
+    "after": "    /**\n     * Constructs distinct diagnostic solution identifiers by prefix and zero-based position, associating each with its supplied finite score.\n     * @param prefix identifier prefix\n     * @param scores ordered raw objectives\n     * @return mutable fixture list of evaluated wrappers\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 16,
+    "before": "/**\n     * Replace. The implementation returns {@code new SteadyStateReplacement<S>().replace(parents, children, direction, new NoDrawRandom())}.\n     * \n     * @param <S> immutable solution representation type\n     * @param parents evaluated parent slots in population order\n     * @param children the children supplied to this operation\n     * @param direction objective direction used when comparing raw scores\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Runs a fresh policy with a fail-on-draw RNG so an unexpected draw fails the test.\n     * @param <S> solution type\n     * @param parents evaluated parent slots\n     * @param children evaluated child slots\n     * @param direction comparison direction\n     * @return actual survivor slots\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 15,
+    "before": "/**\n     * Verifies that independent grid pins down strict acceptance and exactly one position. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Enumerates 126 cases across both directions, sizes 2 through 8, ascending/descending/tied parent patterns and better/tied/worse children. Checks every returned slot by identity against an independently computed victim position.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 14,
+    "before": "/**\n     * Verifies that reusable policy never inspects opaque solutions or owns random state. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Reuses one policy with opaque solutions whose equality, hashing and formatting throw, and a random source that throws on draws. Checks correct accepted slot in both directions without inspecting solution objects.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 13,
+    "before": "/**\n     * Verifies that null arguments slots and invalid shapes are rejected. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Requires null arguments and null evaluated slots to fail; rejects zero or multiple children and parent populations smaller than two.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 12,
+    "before": "/**\n     * Verifies that repeated references are slots rather than uniqueness keys. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Uses repeated best and worst wrapper references and verifies exactly four slots survive, with only the first worst replaced.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 11,
+    "before": "/**\n     * Verifies that accepted and rejected results are independent unmodifiable structures. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks accepted and rejected outcomes leave input lists intact, survive clearing those lists, preserve wrapper identities and reject add/set operations on the result.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 10,
+    "before": "/**\n     * Verifies that finite extremes and subnormals use directional comparisons without subtraction. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Uses both signs of Double.MAX_VALUE and Double.MIN_VALUE to verify directional victim choice and acceptance of finite subnormal child scores.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 9,
+    "before": "/**\n     * Verifies that signed zero ties reject the child and keep victim tie order. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks opposite signed-zero child scores tie, preserving the first parent's raw bits and identity; a strict improvement replaces the first slot in either direction.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 8,
+    "before": "/**\n     * Verifies that victim is the first worst slot and the population is not sorted. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Uses tied worst values in the middle of the population and asserts only the first tied position is replaced in either direction.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 7,
+    "before": "/**\n     * Verifies that ties and worse children preserve every parent in either direction. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * For both directions, checks a child tied with or worse than the worst parent preserves all original wrapper identities.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 6,
+    "before": "/**\n     * Verifies that maximize accepts achild better than the worst even if worse than the best. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * For maximization parents [1,4,1,3], score 2 must replace the first score-1 slot, not the best parent.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 5,
+    "before": "/**\n     * Verifies that minimize accepts achild better than the worst even if worse than the best. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * For minimization parents [4,1,4,2], score 3 must replace the first score-4 slot only, preserving other wrapper identities.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 4,
+    "before": "/**\n     * Verifies that plans one child for every valid population without allocating by size. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks one child for sizes 2, 4, 8 and Integer.MAX_VALUE; sizes below two must throw with the expected diagnostic. This is a planning contract, not a large-population allocation test.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 3,
+    "before": "/**\n     * Stores max, initialized to {@code ObjectiveDirection.MAXIMIZE}.\n     */",
+    "after": "    /**\n     * Maximization direction for higher-is-better fixtures.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 2,
+    "before": "/**\n     * Stores min, initialized to {@code ObjectiveDirection.MINIMIZE}.\n     */",
+    "after": "    /**\n     * Minimization direction for lower-is-better fixtures.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "ordinal": 1,
+    "before": "/**\n * Regression fixture for steady state replacement. The test methods specify the expected behavior and failure cases.\n */",
+    "after": "/**\n * Regression oracles for the one-child replacement policy, including directional acceptance, stable victim selection, structure ownership, exact wrapper identity, input validation and no random draws.\n */"
+  }
+]

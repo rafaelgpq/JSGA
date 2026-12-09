@@ -1,0 +1,7 @@
+length,population,runs,min_final_ones,median_final_ones,max_final_ones,hits_or_rejections
+128,20,5,126,128,128,3
+128,80,5,125,126,127,0
+32,20,5,32,32,32,5
+32,80,5,32,32,32,5
+512,20,5,421,428,439,0
+512,80,5,410,413,415,0

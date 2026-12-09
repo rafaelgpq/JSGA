@@ -1,0 +1,20 @@
+{
+  "site": {
+    "pages": 29,
+    "local_link_and_asset_checks": 653,
+    "anchor_checks": 99,
+    "errors": []
+  },
+  "api/public": {
+    "pages": 206,
+    "local_link_and_asset_checks": 8412,
+    "anchor_checks": 3216,
+    "errors": []
+  },
+  "api/developer": {
+    "pages": 223,
+    "local_link_and_asset_checks": 11797,
+    "anchor_checks": 5266,
+    "errors": []
+  }
+}

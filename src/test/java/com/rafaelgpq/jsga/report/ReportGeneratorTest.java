@@ -15,13 +15,23 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Tests the numeric report parser, sample-variance summary, defensive ownership and command-line reporting.
+ */
 @ResourceLock(Resources.SYSTEM_OUT)
 @ResourceLock(Resources.SYSTEM_ERR)
 class ReportGeneratorTest {
 
+    /**
+     * JUnit-managed temporary directory isolating file fixtures from the working repository.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Summarizes two nine-column rows after comments and header; expects means 2 through 10 and sample variance 2 in each column.
+     * @throws IOException for fixture or summary failure
+     */
     @Test
     void computesColumnMeansAndSampleVariancesAndIgnoresHeader() throws IOException {
         Path report = tempDir.resolve("report.txt");
@@ -37,6 +47,10 @@ class ReportGeneratorTest {
         assertThat(summary.getSampleVariances()).containsExactly(2, 2, 2, 2, 2, 2, 2, 2, 2);
     }
 
+    /**
+     * Requires zero sample variances for one row and rejection of malformed text after data with its line number.
+     * @throws IOException for fixture failure
+     */
     @Test
     void returnsZeroVarianceForOneRowAndRejectsMalformedDataAfterHeader() throws IOException {
         Path report = tempDir.resolve("single.txt");
@@ -50,6 +64,10 @@ class ReportGeneratorTest {
                 .hasMessageContaining("line 3");
     }
 
+    /**
+     * Rejects too few columns, NaN and a malformed numeric token with distinct diagnostics.
+     * @throws IOException for fixture failure
+     */
     @Test
     void rejectsShortNonFiniteAndInvalidNumericRows() throws IOException {
         Path report = tempDir.resolve("invalid.txt");
@@ -69,6 +87,10 @@ class ReportGeneratorTest {
                 .hasMessageContaining("Invalid number");
     }
 
+    /**
+     * Requires blank lines, comments and initial header to be skipped and extra columns ignored; checks the nine means.
+     * @throws IOException for fixture failure
+     */
     @Test
     void ignoresBlankCommentAndHeaderRowsAndReadsExtraColumns() throws IOException {
         Path report = tempDir.resolve("mixed.txt");
@@ -80,6 +102,10 @@ class ReportGeneratorTest {
         assertThat(summary.getMeans()).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9);
     }
 
+    /**
+     * Rejects a header after numeric data, a null path and a missing file.
+     * @throws IOException for fixture preparation failure
+     */
     @Test
     void rejectsNumericHeaderRowsAfterDataAndRejectsNullOrMissingPaths() throws IOException {
         Path report = tempDir.resolve("numeric-header.txt");
@@ -94,6 +120,10 @@ class ReportGeneratorTest {
                 .isInstanceOf(IOException.class);
     }
 
+    /**
+     * Checks mutation of returned arrays cannot change summary values; verifies stdout summary, stderr no-data diagnostic and invalid CLI arity.
+     * @throws Exception for fixture or reporting failure
+     */
     @Test
     void summaryReturnsDefensiveCopiesAndMainPrintsOrReportsNoData() throws Exception {
         Path report = tempDir.resolve("summary.txt");

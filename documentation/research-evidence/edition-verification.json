@@ -1,0 +1,18 @@
+{
+  "original_visual_manifest_entries": 991,
+  "unchanged_jsga_files": 290,
+  "unchanged_java_files": 245,
+  "portal_pages": 76,
+  "api_pages": 429,
+  "local_links_assets": 24732,
+  "anchors": 8797,
+  "broken": 0,
+  "scientific_studies": 9,
+  "configurations": 826,
+  "csv_rows": 63937,
+  "candidate_test_invocations": 1024,
+  "source_linked": 1024,
+  "new_experiments_run": false,
+  "browser_interactive_check": false,
+  "fresh_maven_run": false
+}

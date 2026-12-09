@@ -1,5 +1,10 @@
 # JSGA authoritative continuation specification
 
+## Phase 12 private acceptance and integration — December 9, 2026
+
+Checkpoint L accepted independently: all 236 Java files reviewed; 3,727 named declaration/component entries accounted for; 1,022 tests in 104 suites pass, 98.49% line and 90.92% branch coverage. Public, developer and test JavaDoc generated; zero actionable test warnings (118 implicit-constructor warnings). The accepted Phase 12 integration is documentation-only and retains executable Java behavior. The final local checkpoint is identified by annotated tag `phase-12-private-complete` once created and reviewed. See the [acceptance record](../documentation/maintainer/PHASE12-PRIVATE-ACCEPTANCE.md) for provenance and remaining publication gates. All earlier phase decisions below are historical where superseded. Deferred engineering and scientific projects remain separate; public distribution, final Windows verification after authorized publication, and native qualification are not approved.
+
+
 ## Phase 11 private closure decision — December 9, 2026
 
 This current decision supersedes earlier Phase 11 entry/status statements below;

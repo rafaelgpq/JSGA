@@ -8,11 +8,20 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Seeded catalog quality regression using exhaustive enumeration or mathematical bounds for small discrete problems and explicit thresholds for continuous and learning examples. This does not establish success across arbitrary seeds or instances.
+ */
 class ProblemCatalogVerificationTest {
 
+    /**
+     * Shared run configuration: population 80, at most 150 generations, tournament 3, crossover 0.9, mutation 0.04 and seed 12345.
+     */
     private static final OptimizationConfig DEMO_CONFIG =
             new OptimizationConfig(80, 150, 3, 0.9, 0.04, 12345L);
 
+    /**
+     * Compares discrete examples against enumerated or proven objective optima, except graph coloring which permits score up to four despite its enumerated optimum of two. Checks a three-bin lower bound for the packing fixture.
+     */
     @Test
     void seededDiscreteDemosMatchExhaustiveOrProvenOptima() {
         verifyExact(new OneMaxProblem(24), -24.0);
@@ -33,6 +42,9 @@ class ProblemCatalogVerificationTest {
         verifyExact(featureSelection(), exhaustiveBits(featureSelection(), 2));
     }
 
+    /**
+     * Requires Sphere and symbolic regression scores at most 1e-6 and XOR-network training error at most 0.02 on the fixed seeded runs.
+     */
     @Test
     void continuousAndLearningDemosMeetDocumentedQualityThresholds() {
         verifyQuality(new ContinuousFunctionProblem(
@@ -44,6 +56,12 @@ class ProblemCatalogVerificationTest {
                 new double[][]{{0}, {1}, {1}, {0}}, 4), 0.02);
     }
 
+    /**
+     * Solves the supplied problem and compares the reported best against the oracle within 1e-9, then independently reevaluates the returned candidate within 1e-12.
+     * @param <S> candidate type
+     * @param problem problem under test
+     * @param exactOptimum reference objective
+     */
     private static <S> void verifyExact(OptimizationProblem<S> problem, double exactOptimum) {
         OptimizationResult<S> result = new GeneticAlgorithm().solve(problem, DEMO_CONFIG);
         assertThat(result.getBestFitness()).as(problem.name()).isCloseTo(exactOptimum,
@@ -52,6 +70,12 @@ class ProblemCatalogVerificationTest {
                 .isCloseTo(result.getBestFitness(), org.assertj.core.data.Offset.offset(1e-12));
     }
 
+    /**
+     * Requires the best objective in the closed interval from zero to the threshold and reevaluates the solution within 1e-12.
+     * @param <S> candidate type
+     * @param problem problem under test
+     * @param maximumFitness inclusive quality bound
+     */
     private static <S> void verifyQuality(OptimizationProblem<S> problem, double maximumFitness) {
         OptimizationResult<S> result = new GeneticAlgorithm().solve(problem, DEMO_CONFIG);
         assertThat(result.getBestFitness()).as(problem.name()).isBetween(0.0, maximumFitness);
@@ -59,6 +83,12 @@ class ProblemCatalogVerificationTest {
                 .isCloseTo(result.getBestFitness(), org.assertj.core.data.Offset.offset(1e-12));
     }
 
+    /**
+     * Enumerates all binary masks of the small fixture width and returns the minimum evaluated score; intended only for widths where int shifting is safe.
+     * @param problem binary objective
+     * @param size number of bits
+     * @return exact minimum over enumerated masks
+     */
     private static double exhaustiveBits(OptimizationProblem<List<Boolean>> problem, int size) {
         double best = Double.POSITIVE_INFINITY;
         for (int mask = 0; mask < (1 << size); mask++) {
@@ -69,11 +99,26 @@ class ProblemCatalogVerificationTest {
         return best;
     }
 
+    /**
+     * Starts recursive enumeration of all permutations of identifiers zero through size minus one.
+     * @param problem permutation objective
+     * @param size number of identifiers
+     * @return exact minimum over all orders
+     */
     private static double exhaustivePermutations(OptimizationProblem<List<Integer>> problem, int size) {
         return permuteAndEvaluate(problem, new ArrayList<>(), new boolean[size], size,
                 Double.POSITIVE_INFINITY);
     }
 
+    /**
+     * Backtracks over unused identifiers, evaluating complete permutations and restoring the prefix and used flags on return.
+     * @param problem objective
+     * @param prefix current partial permutation
+     * @param used used identifier flags
+     * @param size required width
+     * @param best incumbent minimum
+     * @return updated minimum
+     */
     private static double permuteAndEvaluate(OptimizationProblem<List<Integer>> problem,
                                                List<Integer> prefix, boolean[] used,
                                                int size, double best) {
@@ -89,6 +134,13 @@ class ProblemCatalogVerificationTest {
         return best;
     }
 
+    /**
+     * Enumerates all assignments using base-colors integer encodings; intended for this small finite fixture.
+     * @param problem coloring objective
+     * @param vertices number of vertices
+     * @param colors number of candidate colors
+     * @return minimum evaluated score
+     */
     private static double exhaustiveColorings(GraphColoringProblem problem, int vertices, int colors) {
         double best = Double.POSITIVE_INFINITY;
         for (int encoding = 0; encoding < Math.pow(colors, vertices); encoding++) {
@@ -103,10 +155,23 @@ class ProblemCatalogVerificationTest {
         return best;
     }
 
+    /**
+     * Starts enumeration of the three-job, three-operation fixture, preserving within-job order.
+     * @param problem scheduling objective
+     * @return minimum over precedence-preserving priorities
+     */
     private static double exhaustiveJobShop(JobShopSchedulingProblem problem) {
         return enumerateJobShop(problem, new ArrayList<>(), new int[3], Double.POSITIVE_INFINITY);
     }
 
+    /**
+     * Recursively appends the next available operation of each job, evaluates nine-operation orders and restores the counters and prefix.
+     * @param problem scheduling objective
+     * @param priorities partial order
+     * @param nextOperations per-job counters
+     * @param best incumbent minimum
+     * @return updated minimum
+     */
     private static double enumerateJobShop(JobShopSchedulingProblem problem, List<Integer> priorities,
                                            int[] nextOperations, double best) {
         if (priorities.size() == 9) return Math.min(best, problem.evaluate(priorities));
@@ -120,17 +185,29 @@ class ProblemCatalogVerificationTest {
         return best;
     }
 
+    /**
+     * Creates the six-city Euclidean tour fixture.
+     * @return TSP instance
+     */
     private static TspProblem tsp() {
         return new TspProblem(List.of(new TspProblem.City(0, 0), new TspProblem.City(2, 1),
                 new TspProblem.City(4, 0), new TspProblem.City(5, 3),
                 new TspProblem.City(3, 5), new TspProblem.City(1, 4)));
     }
 
+    /**
+     * Creates five weighted items with capacity 26.
+     * @return knapsack instance
+     */
     private static KnapsackProblem knapsack() {
         return new KnapsackProblem(
                 new int[]{12, 7, 11, 8, 9}, new double[]{24, 13, 23, 15, 16}, 26);
     }
 
+    /**
+     * Creates the six-vertex graph with a cycle and two chords.
+     * @return coloring instance
+     */
     private static GraphColoringProblem coloring() {
         return new GraphColoringProblem(6, List.of(
                 new GraphColoringProblem.Edge(0, 1), new GraphColoringProblem.Edge(1, 2),
@@ -139,12 +216,20 @@ class ProblemCatalogVerificationTest {
                 new GraphColoringProblem.Edge(0, 3), new GraphColoringProblem.Edge(1, 4)));
     }
 
+    /**
+     * Creates three jobs with three operations each and three machines.
+     * @return job-shop instance
+     */
     private static JobShopSchedulingProblem jobShop() {
         return new JobShopSchedulingProblem(
                 new int[][]{{3, 2, 2}, {2, 1, 4}, {4, 3, 1}},
                 new int[][]{{0, 1, 2}, {1, 2, 0}, {2, 0, 1}}, 3);
     }
 
+    /**
+     * Creates the depot plus five customers, capacity six and two vehicles.
+     * @return routing instance
+     */
     private static VehicleRoutingProblem vrp() {
         return new VehicleRoutingProblem(List.of(new TspProblem.City(0, 0),
                 new TspProblem.City(2, 1), new TspProblem.City(3, 4),
@@ -152,6 +237,10 @@ class ProblemCatalogVerificationTest {
                 new TspProblem.City(1, -3)), new int[]{2, 3, 2, 2, 3}, 6, 2);
     }
 
+    /**
+     * Creates a six-vertex weighted graph with eight edges.
+     * @return cut instance
+     */
     private static MaxCutProblem maxCut() {
         return new MaxCutProblem(6, List.of(
                 new MaxCutProblem.WeightedEdge(0, 1, 1), new MaxCutProblem.WeightedEdge(0, 2, 2),
@@ -160,6 +249,10 @@ class ProblemCatalogVerificationTest {
                 new MaxCutProblem.WeightedEdge(3, 5, 2), new MaxCutProblem.WeightedEdge(4, 5, 1)));
     }
 
+    /**
+     * Creates six universe elements and five priced subsets.
+     * @return set-cover instance
+     */
     private static SetCoverProblem setCover() {
         return new SetCoverProblem(6,
                 List.of(List.of(0, 1, 2), List.of(1, 3), List.of(2, 4),
@@ -167,6 +260,10 @@ class ProblemCatalogVerificationTest {
                 new double[]{3, 2, 2, 3, 2});
     }
 
+    /**
+     * Creates five signed-literal clauses over four variables.
+     * @return satisfiability instance
+     */
     private static MaxSatProblem maxSat() {
         return new MaxSatProblem(4, List.of(
                 new MaxSatProblem.Clause(1, -2, 3), new MaxSatProblem.Clause(-1, 2),
@@ -174,6 +271,10 @@ class ProblemCatalogVerificationTest {
                 new MaxSatProblem.Clause(1, 3, -4)));
     }
 
+    /**
+     * Creates six two-feature observations with balanced binary labels.
+     * @return feature-selection instance
+     */
     private static FeatureSelectionProblem featureSelection() {
         return new FeatureSelectionProblem(
                 new double[][]{{0, 0}, {0.1, 0.1}, {0.2, 0}, {1, 1}, {0.9, 1}, {1.1, 0.9}},

@@ -7,8 +7,16 @@ import com.rafaelgpq.jsga.track.BestSetManager;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Human-readable packed-population diagnostic output. Uses logical locus ordering, excludes unused padding where a gene length is supplied, and displays stored fitness rather than recomputing the objective.
+ */
 public class DebugUtils {
 
+    /**
+     * Prints slot-by-slot genome and stored fitness changes to standard output. Assumes the successor has at least as many slots as the prior population; this is not lineage matching.
+     * @param prev prior population
+     * @param next successor population
+     */
     public static void compareGenerations(Population prev, Population next) {
         System.out.println("🧬 Comparison of Populations:");
         for (int i = 0; i < prev.size(); i++) {
@@ -25,6 +33,11 @@ public class DebugUtils {
         }
     }
 
+    /**
+     * Prints the generation label and each member's logical genome and stored fitness.
+     * @param population current population
+     * @param generation label for the snapshot
+     */
     public static void printPopulation(Population population, int generation) {
         System.out.println("\n📊 Generation " + generation + " population:");
         for (int i = 0; i < population.size(); i++) {
@@ -37,10 +50,8 @@ public class DebugUtils {
     }
 
     /**
-     * Prints the ranked archive of best-ever individuals discovered during a run
-     * (see {@link BestSetManager}), most-fit first. JSGA is a minimization
-     * framework internally: a smaller (more negative) fitness is always better,
-     * even for problems phrased as "maximize" (they negate their objective).
+     * Prints the ranked best-ever archive, including stored fitness, generation and trial number, then the first entry as champion. An empty archive is reported explicitly.
+     * @param bestSetManager archive provider
      */
     public static void printBestSet(BestSetManager bestSetManager) {
         List<BestSetManager.TrackedIndividual> ranked = bestSetManager.getBestSet();
@@ -67,6 +78,12 @@ public class DebugUtils {
                 champion.trialNumber);
     }
 
+    /**
+     * Renders bits least-significant first within each byte, stopping at the requested logical length or end of array. Does not verify that the byte array is large enough.
+     * @param gene packed genome bytes
+     * @param geneLength requested logical bit count
+     * @return binary text in locus order
+     */
     public static String toBinaryString(byte[] gene, int geneLength) {
         StringBuilder sb = new StringBuilder();
         int totalBits = 0;

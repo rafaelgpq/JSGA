@@ -1,0 +1,7 @@
+Persistent islands boundary epoch=3 island=0 size=3 evaluations=12 min=0 max=0 mean=0.0 best=1100 score=-2 foundEpoch=0 foundIsland=0 foundSlot=2
+Persistent islands boundary epoch=3 island=1 size=2 evaluations=8 min=0 max=0 mean=0.0 best=1111 score=-4 foundEpoch=0 foundIsland=1 foundSlot=0
+Persistent islands boundary epoch=3 aggregate size=5 evaluations=20 min=0 max=0 mean=0.0 best=1111 score=-4 foundEpoch=0 foundIsland=1 foundSlot=0
+Persistent islands boundary epoch=4 island=0 size=3 evaluations=15 min=-4 max=-4 mean=-4.0 best=1111 score=-4 foundEpoch=4 foundIsland=0 foundSlot=0
+Persistent islands boundary epoch=4 island=1 size=2 evaluations=10 min=-4 max=-4 mean=-4.0 best=1111 score=-4 foundEpoch=0 foundIsland=1 foundSlot=0
+Persistent islands boundary epoch=4 aggregate size=5 evaluations=25 min=-4 max=-4 mean=-4.0 best=1111 score=-4 foundEpoch=0 foundIsland=1 foundSlot=0
+Persistent islands complete epoch=4 aggregate size=5 evaluations=25 min=-4 max=-4 mean=-4.0 best=1111 score=-4 foundEpoch=0 foundIsland=1 foundSlot=0

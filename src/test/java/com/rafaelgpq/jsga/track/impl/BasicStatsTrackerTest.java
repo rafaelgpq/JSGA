@@ -12,11 +12,21 @@ import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Regression fixture for optional CSV statistics logging: tests scalar minimization, accumulated values, disabled-file behavior and reported IO failures. It does not test restartable genetic checkpoints.
+ */
 class BasicStatsTrackerTest {
 
+    /**
+     * JUnit-managed temporary directory for isolated file creation.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * After one trial and offered fitness values 5, 3 and 4, requires best 3 and the exact CSV header and row 1,3.00000,8.00000,3.00000. Also checks output enabled and archival hook disabled.
+     * @throws Exception if temporary-file operations fail
+     */
     @Test
     void accumulatesBestAndWritesCsvRowsWhenLoggingEnabled() throws Exception {
         Path output = tempDir.resolve("stats.csv");
@@ -36,6 +46,10 @@ class BasicStatsTrackerTest {
                 "Trial,BestFitness,OnlineSum,OfflineSum", "1,3.00000,8.00000,3.00000");
     }
 
+    /**
+     * Requires disabled logging to leave the target absent while the best value still updates to -2. Exercises the no-op candidate-saving hook.
+     * @throws Exception if temporary-file operations fail
+     */
     @Test
     void disabledLoggingDoesNotCreateFilesOrDumpData() throws Exception {
         Path output = tempDir.resolve("disabled.csv");
@@ -50,6 +64,10 @@ class BasicStatsTrackerTest {
         tracker.saveBest(PopulationFactory.create(1, 1).get(0));
     }
 
+    /**
+     * Uses a directory as a file destination to provoke both initialization and append failures. Captures standard error and checks both diagnostic messages; restores the original stream in finally.
+     * @throws Exception if temporary-directory or capture operations fail
+     */
     @Test
     void logsInitializationAndAppendFailuresWithoutThrowing() throws Exception {
         Path directory = Files.createDirectory(tempDir.resolve("is-a-directory"));

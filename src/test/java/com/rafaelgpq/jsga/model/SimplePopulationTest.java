@@ -9,8 +9,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Regression checks for ordering, ownership and mutable-list behavior in the packed population implementation.
+ */
 class SimplePopulationTest {
 
+    /**
+     * Assigns fitness values 2, -6 and -1 and checks that the exact second member is selected, establishing minimization and reference identity rather than ordering assumptions.
+     */
     @Test
     void bestIndividualIsTheMinimumFitnessRegardlessOfPopulationOrder() {
         Population population = PopulationFactory.create(3, 8);
@@ -21,6 +27,9 @@ class SimplePopulationTest {
         assertThat(population.getBestIndividual()).isSameAs(population.get(1));
     }
 
+    /**
+     * Checks that requesting the best member of an empty population raises an illegal-state error mentioning emptiness.
+     */
     @Test
     void bestIndividualRejectsAnEmptyPopulation() {
         assertThatThrownBy(() -> PopulationFactory.create(0, 8).getBestIndividual())
@@ -28,6 +37,9 @@ class SimplePopulationTest {
                 .hasMessageContaining("empty");
     }
 
+    /**
+     * Clears two dirty flags, marks all members dirty, then replaces a slot and removes a member through the exposed list. Checks reference identity and the resulting size.
+     */
     @Test
     void mutatesAndExposesTheBackingIndividualsListAndMarksThemDirty() {
         Population population = PopulationFactory.create(2, 8);
@@ -43,6 +55,9 @@ class SimplePopulationTest {
         assertThat(population.size()).isEqualTo(1);
     }
 
+    /**
+     * Swaps populations of sizes one and two; asserts exchanged sizes and original member identities, then checks that a mocked incompatible population is rejected.
+     */
     @Test
     void swapsBackingStorageWithAnotherSimplePopulationAndRejectsOtherImplementations() {
         Population first = PopulationFactory.create(1, 8);
@@ -60,6 +75,9 @@ class SimplePopulationTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("type mismatch");
     }
 
+    /**
+     * Replaces the member list, clears the caller's list and checks that the population retains its entry. Also checks that an empty replacement is accepted.
+     */
     @Test
     void setIndividualsCopiesTheSuppliedListAndAllowsEmptyPopulation() {
         Population population = PopulationFactory.create(1, 8);

@@ -1,0 +1,1182 @@
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java
+@@ -7,19 +7,20 @@
+ import java.util.Objects;
+ import java.util.Random;
+ 
+-/** Binary OneMax benchmark, represented as an immutable bit vector. */
++/**
++ * Unconstrained binary OneMax benchmark using a Boolean list, rather than the packed binary simulator. Minimization of the negative number of true bits is equivalent to maximizing the number of ones. The known global optimum is minus the configured length.
++ */
+ public final class OneMaxProblem implements OptimizationProblem<List<Boolean>> {
+ 
+     /**
+-     * The length state used by {@code OneMaxProblem}.
++     * Positive number of Boolean decision variables.
+      */
+     private final int length;
+ 
+     /**
+-     * Constructs {@code OneMaxProblem} from {@code length}. Stores {@code length}.
+-     * 
+-     * @param length the length supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: OneMax length must be positive.
++     * Constructs a fixed-length OneMax instance.
++     * @param length positive chromosome length
++     * @throws IllegalArgumentException if length is not positive
+      */
+     public OneMaxProblem(int length) {
+         if (length <= 0) throw new IllegalArgumentException("OneMax length must be positive.");
+@@ -27,26 +28,24 @@
+     }
+ 
+     /**
+-     * Name.
+-     * 
+-     * @return the result of this operation
++     * Returns the catalog display name, OneMax.
++     * @return stable display label
+      */
+     @Override public String name() { return "OneMax"; }
+     /**
+-     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable initial solution
++     * Initializes the configured number of bits independently with one Boolean draw per locus.
++     * @param random caller-owned random source
++     * @return unmodifiable bit vector; feasibility is not enforced by initialization
+      */
+     @Override public List<Boolean> randomSolution(Random random) {
+         return OptimizationUtils.randomBits(length, random);
+     }
+ 
+     /**
+-     * Returns the negative count of true bits in a vector of the configured length; minimization rewards more ones.
+-     * 
+-     * @param bits candidate in the representation and domain required by this problem
+-     * @return raw objective score (lower is better)
++     * Counts true bits and negates the count; scores range from minus length to zero.
++     * @param bits nonnull vector of exactly the configured length without null elements
++     * @return negative count of ones
++     * @throws IllegalArgumentException for an invalid vector
+      */
+     @Override
+     public double evaluate(List<Boolean> bits) {
+@@ -57,12 +56,11 @@
+     }
+ 
+     /**
+-     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates both fixed-length bit vectors and selects each child bit independently from one of the parents using a Boolean draw.
++     * @param first first valid parent
++     * @param second second valid parent
++     * @param random caller-owned random source
++     * @return unmodifiable child; neither parent is modified
+      */
+     @Override public List<Boolean> crossover(List<Boolean> first, List<Boolean> second, Random random) {
+         requireLength(first, length);
+@@ -71,12 +69,11 @@
+     }
+ 
+     /**
+-     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.
+-     * 
+-     * @param bits the bits supplied to this operation
+-     * @param rate mutation rate supplied to this operator; interpretation depends on the representation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates the bit vector and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.
++     * @param bits valid candidate
++     * @param rate per-locus probability, expected in [0, 1] (not checked here)
++     * @param random caller-owned random source
++     * @return unmodifiable mutated vector
+      */
+     @Override public List<Boolean> mutate(List<Boolean> bits, double rate, Random random) {
+         requireLength(bits, length);
+@@ -84,18 +81,17 @@
+     }
+ 
+     /**
+-     * Is solved. The implementation returns {@code fitness == -length}.
+-     * 
+-     * @param fitness the fitness supplied to this operation
+-     * @return {@code fitness == -length}
++     * Recognizes the known global optimum by exact equality; this method does not inspect a candidate.
++     * @param fitness raw objective score
++     * @return true exactly when the score is minus the configured length
+      */
+     @Override public boolean isSolved(double fitness) { return fitness == -length; }
+ 
+     /**
+-     * Require length.
+-     * 
+-     * @param solution the solution supplied to this operation
+-     * @param expected the expected supplied to this operation
++     * Checks the list shape and rejects null elements without validating the element type or any domain-specific constraints.
++     * @param solution vector to validate
++     * @param expected required number of elements
++     * @throws IllegalArgumentException for null list, incorrect length or null element
+      */
+     static void requireLength(List<?> solution, int expected) {
+         if (solution == null || solution.size() != expected || solution.stream().anyMatch(Objects::isNull)) {
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java
+@@ -6,33 +6,34 @@
+ import java.util.List;
+ import java.util.Random;
+ 
+-/** 0/1 Knapsack with a penalty that makes every feasible solution preferable to an infeasible one. */
++/**
++ * 0/1 knapsack: one Boolean per item, with the objective of maximizing selected value subject to a weight capacity. Minimizes negative selected value plus an excess-weight penalty. Variation does not guarantee feasibility; arithmetic uses long weights and double values.
++ */
+ public final class KnapsackProblem implements OptimizationProblem<List<Boolean>> {
+ 
+     /**
+-     * The weights state used by {@code KnapsackProblem}.
++     * Private defensive copy of positive integer item weights in decision-vector order.
+      */
+     private final int[] weights;
+     /**
+-     * The values state used by {@code KnapsackProblem}.
++     * Private defensive copy of positive finite item values in the same order.
+      */
+     private final double[] values;
+     /**
+-     * The capacity state used by {@code KnapsackProblem}.
++     * Positive total weight capacity.
+      */
+     private final int capacity;
+     /**
+-     * The infeasibility penalty state used by {@code KnapsackProblem}.
++     * Total item value plus one, used as the penalty per unit of excess weight; floating-point rounding can affect the mathematical strictness of this penalty.
+      */
+     private final double infeasibilityPenalty;
+ 
+     /**
+-     * Constructs {@code KnapsackProblem} from {@code weights}, {@code values}, {@code capacity}. Stores {@code weights}, {@code values}, {@code capacity}, {@code infeasibilityPenalty}.
+-     * 
+-     * @param weights the weights supplied to this operation
+-     * @param values the values supplied to this operation
+-     * @param capacity the capacity supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Knapsack weights, values, and capacity are invalid.
++     * Validates matching nonempty arrays, positive weights, positive finite values and positive capacity; copies both arrays. Rejects a nonfinite sum of values.
++     * @param weights item weights
++     * @param values item values
++     * @param capacity maximum feasible total weight
++     * @throws IllegalArgumentException for invalid arrays, capacity, entries or total value
+      */
+     public KnapsackProblem(int[] weights, double[] values, int capacity) {
+         if (weights == null || values == null || weights.length == 0 || weights.length != values.length
+@@ -56,26 +57,24 @@
+     }
+ 
+     /**
+-     * Name.
+-     * 
+-     * @return the result of this operation
++     * Returns the catalog display name, 0/1 Knapsack.
++     * @return stable display label
+      */
+     @Override public String name() { return "0/1 Knapsack"; }
+     /**
+-     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable initial solution
++     * Initializes one bit per item independently with one Boolean draw per locus.
++     * @param random caller-owned random source
++     * @return unmodifiable bit vector; feasibility is not enforced by initialization
+      */
+     @Override public List<Boolean> randomSolution(Random random) {
+         return OptimizationUtils.randomBits(weights.length, random);
+     }
+ 
+     /**
+-     * Sums selected item weights and values. Feasible selections score negative value; excess weight adds the configured infeasibility penalty per excess unit.
+-     * 
+-     * @param selected candidate in the representation and domain required by this problem
+-     * @return raw objective score (lower is better)
++     * Sums weights and values of selected items. Returns negative value when total weight is at most capacity; otherwise adds the penalty multiplied by excess weight. Does not repair or discard an overweight selection. Very large values can overflow the penalized score.
++     * @param selected Boolean item-selection vector
++     * @return penalized minimization objective
++     * @throws IllegalArgumentException for invalid vector shape
+      */
+     @Override
+     public double evaluate(List<Boolean> selected) {
+@@ -94,12 +93,11 @@
+     }
+ 
+     /**
+-     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates both item-selection vectors and selects each child bit independently from one of the parents using a Boolean draw.
++     * @param first first valid parent
++     * @param second second valid parent
++     * @param random caller-owned random source
++     * @return unmodifiable child; neither parent is modified
+      */
+     @Override public List<Boolean> crossover(List<Boolean> first, List<Boolean> second, Random random) {
+         OneMaxProblem.requireLength(first, weights.length);
+@@ -108,12 +106,11 @@
+     }
+ 
+     /**
+-     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.
+-     * 
+-     * @param solution the solution supplied to this operation
+-     * @param rate mutation rate supplied to this operator; interpretation depends on the representation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates the item-selection vector and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.
++     * @param solution valid candidate
++     * @param rate per-locus probability, expected in [0, 1] (not checked here)
++     * @param random caller-owned random source
++     * @return unmodifiable mutated vector
+      */
+     @Override public List<Boolean> mutate(List<Boolean> solution, double rate, Random random) {
+         OneMaxProblem.requireLength(solution, weights.length);
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java
+@@ -6,24 +6,25 @@
+ import java.util.List;
+ import java.util.Random;
+ 
+-/** Weighted Maximum Cut represented by a Boolean partition assignment. */
++/**
++ * Weighted maximum cut on a graph with zero-based vertices. A Boolean at each vertex selects one of two partitions. The objective is the negative total weight of edges crossing between partitions; parallel or duplicate edges are counted individually.
++ */
+ public final class MaxCutProblem implements OptimizationProblem<List<Boolean>> {
+ 
+     /**
+-     * The vertices state used by {@code MaxCutProblem}.
++     * Number of vertices and length of the Boolean partition.
+      */
+     private final int vertices;
+     /**
+-     * The edges state used by {@code MaxCutProblem}.
++     * Unmodifiable snapshot of validated weighted edges; edge objects are immutable.
+      */
+     private final List<WeightedEdge> edges;
+ 
+     /**
+-     * Constructs {@code MaxCutProblem} from {@code vertices}, {@code edges}. Stores {@code vertices}, {@code edges}.
+-     * 
+-     * @param vertices the vertices supplied to this operation
+-     * @param edges the edges supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Max-Cut requires a non-empty graph with at least two vertices.
++     * Validates at least two vertices and a nonempty list of edges with distinct endpoints and positive finite weights. The constructor does not deduplicate edges or check total weight overflow.
++     * @param vertices number of vertices
++     * @param edges weighted edges using zero-based endpoints
++     * @throws IllegalArgumentException for an invalid graph or edge
+      */
+     public MaxCutProblem(int vertices, List<WeightedEdge> edges) {
+         if (vertices < 2 || edges == null || edges.isEmpty()) {
+@@ -41,26 +42,24 @@
+     }
+ 
+     /**
+-     * Name.
+-     * 
+-     * @return the result of this operation
++     * Returns the catalog display name, Maximum Cut.
++     * @return stable display label
+      */
+     @Override public String name() { return "Maximum Cut"; }
+     /**
+-     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable initial solution
++     * Initializes one partition bit per vertex independently with one Boolean draw per locus.
++     * @param random caller-owned random source
++     * @return unmodifiable bit vector; feasibility is not enforced by initialization
+      */
+     @Override public List<Boolean> randomSolution(Random random) {
+         return OptimizationUtils.randomBits(vertices, random);
+     }
+ 
+     /**
+-     * Returns the negative sum of weights of edges crossing the supplied Boolean partition.
+-     * 
+-     * @param partition candidate in the representation and domain required by this problem
+-     * @return raw objective score (lower is better)
++     * Adds the weight of each edge whose endpoints have different partition bits and negates the sum. Edges within one partition contribute nothing.
++     * @param partition Boolean vector indexed by vertex
++     * @return negative crossing weight, potentially nonfinite if weights overflow in aggregate
++     * @throws IllegalArgumentException for invalid vector shape
+      */
+     @Override
+     public double evaluate(List<Boolean> partition) {
+@@ -73,12 +72,11 @@
+     }
+ 
+     /**
+-     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates both partition vectors and selects each child bit independently from one of the parents using a Boolean draw.
++     * @param first first valid parent
++     * @param second second valid parent
++     * @param random caller-owned random source
++     * @return unmodifiable child; neither parent is modified
+      */
+     @Override public List<Boolean> crossover(List<Boolean> first, List<Boolean> second, Random random) {
+         OneMaxProblem.requireLength(first, vertices);
+@@ -87,12 +85,11 @@
+     }
+ 
+     /**
+-     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.
+-     * 
+-     * @param solution the solution supplied to this operation
+-     * @param rate mutation rate supplied to this operator; interpretation depends on the representation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates the partition vector and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.
++     * @param solution valid candidate
++     * @param rate per-locus probability, expected in [0, 1] (not checked here)
++     * @param random caller-owned random source
++     * @return unmodifiable mutated vector
+      */
+     @Override public List<Boolean> mutate(List<Boolean> solution, double rate, Random random) {
+         OneMaxProblem.requireLength(solution, vertices);
+@@ -100,28 +97,27 @@
+     }
+ 
+     /**
+-     * Supporting class for {@code MaxCutProblem}: weighted edge.
++     * Immutable weighted edge value; endpoint and weight validation occurs when the edge is supplied to a MaxCutProblem.
+      */
+     public static final class WeightedEdge {
+         /**
+-         * The first state used by {@code WeightedEdge}.
++         * First zero-based endpoint.
+          */
+         private final int first;
+         /**
+-         * The second state used by {@code WeightedEdge}.
++         * Second zero-based endpoint.
+          */
+         private final int second;
+         /**
+-         * The weight state used by {@code WeightedEdge}.
++         * Weight used once per occurrence of this edge in the graph.
+          */
+         private final double weight;
+ 
+         /**
+-         * Constructs {@code WeightedEdge} from {@code first}, {@code second}, {@code weight}. Stores {@code first}, {@code second}, {@code weight}.
+-         * 
+-         * @param first the first supplied to this operation
+-         * @param second the second supplied to this operation
+-         * @param weight the weight supplied to this operation
++         * Stores endpoints and weight without validation.
++         * @param first first endpoint
++         * @param second second endpoint
++         * @param weight edge weight
+          */
+         public WeightedEdge(int first, int second, double weight) {
+             this.first = first;
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java
+@@ -7,33 +7,34 @@
+ import java.util.List;
+ import java.util.Random;
+ 
+-/** Weighted Set Cover with an explicit penalty for each uncovered universe element. */
++/**
++ * Weighted set cover over a finite integer universe. One Boolean selects each available subset; the objective adds selected costs and a penalty per uncovered element. Initialization and variation may produce incomplete covers, and construction does not require the union of all subsets to cover the universe.
++ */
+ public final class SetCoverProblem implements OptimizationProblem<List<Boolean>> {
+ 
+     /**
+-     * The universe size state used by {@code SetCoverProblem}.
++     * Positive number of universe elements, indexed from zero.
+      */
+     private final int universeSize;
+     /**
+-     * The sets state used by {@code SetCoverProblem}.
++     * Private copy of the outer subset list and each inner list; duplicates within a subset are allowed.
+      */
+     private final List<List<Integer>> sets;
+     /**
+-     * The costs state used by {@code SetCoverProblem}.
++     * Private copy of the positive finite cost associated with each subset.
+      */
+     private final double[] costs;
+     /**
+-     * The uncovered penalty state used by {@code SetCoverProblem}.
++     * Sum of all subset costs plus one, charged for each uncovered universe element.
+      */
+     private final double uncoveredPenalty;
+ 
+     /**
+-     * Constructs {@code SetCoverProblem} from {@code universeSize}, {@code sets}, {@code costs}. Stores {@code universeSize}, {@code sets}, {@code costs}, {@code uncoveredPenalty}.
+-     * 
+-     * @param universeSize the universe size supplied to this operation
+-     * @param sets the sets supplied to this operation
+-     * @param costs the costs supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Set-cover universe, subsets, and costs are invalid.
++     * Validates a positive universe size, nonempty nonnull subsets of legal indices, and one positive finite cost per subset. Copies the lists and costs, rejecting nonfinite total cost.
++     * @param universeSize number of universe elements
++     * @param sets available nonempty subsets
++     * @param costs corresponding costs
++     * @throws IllegalArgumentException for invalid dimensions, indices or costs
+      */
+     public SetCoverProblem(int universeSize, List<List<Integer>> sets, double[] costs) {
+         if (universeSize <= 0 || sets == null || sets.isEmpty() || costs == null
+@@ -66,26 +67,24 @@
+     }
+ 
+     /**
+-     * Name.
+-     * 
+-     * @return the result of this operation
++     * Returns the catalog display name, Set Cover.
++     * @return stable display label
+      */
+     @Override public String name() { return "Set Cover"; }
+     /**
+-     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable initial solution
++     * Initializes one selection bit per subset independently with one Boolean draw per locus.
++     * @param random caller-owned random source
++     * @return unmodifiable bit vector; feasibility is not enforced by initialization
+      */
+     @Override public List<Boolean> randomSolution(Random random) {
+         return OptimizationUtils.randomBits(sets.size(), random);
+     }
+ 
+     /**
+-     * Adds the cost of selected sets and the penalty for each universe element left uncovered.
+-     * 
+-     * @param selected candidate in the representation and domain required by this problem
+-     * @return raw objective score (lower is better)
++     * Accumulates selected subset costs and marks covered elements in a Boolean array. Adds uncoveredPenalty once for each element absent from the union of selected subsets. Repeated occurrences of an element do not change coverage.
++     * @param selected Boolean vector indexed by subset
++     * @return total penalized cost, potentially nonfinite on arithmetic overflow
++     * @throws IllegalArgumentException for invalid vector shape
+      */
+     @Override
+     public double evaluate(List<Boolean> selected) {
+@@ -103,12 +102,11 @@
+     }
+ 
+     /**
+-     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates both subset-selection vectors and selects each child bit independently from one of the parents using a Boolean draw.
++     * @param first first valid parent
++     * @param second second valid parent
++     * @param random caller-owned random source
++     * @return unmodifiable child; neither parent is modified
+      */
+     @Override public List<Boolean> crossover(List<Boolean> first, List<Boolean> second, Random random) {
+         OneMaxProblem.requireLength(first, sets.size());
+@@ -117,12 +115,11 @@
+     }
+ 
+     /**
+-     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.
+-     * 
+-     * @param solution the solution supplied to this operation
+-     * @param rate mutation rate supplied to this operator; interpretation depends on the representation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates the subset-selection vector and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.
++     * @param solution valid candidate
++     * @param rate per-locus probability, expected in [0, 1] (not checked here)
++     * @param random caller-owned random source
++     * @return unmodifiable mutated vector
+      */
+     @Override public List<Boolean> mutate(List<Boolean> solution, double rate, Random random) {
+         OneMaxProblem.requireLength(solution, sets.size());
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java
+@@ -5,24 +5,25 @@
+ import java.util.List;
+ import java.util.Random;
+ 
+-/** Four-color graph coloring; fitness prioritizes zero edge conflicts, then fewer colors. */
++/**
++ * Four-color graph coloring with list-based integer assignments. Each vertex has a color from zero through three. Minimizes the count of monochromatic edges times vertices plus one, plus the number of distinct colors used; this is not an exact chromatic-number solver.
++ */
+ public final class GraphColoringProblem implements OptimizationProblem<List<Integer>> {
+ 
+     /**
+-     * The vertices state used by {@code GraphColoringProblem}.
++     * Positive vertex count and assignment length.
+      */
+     private final int vertices;
+     /**
+-     * The edges state used by {@code GraphColoringProblem}.
++     * Unmodifiable snapshot of the edge list; each occurrence is scored independently.
+      */
+     private final List<Edge> edges;
+ 
+     /**
+-     * Constructs {@code GraphColoringProblem} from {@code vertices}, {@code edges}. Stores {@code vertices}, {@code edges}.
+-     * 
+-     * @param vertices the vertices supplied to this operation
+-     * @param edges the edges supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Graph is invalid.
++     * Validates a positive vertex count and a nonnull edge list (which may be empty), then checks distinct endpoints within the vertex range.
++     * @param vertices number of vertices
++     * @param edges undirected edge constraints
++     * @throws IllegalArgumentException for an invalid graph or edge
+      */
+     public GraphColoringProblem(int vertices, List<Edge> edges) {
+         if (vertices <= 0 || edges == null) throw new IllegalArgumentException("Graph is invalid.");
+@@ -37,17 +38,15 @@
+     }
+ 
+     /**
+-     * Name.
+-     * 
+-     * @return the result of this operation
++     * Returns the catalog display name, Four-Color Graph Coloring.
++     * @return stable display label
+      */
+     @Override public String name() { return "Four-Color Graph Coloring"; }
+ 
+     /**
+-     * Creates a bounded integer assignment by sampling a legal value at each position; repeated values are allowed.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable initial solution
++     * Samples a legal identifier independently for each vertex from the four-color domain; repeated identifiers are allowed.
++     * @param random caller-owned random source
++     * @return immutable assignment; feasibility is not guaranteed
+      */
+     @Override
+     public List<Integer> randomSolution(Random random) {
+@@ -55,10 +54,10 @@
+     }
+ 
+     /**
+-     * Counts conflicting edges and the number of colors used; conflicts are penalized so feasible assignments are preferred.
+-     * 
+-     * @param colors candidate in the representation and domain required by this problem
+-     * @return raw objective score (lower is better)
++     * Counts used colors and edges with equal endpoint colors, then returns conflicts times (vertices + 1) plus used colors. Conflict-free assignments score from one through four.
++     * @param colors one legal color per vertex
++     * @return penalized coloring objective
++     * @throws IllegalArgumentException for invalid assignment
+      */
+     @Override
+     public double evaluate(List<Integer> colors) {
+@@ -77,12 +76,11 @@
+     }
+ 
+     /**
+-     * Validates both bounded assignments and chooses each child value from one of the two parents.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates both color assignments and takes each child identifier from one of the parents.
++     * @param first valid first assignment
++     * @param second valid second assignment
++     * @param random caller-owned random source
++     * @return immutable child with unchanged parents
+      */
+     @Override
+     public List<Integer> crossover(List<Integer> first, List<Integer> second, Random random) {
+@@ -92,12 +90,11 @@
+     }
+ 
+     /**
+-     * Validates the assignment and applies bounded per-position mutation at the requested rate.
+-     * 
+-     * @param solution the solution supplied to this operation
+-     * @param rate mutation rate supplied to this operator; interpretation depends on the representation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates the color assignment and delegates to bounded per-position mutation. A replacement identifier may equal the old one; no feasibility repair is performed.
++     * @param solution valid candidate
++     * @param rate per-position mutation probability
++     * @param random caller-owned random source
++     * @return immutable mutated assignment
+      */
+     @Override
+     public List<Integer> mutate(List<Integer> solution, double rate, Random random) {
+@@ -106,18 +103,16 @@
+     }
+ 
+     /**
+-     * Is solved. The implementation returns {@code fitness <= 4.0}.
+-     * 
+-     * @param fitness the fitness supplied to this operation
+-     * @return {@code fitness <= 4.0}
++     * Recognizes scores at most four. This threshold is not a minimum-color certificate and is not always a feasibility certificate: a two-vertex graph with one monochromatic edge scores four and passes it. Inspect conflicts separately when feasibility matters.
++     * @param fitness raw objective score
++     * @return true when fitness is at most four
+      */
+     @Override public boolean isSolved(double fitness) { return fitness <= 4.0; }
+ 
+     /**
+-     * Validate.
+-     * 
+-     * @param colors the colors supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Coloring must assign one of four colors to every vertex.
++     * Checks for exactly one nonnull color in [0, 3] for every vertex.
++     * @param colors candidate assignment
++     * @throws IllegalArgumentException for invalid shape or color
+      */
+     private void validate(List<Integer> colors) {
+         if (colors == null || colors.size() != vertices
+@@ -127,23 +122,22 @@
+     }
+ 
+     /**
+-     * Supporting class for {@code GraphColoringProblem}: edge.
++     * Immutable edge endpoints; graph-level validity is checked by the enclosing problem constructor.
+      */
+     public static final class Edge {
+         /**
+-         * The first state used by {@code Edge}.
++         * First endpoint index.
+          */
+         private final int first;
+         /**
+-         * The second state used by {@code Edge}.
++         * Second endpoint index.
+          */
+         private final int second;
+ 
+         /**
+-         * Constructs {@code Edge} from {@code first}, {@code second}. Stores {@code first}, {@code second}.
+-         * 
+-         * @param first the first supplied to this operation
+-         * @param second the second supplied to this operation
++         * Stores endpoint indices without validating the graph domain.
++         * @param first first endpoint
++         * @param second second endpoint
+          */
+         public Edge(int first, int second) {
+             this.first = first;
+@@ -151,15 +145,13 @@
+         }
+ 
+         /**
+-         * Returns first. The implementation returns {@code first}.
+-         * 
+-         * @return {@code first}
++         * Exposes the first endpoint.
++         * @return first vertex index
+          */
+         public int getFirst() { return first; }
+         /**
+-         * Returns second. The implementation returns {@code second}.
+-         * 
+-         * @return {@code second}
++         * Exposes the second endpoint.
++         * @return second vertex index
+          */
+         public int getSecond() { return second; }
+     }
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java
+@@ -6,24 +6,25 @@
+ import java.util.List;
+ import java.util.Random;
+ 
+-/** MAX-SAT represented by Boolean variable assignments; each clause is a list of signed literals. */
++/**
++ * Maximum satisfiability benchmark with one Boolean per variable and unweighted disjunctive clauses. Positive literal k denotes variable k minus one; negative literal -k denotes its negation. The objective is minus the number of satisfied clauses; full satisfaction may be impossible.
++ */
+ public final class MaxSatProblem implements OptimizationProblem<List<Boolean>> {
+ 
+     /**
+-     * The variables state used by {@code MaxSatProblem}.
++     * Positive variable count.
+      */
+     private final int variables;
+     /**
+-     * The clauses state used by {@code MaxSatProblem}.
++     * Unmodifiable copy of the clause list; each occurrence contributes independently.
+      */
+     private final List<Clause> clauses;
+ 
+     /**
+-     * Constructs {@code MaxSatProblem} from {@code variables}, {@code clauses}. Stores {@code variables}, {@code clauses}.
+-     * 
+-     * @param variables the variables supplied to this operation
+-     * @param clauses the clauses supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: MAX-SAT requires variables and at least one clause.
++     * Validates nonempty clauses and signed nonzero literal indices whose magnitudes are at most the variable count. Copies the outer list.
++     * @param variables number of Boolean variables
++     * @param clauses nonempty list of nonempty clauses
++     * @throws IllegalArgumentException for invalid counts, clauses or literals
+      */
+     public MaxSatProblem(int variables, List<Clause> clauses) {
+         if (variables <= 0 || clauses == null || clauses.isEmpty()) {
+@@ -44,26 +45,24 @@
+     }
+ 
+     /**
+-     * Name.
+-     * 
+-     * @return the result of this operation
++     * Returns the catalog display name, MAX-SAT.
++     * @return stable display label
+      */
+     @Override public String name() { return "MAX-SAT"; }
+     /**
+-     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable initial solution
++     * Initializes one truth value per variable independently with one Boolean draw per locus.
++     * @param random caller-owned random source
++     * @return unmodifiable bit vector; feasibility is not enforced by initialization
+      */
+     @Override public List<Boolean> randomSolution(Random random) {
+         return OptimizationUtils.randomBits(variables, random);
+     }
+ 
+     /**
+-     * Returns the negative number of clauses satisfied by the Boolean assignment; each clause counts at most once.
+-     * 
+-     * @param assignment candidate in the representation and domain required by this problem
+-     * @return raw objective score (lower is better)
++     * For each clause, inspects literals until a true one is found; increments the satisfied count at most once for that clause. Negates the count for minimization.
++     * @param assignment Boolean variable values
++     * @return negative number of satisfied clauses
++     * @throws IllegalArgumentException for invalid assignment length or null entries
+      */
+     @Override
+     public double evaluate(List<Boolean> assignment) {
+@@ -83,12 +82,11 @@
+     }
+ 
+     /**
+-     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates both truth assignments and selects each child bit independently from one of the parents using a Boolean draw.
++     * @param first first valid parent
++     * @param second second valid parent
++     * @param random caller-owned random source
++     * @return unmodifiable child; neither parent is modified
+      */
+     @Override public List<Boolean> crossover(List<Boolean> first, List<Boolean> second, Random random) {
+         OneMaxProblem.requireLength(first, variables);
+@@ -97,12 +95,11 @@
+     }
+ 
+     /**
+-     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.
+-     * 
+-     * @param solution the solution supplied to this operation
+-     * @param rate mutation rate supplied to this operator; interpretation depends on the representation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates the truth assignment and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.
++     * @param solution valid candidate
++     * @param rate per-locus probability, expected in [0, 1] (not checked here)
++     * @param random caller-owned random source
++     * @return unmodifiable mutated vector
+      */
+     @Override public List<Boolean> mutate(List<Boolean> solution, double rate, Random random) {
+         OneMaxProblem.requireLength(solution, variables);
+@@ -110,27 +107,25 @@
+     }
+ 
+     /**
+-     * Is solved. The implementation returns {@code fitness == -clauses.size()}.
+-     * 
+-     * @param fitness the fitness supplied to this operation
+-     * @return {@code fitness == -clauses.size()}
++     * Recognizes full clause satisfaction by exact equality to minus the clause count; may never become true for an unsatisfiable instance.
++     * @param fitness raw objective score
++     * @return whether the full-satisfaction score was reached
+      */
+     @Override public boolean isSolved(double fitness) { return fitness == -clauses.size(); }
+ 
+     /**
+-     * Supporting class for {@code MaxSatProblem}: clause.
++     * Immutable disjunction represented by a private copy of signed literal indices; clause nonemptiness and index bounds are validated by MaxSatProblem.
+      */
+     public static final class Clause {
+         /**
+-         * The literals state used by {@code Clause}.
++         * Private copied literal array.
+          */
+         private final int[] literals;
+ 
+         /**
+-         * Constructs {@code Clause} from {@code literals}. Stores {@code literals}.
+-         * 
+-         * @param literals the literals supplied to this operation
+-         * @throws IllegalArgumentException if the following check fails: Clause literals must not be null.
++         * Copies the literal array without checking nonemptiness or variable bounds.
++         * @param literals signed one-based literal indices
++         * @throws IllegalArgumentException if the array is null
+          */
+         public Clause(int... literals) {
+             if (literals == null) throw new IllegalArgumentException("Clause literals must not be null.");
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java
+@@ -6,19 +6,20 @@
+ import java.util.List;
+ import java.util.Random;
+ 
+-/** N-Queens with one queen per column and permutation-preserving operators. */
++/**
++ * N-Queens benchmark using a list permutation of row indices: position is column, value is row. This prevents row and column conflicts structurally. Minimizes the number of attacking diagonal pairs, with known optimum zero for the supported board sizes.
++ */
+ public final class NQueensProblem implements OptimizationProblem<List<Integer>> {
+ 
+     /**
+-     * The size state used by {@code NQueensProblem}.
++     * Board side length and number of queens; at least four.
+      */
+     private final int size;
+ 
+     /**
+-     * Constructs {@code NQueensProblem} from {@code size}. Stores {@code size}.
+-     * 
+-     * @param size the size supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: N-Queens size must be at least four.
++     * Constructs a board of the requested size.
++     * @param size side length, at least four
++     * @throws IllegalArgumentException for smaller sizes
+      */
+     public NQueensProblem(int size) {
+         if (size < 4) throw new IllegalArgumentException("N-Queens size must be at least four.");
+@@ -26,26 +27,24 @@
+     }
+ 
+     /**
+-     * Name.
+-     * 
+-     * @return the result of this operation
++     * Returns a label containing the board size.
++     * @return size followed by -Queens
+      */
+     @Override public String name() { return size + "-Queens"; }
+     /**
+-     * Creates a random permutation of the complete domain identifier range using the supplied random stream.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable initial solution
++     * Shuffles the complete row-index range using the supplied stream.
++     * @param random caller-owned random source
++     * @return immutable row permutation
+      */
+     @Override public List<Integer> randomSolution(Random random) {
+         return OptimizationUtils.randomPermutation(size, random);
+     }
+ 
+     /**
+-     * Counts attacking diagonal pairs in a valid row permutation. Zero means no diagonal conflicts; distinct rows and columns are enforced by the permutation.
+-     * 
+-     * @param rows candidate in the representation and domain required by this problem
+-     * @return raw objective score (lower is better)
++     * Visits each unordered pair of columns exactly once. Counts a conflict if absolute row difference equals column difference; zero denotes a nonattacking placement.
++     * @param rows valid row permutation
++     * @return number of attacking diagonal pairs, accumulated as an int
++     * @throws IllegalArgumentException for invalid permutation
+      */
+     @Override
+     public double evaluate(List<Integer> rows) {
+@@ -60,12 +59,11 @@
+     }
+ 
+     /**
+-     * Validates both parent orderings and performs order-preserving crossover; the child retains the complete identifier universe.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates both row permutations and delegates to list-based ordered crossover with inclusive cut indices.
++     * @param first first row permutation
++     * @param second second row permutation
++     * @param random caller-owned random source
++     * @return immutable child permutation
+      */
+     @Override public List<Integer> crossover(List<Integer> first, List<Integer> second, Random random) {
+         validate(first);
+@@ -74,12 +72,11 @@
+     }
+ 
+     /**
+-     * Validates the ordering and applies swap mutation without introducing duplicate identifiers.
+-     * 
+-     * @param rows the rows supplied to this operation
+-     * @param rate mutation rate supplied to this operator; interpretation depends on the representation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates the permutation, then attempts a swap at each position according to the rate; a selected partner can be the same position.
++     * @param rows valid row permutation
++     * @param rate per-position swap probability, expected in [0, 1]
++     * @param random caller-owned random source
++     * @return immutable permutation
+      */
+     @Override public List<Integer> mutate(List<Integer> rows, double rate, Random random) {
+         validate(rows);
+@@ -87,18 +84,16 @@
+     }
+ 
+     /**
+-     * Is solved. The implementation returns {@code fitness == 0.0}.
+-     * 
+-     * @param fitness the fitness supplied to this operation
+-     * @return {@code fitness == 0.0}
++     * Recognizes a conflict-free score of exactly zero.
++     * @param fitness raw conflict count
++     * @return whether fitness is zero
+      */
+     @Override public boolean isSolved(double fitness) { return fitness == 0.0; }
+ 
+     /**
+-     * Validate.
+-     * 
+-     * @param rows the rows supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: N-Queens solution must be a permutation of board rows.
++     * Checks size, nonnull row indices in the board range and uniqueness.
++     * @param rows proposed placement
++     * @throws IllegalArgumentException for invalid permutation
+      */
+     private void validate(List<Integer> rows) {
+         if (rows == null || rows.size() != size
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java
+@@ -5,28 +5,29 @@
+ import java.util.List;
+ import java.util.Random;
+ 
+-/** One-dimensional bin packing using item-to-bin assignment genes and overflow penalties. */
++/**
++ * One-dimensional bin packing using a list of bin assignments, with at most one available bin per item. Minimizes used bins plus (item count + 1) times total capacity overflow. The volume lower bound is sufficient to certify optimality when attained by a feasible assignment, but may be unattainable.
++ */
+ public final class BinPackingProblem implements OptimizationProblem<List<Integer>> {
+ 
+     /**
+-     * The weights state used by {@code BinPackingProblem}.
++     * Private defensive copy of positive item weights; every item fits an empty bin.
+      */
+     private final int[] weights;
+     /**
+-     * The capacity state used by {@code BinPackingProblem}.
++     * Positive capacity shared by every bin.
+      */
+     private final int capacity;
+     /**
+-     * The lower bound state used by {@code BinPackingProblem}.
++     * Ceiling of total item weight divided by capacity, a lower bound on the number of feasible bins.
+      */
+     private final int lowerBound;
+ 
+     /**
+-     * Constructs {@code BinPackingProblem} from {@code weights}, {@code capacity}. Stores {@code weights}, {@code capacity}, {@code lowerBound}.
+-     * 
+-     * @param weights the weights supplied to this operation
+-     * @param capacity the capacity supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Bin-packing items and capacity are invalid.
++     * Validates nonempty positive weights and capacity and requires each individual weight to fit. Copies the weights and computes the volume lower bound using long arithmetic.
++     * @param weights item weights
++     * @param capacity capacity of each bin
++     * @throws IllegalArgumentException for invalid weights or capacity
+      */
+     public BinPackingProblem(int[] weights, int capacity) {
+         if (weights == null || weights.length == 0 || capacity <= 0) {
+@@ -45,17 +46,15 @@
+     }
+ 
+     /**
+-     * Name.
+-     * 
+-     * @return the result of this operation
++     * Returns the catalog display name, Bin Packing.
++     * @return stable display label
+      */
+     @Override public String name() { return "Bin Packing"; }
+ 
+     /**
+-     * Creates a bounded integer assignment by sampling a legal value at each position; repeated values are allowed.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable initial solution
++     * Samples a legal identifier independently for each item from the available bin indices; repeated identifiers are allowed.
++     * @param random caller-owned random source
++     * @return immutable assignment; feasibility is not guaranteed
+      */
+     @Override
+     public List<Integer> randomSolution(Random random) {
+@@ -63,10 +62,10 @@
+     }
+ 
+     /**
+-     * Accumulates item weights per assigned bin and penalizes capacity overflow in addition to the number of bins used.
+-     * 
+-     * @param assignment candidate in the representation and domain required by this problem
+-     * @return raw objective score (lower is better)
++     * Accumulates long loads for all bin identifiers, counts nonempty bins and sums positive load excesses. Returns used bins plus (item count + 1) times overflow. A score at the volume lower bound certifies a feasible optimal packing.
++     * @param assignment one legal bin identifier per item
++     * @return penalized minimization score
++     * @throws IllegalArgumentException for invalid assignment
+      */
+     @Override
+     public double evaluate(List<Integer> assignment) {
+@@ -88,12 +87,11 @@
+     }
+ 
+     /**
+-     * Validates both bounded assignments and chooses each child value from one of the two parents.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates both bin assignments and takes each child identifier from one of the parents.
++     * @param first valid first assignment
++     * @param second valid second assignment
++     * @param random caller-owned random source
++     * @return immutable child with unchanged parents
+      */
+     @Override
+     public List<Integer> crossover(List<Integer> first, List<Integer> second, Random random) {
+@@ -103,12 +101,11 @@
+     }
+ 
+     /**
+-     * Validates the assignment and applies bounded per-position mutation at the requested rate.
+-     * 
+-     * @param assignment the assignment supplied to this operation
+-     * @param rate mutation rate supplied to this operator; interpretation depends on the representation
+-     * @param random random source supplied by the caller
+-     * @return a valid immutable variation result; the original parents remain unchanged
++     * Validates the bin assignment and delegates to bounded per-position mutation. A replacement identifier may equal the old one; no feasibility repair is performed.
++     * @param assignment valid candidate
++     * @param rate per-position mutation probability
++     * @param random caller-owned random source
++     * @return immutable mutated assignment
+      */
+     @Override
+     public List<Integer> mutate(List<Integer> assignment, double rate, Random random) {
+@@ -117,18 +114,16 @@
+     }
+ 
+     /**
+-     * Is solved. The implementation returns {@code fitness == lowerBound}.
+-     * 
+-     * @param fitness the fitness supplied to this operation
+-     * @return {@code fitness == lowerBound}
++     * Recognizes exact equality to the volume lower bound. The bound is not guaranteed attainable, even for valid instances.
++     * @param fitness raw packing score
++     * @return true if the lower-bound score is attained
+      */
+     @Override public boolean isSolved(double fitness) { return fitness == lowerBound; }
+ 
+     /**
+-     * Validate.
+-     * 
+-     * @param assignment the assignment supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Bin assignment must select a valid bin for every item.
++     * Checks that each item has a nonnull bin identifier from zero through item count minus one. Does not check load feasibility.
++     * @param assignment candidate
++     * @throws IllegalArgumentException for invalid shape or identifier
+      */
+     private void validate(List<Integer> assignment) {
+         if (assignment == null || assignment.size() != weights.length
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperators.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperators.java
+@@ -5,27 +5,22 @@
+ import java.util.Random;
+ 
+ /**
+- * Shared, package-private loops for integer-assignment consumers. Inputs are assumed to be validated
+- * by the caller. RNG methods, call order and bounds match the legacy consumers exactly:
+- * initialization draws {@code nextInt(bound)} once per gene; uniform crossover draws {@code nextBoolean}
+- * once per gene (true selects the first parent); per-position mutation draws {@code nextDouble} once per
+- * gene and {@code nextInt(bound)} only when that draw is below the rate.
++ * Shared package-private loops for list-based bounded integer representations. Consumers validate dimensions and domains. Preserves legacy RNG call order: one bounded integer per initialized locus, one Boolean per crossover locus, one double per mutation locus and one bounded integer only after a successful mutation gate. No feasibility repair or evaluation is performed.
+  */
+ final class IntegerAssignmentOperators {
+ 
+     /**
+-     * Constructs {@code IntegerAssignmentOperators}.
++     * Prevents construction of this stateless utility class.
+      */
+     private IntegerAssignmentOperators() {
+     }
+ 
+     /**
+-     * Random assignment. The implementation returns {@code List.copyOf(values)}.
+-     * 
+-     * @param length the length supplied to this operation
+-     * @param bound the bound supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(values)}
++     * Builds a list by drawing one integer from zero through bound minus one per locus.
++     * @param length number of loci
++     * @param bound exclusive positive identifier bound
++     * @param random caller-owned random source
++     * @return unmodifiable assignment
+      */
+     static List<Integer> randomAssignment(int length, int bound, Random random) {
+         List<Integer> values = new ArrayList<>(length);
+@@ -34,12 +29,11 @@
+     }
+ 
+     /**
+-     * Uniform crossover. The implementation returns {@code List.copyOf(child)}.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(child)}
++     * Selects the first parent when the Boolean draw is true, otherwise the second, once per locus. Assumes equal-length valid inputs.
++     * @param first first parent
++     * @param second second parent
++     * @param random caller-owned random source
++     * @return unmodifiable child without parent mutation
+      */
+     static List<Integer> uniformCrossover(List<Integer> first, List<Integer> second, Random random) {
+         List<Integer> child = new ArrayList<>(first.size());
+@@ -48,13 +42,12 @@
+     }
+ 
+     /**
+-     * Per position mutation. The implementation returns {@code List.copyOf(child)}.
+-     * 
+-     * @param assignment the assignment supplied to this operation
+-     * @param bound the bound supplied to this operation
+-     * @param rate the rate supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(child)}
++     * Copies the assignment and draws once per locus even at rate zero or one; on a successful gate samples a legal identifier which may equal the original.
++     * @param assignment valid parent
++     * @param bound exclusive positive identifier bound
++     * @param rate expected per-locus probability in [0, 1], not validated here
++     * @param random caller-owned random source
++     * @return unmodifiable mutated assignment
+      */
+     static List<Integer> perPositionMutation(List<Integer> assignment, int bound, double rate, Random random) {
+         List<Integer> child = new ArrayList<>(assignment);

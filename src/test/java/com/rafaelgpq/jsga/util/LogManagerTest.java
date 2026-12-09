@@ -13,15 +13,24 @@ import java.util.Properties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Checks log routing, trace gating, quiet mode and fatal exception formatting while protecting shared output streams.
+ */
 @ResourceLock(Resources.SYSTEM_OUT)
 @ResourceLock(Resources.SYSTEM_ERR)
 class LogManagerTest {
 
+    /**
+     * Restores default logging settings after each test using empty properties.
+     */
     @AfterEach
     void resetLoggingState() {
         LogManager.configureFromProperties(new Properties());
     }
 
+    /**
+     * Captures both streams; requires info and enabled trace on stdout, warning and error on stderr, and no disabled trace message.
+     */
     @Test
     void writesEnabledMessagesToTheCorrectStreams() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -52,6 +61,9 @@ class LogManagerTest {
                 .contains("[WARNING] warning", "[ERROR] error");
     }
 
+    /**
+     * Configures trace and quiet simultaneously; checks all four message types produce zero bytes on both streams.
+     */
     @Test
     void quietModeSuppressesMessagesAndPropertiesConfigureBothFlags() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -79,6 +91,9 @@ class LogManagerTest {
         assertThat(errors.toByteArray()).isEmpty();
     }
 
+    /**
+     * Requires fatal to throw RuntimeException with exact FATAL-prefixed diagnostic.
+     */
     @Test
     void fatalThrowsWithTheFatalPrefix() {
         assertThatThrownBy(() -> LogManager.fatal("broken"))

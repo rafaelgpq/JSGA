@@ -1,11 +1,19 @@
 package com.rafaelgpq.jsga.optimization;
 
-/** The stopping rule that ended a successfully returned generic run. */
+/**
+ * Stopping rule for a successfully returned generic optimization run. Exceptions abort the run rather than producing a termination reason.
+ */
 public enum TerminationReason {
-    /** The problem reported the current best fitness as solved. */
+    /**
+     * The problem's solved predicate accepted the best-ever directly evaluated score.
+     */
     SOLVED,
-    /** The configured number of completed reproduction generations was reached. */
+    /**
+     * The maximum completed replacement cycles were reached without a solved result.
+     */
     GENERATION_LIMIT,
-    /** The direct-evaluation budget cannot admit the next complete offspring generation. */
+    /**
+     * The remaining direct-evaluation budget could not admit a complete planned offspring batch; some budget may be unused.
+     */
     EVALUATION_BUDGET
 }

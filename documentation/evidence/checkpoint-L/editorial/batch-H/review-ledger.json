@@ -1,0 +1,56 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "comments_reviewed": 10,
+    "before_sha256": "3da64ae193fd77e0309500d114a69af00c7545a926eca5ca3a601a34d7dd0262",
+    "after_sha256": "8a0d5e9cb3b8df605525b8cca7b702f0a423a6c9fd858ae67213d5b77c1b2135"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "comments_reviewed": 11,
+    "before_sha256": "d6e7d5633547b9a01e0f0ebe1d745e6060ed9c1cd2278d9b95d9e423a7c87965",
+    "after_sha256": "f8aac24d97c9580a33e85093c640e1de3b7d55306f8349f98d88c0f8205b471d"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "comments_reviewed": 14,
+    "before_sha256": "918fc0b5c89dcc366b3407647ddb888df8b59a28732b2e53333fe321161710b4",
+    "after_sha256": "15f8ec7fff593f6f64fb74a91db7ace3895eeeb63e19e15b42f2bf15f2a1d25f"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "comments_reviewed": 11,
+    "before_sha256": "7d7c5a2159743280374f7a1706da04425dbb84ecc607e3a15f1e398df27fd5d7",
+    "after_sha256": "301c869b30a964a37ca9f2d5c9a523b4e81849827a471de67644de6894366345"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "comments_reviewed": 17,
+    "before_sha256": "70c51252b694430c0349bcd40c544f840e9eb2836f1a98005e12ccb649db33e7",
+    "after_sha256": "f0ea26a03dcc81108b00bdff62b662c963a4c488b6fcd2e6635614dd72256629"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "comments_reviewed": 13,
+    "before_sha256": "ba2929e2f1e0631bb476735321b88e6e52a40ccb7b463a64b8dc94cb964fc711",
+    "after_sha256": "7a01e1c4f730e30d4f3bde3a100704f8c86ef6b19b5511a37fbdd90d44208b9b"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "comments_reviewed": 10,
+    "before_sha256": "0f90e6e8a8a574992189ccd5584e8458919af3aecf63517290fdef3df79bc0c9",
+    "after_sha256": "431b5dc746dc94669e3000b19bae3d3d516a06fb1860b58aa7cfa2badc798733"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "comments_reviewed": 12,
+    "before_sha256": "11b97c5b60cb1ef0ea79ca740160b4246a2a93ae3d1707944fbfff86832af035",
+    "after_sha256": "f4f695e0dd3565fed540ebdee6a86ca8e6f634cd17016e4096bc9c4466657fbf"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperators.java",
+    "comments_reviewed": 5,
+    "before_sha256": "18c13e5086b5891a7592001108c266b5b1967633c3f6bffd855f638ef71aeabd",
+    "after_sha256": "3c7ee49491cf5a21ecb2a8297a3d72e7b460e972727d3d69e48b4445203e0283"
+  }
+]

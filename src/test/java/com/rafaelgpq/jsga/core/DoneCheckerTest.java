@@ -5,8 +5,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression checks for boundary termination under minimization, trial limits and invalid inputs.
+ */
 class DoneCheckerTest {
 
+    /**
+     * Checks that the first best initializes the tracker, equal fitness increments the plateau, a decrease from -4 to -5 resets it, and two further equal observations stop the run.
+     */
     @Test
     void plateauCountsFromFirstObservedBestAndResetsOnMinimizingImprovement() {
         DoneChecker checker = new DoneChecker(2, 0, false);
@@ -28,6 +34,9 @@ class DoneCheckerTest {
         assertThat(checker.isDone()).isTrue();
     }
 
+    /**
+     * Checks that a trial threshold of three stops at three but not two; verifies that zero disables the threshold even at Long.MAX_VALUE.
+     */
     @Test
     void trialLimitTerminatesAtOrAboveLimitAndZeroDisablesIt() {
         DoneChecker limited = new DoneChecker(0, 3, false);
@@ -41,6 +50,9 @@ class DoneCheckerTest {
         assertThat(unlimited.isDone()).isFalse();
     }
 
+    /**
+     * Checks that the explicit stop flag triggers completion and that negative thresholds, a NaN best and negative trial count are rejected.
+     */
     @Test
     void lastFlagStopsAndInvalidInputsAreRejected() {
         DoneChecker immediate = new DoneChecker(0, 0, true);

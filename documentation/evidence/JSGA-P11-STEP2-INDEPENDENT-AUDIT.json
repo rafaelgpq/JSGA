@@ -1,0 +1,64 @@
+{
+  "scope": "Independent offline audit of supplied fresh Windows evidence; not an independent Maven execution or final acceptance",
+  "evidence_zip": "JSGA-P11-STEP2-EVIDENCE-20261209-053834.zip",
+  "evidence_zip_sha256": "4cf42d0bd0654a67979fb98e8cdf5bf12fd648fb42bfc0bd2de6396df826a5bd",
+  "step2_package_sha256": "af5508078fde3f42d789e84b607f17b97b9e65c1aaf791e79c79ead01b22c401",
+  "evidence_manifest_entries_verified": 565,
+  "step2_manifest_entries_verified": 334,
+  "candidate_inputs_matched": 297,
+  "package_manifest_binding": "PASS",
+  "test_suites": 105,
+  "test_totals": {
+    "tests": 1024,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "test_identities": "EXACT",
+  "coverage": {
+    "INSTRUCTION": {
+      "covered": 28027,
+      "missed": 784
+    },
+    "BRANCH": {
+      "covered": 2984,
+      "missed": 330
+    },
+    "LINE": {
+      "covered": 4849,
+      "missed": 116
+    },
+    "COMPLEXITY": {
+      "covered": 2205,
+      "missed": 339
+    },
+    "METHOD": {
+      "covered": 836,
+      "missed": 29
+    },
+    "CLASS": {
+      "covered": 142,
+      "missed": 2
+    }
+  },
+  "coverage_percent": {
+    "INSTRUCTION": 97.2788171184617,
+    "BRANCH": 90.04224502112251,
+    "LINE": 97.66364551863042,
+    "COMPLEXITY": 86.6745283018868,
+    "METHOD": 96.64739884393063,
+    "CLASS": 98.61111111111111
+  },
+  "coverage_floors": "PASS",
+  "historical_coverage_counters": "EXACT",
+  "maven_build_log": "BUILD SUCCESS",
+  "maven_elapsed_seconds_reported": 12.967,
+  "maven_jar_sha256": "ee2d76d016ed696e3ca29a8ce4d89672567c6739d4cc5aaf3ced1c71a1b0d34d",
+  "external_consumer_csv": "EXACT after newline normalization",
+  "functional_verification": "PASS",
+  "measured_optimization_acceptance": "OPEN: no qualified before/after performance evidence established in supplied Step 2 package",
+  "native_qualification": "LOCKED",
+  "public_redistribution": "UNRESOLVED",
+  "phase11_acceptance": "NOT ESTABLISHED; final release-scope decision and private checkpoint remain",
+  "recommended_disposition": "Retain the previously accepted Phase 10 baseline after verifying exact tag provenance, preserve optimized candidate privately, defer unqualified optimization claims and native research. Explicit approval required."
+}

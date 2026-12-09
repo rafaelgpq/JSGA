@@ -1,0 +1,6 @@
+[
+  {
+    "browser_check": "not completed",
+    "error": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:45485/site/index.html\nCall log:\n  - navigating to \"http://127.0.0.1:45485/site/index.html\", waiting until \"load\"\n"
+  }
+]

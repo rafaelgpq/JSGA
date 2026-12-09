@@ -1,0 +1,1 @@
+selected=[true, false, false, true] weight=7 capacity=7 value=11 oracle=11

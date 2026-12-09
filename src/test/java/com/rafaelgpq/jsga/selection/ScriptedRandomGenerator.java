@@ -6,33 +6,35 @@ import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
- * Test-only scripted random generator for deterministic RNG consumption testing.
- * Tracks all calls and plays back configured sequences.
- *
- * Used to verify that selectors/operators consume the injected RNG correctly
- * and do not fall back to global state.
- *
- * Supports:
- * - Scripted double draws with exact consumption tracking
- * - Scripted bounded integer draws with validation and bounds tracking
- * - Defensive copying of supplied scripts
- * - Clear exhaustion errors with diagnostic context
- * - Exact-draw and exact-bounds assertions
+ * Deterministic RandomGenerator test double supporting only unbounded double and bounded int draws. Stores defensive script copies, tracks consumption and requested successful bounds, and rejects unconfigured operations. Double script values are returned literally, without range validation.
  */
 public class ScriptedRandomGenerator implements RandomGenerator {
 
+    /**
+     * Private uniform-value script (not necessarily restricted to valid uniform values).
+     */
     private final double[] nextDoubleSequence;
+    /**
+     * Private bounded-integer script.
+     */
     private final int[] nextIntSequence;
+    /**
+     * Successful requested integer bounds in order.
+     */
     private final List<Integer> requestedBounds;
 
+    /**
+     * Number of double values consumed.
+     */
     private int doubleIndex = 0;
+    /**
+     * Number of integer values consumed, including a value rejected for exceeding its requested bound.
+     */
     private int intIndex = 0;
 
     /**
-     * Create with scripted doubles only.
-     *
-     * @param nextDoubles array of double draws; must not be null or modified after construction
-     * @throws NullPointerException if nextDoubles is null
+     * Creates a double-only script; integer requests will exhaust the empty integer script.
+     * @param nextDoubles scripted double values
      */
     public ScriptedRandomGenerator(double[] nextDoubles) {
         this.nextDoubleSequence = defensivelyCopy(nextDoubles, "nextDoubles");
@@ -41,11 +43,9 @@ public class ScriptedRandomGenerator implements RandomGenerator {
     }
 
     /**
-     * Create with scripted doubles and bounded integers.
-     *
-     * @param nextDoubles array of double draws; must not be null
-     * @param nextInts array of bounded-integer values; must not be null
-     * @throws NullPointerException if either array is null
+     * Creates independent double and integer scripts by defensive copying.
+     * @param nextDoubles scripted double values
+     * @param nextInts scripted integer values
      */
     public ScriptedRandomGenerator(double[] nextDoubles, int[] nextInts) {
         this.nextDoubleSequence = defensivelyCopy(nextDoubles, "nextDoubles");
@@ -54,32 +54,33 @@ public class ScriptedRandomGenerator implements RandomGenerator {
     }
 
     /**
-     * Get the current count of nextDouble calls consumed.
+     * Returns consumed double values.
+     * @return double script cursor
      */
     public int getDoubleConsumption() {
         return doubleIndex;
     }
 
     /**
-     * Get the current count of nextInt(bound) calls consumed.
+     * Returns consumed integer values.
+     * @return integer script cursor
      */
     public int getIntConsumption() {
         return intIndex;
     }
 
     /**
-     * Get the list of requested bounds in order, for Fisher-Yates verification.
-     *
-     * @return unmodifiable copy of requested bounds
+     * Returns an unmodifiable detached snapshot of successful bounded requests.
+     * @return requested bounds in order
      */
     public List<Integer> getRequestedBounds() {
         return Collections.unmodifiableList(new ArrayList<>(requestedBounds));
     }
 
     /**
-     * Verify that exactly the expected number of nextDouble calls were consumed.
-     *
-     * @throws AssertionError if consumption count does not match
+     * Requires exactly the specified double consumption.
+     * @param expected expected count
+     * @throws AssertionError for a mismatch
      */
     public void assertDoubleConsumption(int expected) {
         if (doubleIndex != expected) {
@@ -90,9 +91,9 @@ public class ScriptedRandomGenerator implements RandomGenerator {
     }
 
     /**
-     * Verify that exactly the expected number of nextInt(bound) calls were consumed.
-     *
-     * @throws AssertionError if consumption count does not match
+     * Requires exactly the specified integer consumption.
+     * @param expected expected count
+     * @throws AssertionError for a mismatch
      */
     public void assertIntConsumption(int expected) {
         if (intIndex != expected) {
@@ -103,9 +104,9 @@ public class ScriptedRandomGenerator implements RandomGenerator {
     }
 
     /**
-     * Verify that exactly the expected sequence of bounds was requested.
-     *
-     * @throws AssertionError if bounds sequence does not match
+     * Compares successful requested bounds by length and value at each index.
+     * @param expected expected bounds
+     * @throws AssertionError for any mismatch
      */
     public void assertRequestedBounds(int... expected) {
         if (requestedBounds.size() != expected.length) {
@@ -124,6 +125,11 @@ public class ScriptedRandomGenerator implements RandomGenerator {
         }
     }
 
+    /**
+     * Returns and consumes the next scripted double unchanged.
+     * @return scripted value
+     * @throws IllegalStateException on exhaustion
+     */
     @Override
     public double nextDouble() {
         if (doubleIndex >= nextDoubleSequence.length) {
@@ -135,6 +141,13 @@ public class ScriptedRandomGenerator implements RandomGenerator {
         return nextDoubleSequence[doubleIndex++];
     }
 
+    /**
+     * Validates a positive bound, consumes the next scripted integer and checks its range before recording the bound. An out-of-range scripted integer is consumed but not recorded.
+     * @param bound exclusive positive upper limit
+     * @return scripted integer
+     * @throws IllegalArgumentException for nonpositive bound
+     * @throws IllegalStateException on exhaustion or out-of-range script
+     */
     @Override
     public int nextInt(int bound) {
         if (bound <= 0) {
@@ -160,61 +173,132 @@ public class ScriptedRandomGenerator implements RandomGenerator {
 
     // Unsupported operations
 
+    /**
+     * Rejects unconfigured long draws.
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public long nextLong() {
         throw new UnsupportedOperationException("nextLong not configured for this test");
     }
 
+    /**
+     * Rejects unbounded integer draws; use the bounded method.
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public int nextInt() {
         throw new UnsupportedOperationException("nextInt() not configured for this test; use nextInt(int bound)");
     }
 
+    /**
+     * Rejects ranged double draws.
+     * @param origin unused lower bound
+     * @param bound unused upper bound
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public double nextDouble(double origin, double bound) {
         throw new UnsupportedOperationException("nextDouble(double, double) not configured for this test");
     }
 
+    /**
+     * Rejects ranged integer draws.
+     * @param origin unused lower bound
+     * @param bound unused upper bound
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public int nextInt(int origin, int bound) {
         throw new UnsupportedOperationException("nextInt(int, int) not configured for this test");
     }
 
+    /**
+     * Rejects ranged long draws.
+     * @param origin unused lower bound
+     * @param bound unused upper bound
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public long nextLong(long origin, long bound) {
         throw new UnsupportedOperationException("nextLong(long, long) not configured for this test");
     }
 
+    /**
+     * Rejects Gaussian draws unless a subclass supplies a script.
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public double nextGaussian() {
         throw new UnsupportedOperationException("nextGaussian not configured for this test");
     }
 
+    /**
+     * Rejects Boolean draws.
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public boolean nextBoolean() {
         throw new UnsupportedOperationException("nextBoolean not configured for this test");
     }
 
+    /**
+     * Rejects float draws.
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public float nextFloat() {
         throw new UnsupportedOperationException("nextFloat not configured for this test");
     }
 
+    /**
+     * Rejects bounded long draws.
+     * @param streamSize unused upper bound
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public long nextLong(long streamSize) {
         throw new UnsupportedOperationException("nextLong(long) not configured for this test");
     }
 
+    /**
+     * Rejects bounded double draws.
+     * @param streamSize unused upper bound
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public double nextDouble(double streamSize) {
         throw new UnsupportedOperationException("nextDouble(double) not configured for this test");
     }
 
+    /**
+     * Rejects bounded float draws.
+     * @param streamSize unused upper bound
+     * @return never returns normally
+     * @throws UnsupportedOperationException always
+     */
     @Override
     public float nextFloat(float streamSize) {
         throw new UnsupportedOperationException("nextFloat(float) not configured for this test");
     }
 
+    /**
+     * Copies the double array, rejecting null with the supplied diagnostic label.
+     * @param source source script
+     * @param name diagnostic label
+     * @return detached array
+     * @throws NullPointerException for null source
+     */
     private static double[] defensivelyCopy(double[] source, String name) {
         if (source == null) {
             throw new NullPointerException(name + " must not be null");
@@ -224,6 +308,13 @@ public class ScriptedRandomGenerator implements RandomGenerator {
         return copy;
     }
 
+    /**
+     * Copies the integer array, rejecting null with the supplied diagnostic label.
+     * @param source source script
+     * @param name diagnostic label
+     * @return detached array
+     * @throws NullPointerException for null source
+     */
     private static int[] defensivelyCopy(int[] source, String name) {
         if (source == null) {
             throw new NullPointerException(name + " must not be null");

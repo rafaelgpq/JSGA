@@ -12,14 +12,23 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Seeded packed selection regression tests for negative and tied fitness, independent copies and invalid inputs. Frequencies characterize fixed fixtures, not statistical guarantees.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class FitnessWeightedSelectorTest {
 
+    /**
+     * Reinitializes shared random source to seed 81 before each case.
+     */
     @BeforeEach
     void seedRandomGenerator() {
         RandomUtils.initialize(81L);
     }
 
+    /**
+     * With scores -10 and -2, requires over 490 of 500 roulette selections to have score -10, all scores from the source pool and a detached first child.
+     */
     @Test
     void rouletteSelectionHandlesNegativeFitnessAndFavorsMinimum() {
         Population parents = parentsWithFitness(-10.0, -2.0);
@@ -34,6 +43,9 @@ class FitnessWeightedSelectorTest {
         assertThat(children.get(0)).isNotSameAs(parents.get(0));
     }
 
+    /**
+     * With the same scores and size, requires over 490 SUS selections of the minimum and no unknown scores.
+     */
     @Test
     void susSelectionHandlesNegativeFitnessAndFavorsMinimum() {
         Population parents = parentsWithFitness(-10.0, -2.0);
@@ -47,6 +59,9 @@ class FitnessWeightedSelectorTest {
                 .isGreaterThan(490);
     }
 
+    /**
+     * For tied scores requires only the two known genomes in both selectors and exactly ten of each with SUS; roulette is not required to yield equal counts.
+     */
     @Test
     void weightedSelectorsSampleUniformlyWhenFitnessesAreTied() {
         Population parents = parentsWithFitness(-3.0, -3.0);
@@ -64,6 +79,9 @@ class FitnessWeightedSelectorTest {
                 .isEqualTo(10);
     }
 
+    /**
+     * Requires 300 through 375 minimum-score selections among 500 rank draws; pressure-one tournament selects the minimum in all 100 slots.
+     */
     @Test
     void rankAndTournamentSelectionPreferTheMinimumFitness() {
         Population parents = parentsWithFitness(-10.0, -2.0);
@@ -79,6 +97,9 @@ class FitnessWeightedSelectorTest {
                 individual.getFitness() == -10.0);
     }
 
+    /**
+     * Checks all four selectors return detached members, reject same-pool selection, empty sources and nonfinite scores, allow empty destinations, and reject invalid tournament pressure or unsupported factory names.
+     */
     @Test
     void everySelectorRejectsInvalidPoolsAndCopiesSelections() {
         List<Selection> selectors = List.of(new TournamentSelector(0.5), new RankSelector(),
@@ -118,6 +139,9 @@ class FitnessWeightedSelectorTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Checks both weighted selectors reject an empty source; roulette also rejects NaN and a null destination.
+     */
     @Test
     void rejectsEmptyOrNonFiniteSourceFitness() {
         assertThatThrownBy(() -> new RouletteSelector().select(
@@ -138,6 +162,12 @@ class FitnessWeightedSelectorTest {
                 .hasMessageContaining("Target");
     }
 
+    /**
+     * Creates two clean eight-bit source individuals with distinguishable bytes 1 and 2 and supplied adjusted scores.
+     * @param firstFitness first score
+     * @param secondFitness second score
+     * @return source population
+     */
     private static Population parentsWithFitness(double firstFitness, double secondFitness) {
         Population population = PopulationFactory.create(2, 8);
         population.get(0).setGene(new byte[]{1});

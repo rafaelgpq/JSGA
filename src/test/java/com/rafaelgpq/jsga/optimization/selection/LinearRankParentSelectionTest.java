@@ -16,9 +16,18 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests generic linear-rank parent selection with literal probability-boundary oracles, numeric ties, prepared sampler ownership and seeded optimizer integration.
+ */
 class LinearRankParentSelectionTest {
+    /**
+     * Largest representable double strictly below one, used as the last valid uniform value.
+     */
     private static final double LAST = Math.nextDown(1.0);
 
+    /**
+     * Rejects invalid population, direction and budget inputs even when the requested count is zero.
+     */
     @Test
     void validatesArgumentsEvenWithZeroBudget() {
         ParentSelection policy = new LinearRankParentSelection();
@@ -40,6 +49,9 @@ class LinearRankParentSelectionTest {
         }
     }
 
+    /**
+     * Uses four distinct unsorted scores and nine scripted draws to check rank-weight intervals in original slot order for both directions.
+     */
     @Test
     void literalDistinctRanksUseOriginalIndexOrderInBothDirections() {
         List<Double> scores = List.of(4.0, 1.0, 3.0, 2.0);
@@ -48,6 +60,9 @@ class LinearRankParentSelectionTest {
         assertChoices(scores, ObjectiveDirection.MAXIMIZE, script, 0, 0, 0, 0, 2, 2, 2, 3, 3);
     }
 
+    /**
+     * Checks equal scores and signed-zero ties yield equal weights; tests values immediately below, equal to and above 0.5.
+     */
     @Test
     void equalScoresAndSignedZerosAreUniformWithExactBoundaries() {
         double[] script = {0.0, Math.nextDown(0.5), 0.5, Math.nextUp(0.5), 0.6, LAST};
@@ -59,6 +74,9 @@ class LinearRankParentSelectionTest {
         }
     }
 
+    /**
+     * Compares rank choices for ordinary and extreme finite magnitudes, including subnormal differences.
+     */
     @Test
     void finiteExtremesAndSubnormalDifferencesAreRankedWithoutMagnitudeScaling() {
         double[] script = {0.0, 0.25, 0.45, 0.6, 0.9, LAST};
@@ -75,6 +93,9 @@ class LinearRankParentSelectionTest {
         assertChoices(tied, ObjectiveDirection.MAXIMIZE, new double[] {0.2}, 0);
     }
 
+    /**
+     * Prepares a sampler from a mutable linked list and verifies later replacement or clearing does not affect its choices.
+     */
     @Test
     void snapshotSurvivesScoreReplacementAndClearingWithoutChangingInput() {
         for (ObjectiveDirection direction : ObjectiveDirection.values()) {
@@ -90,6 +111,9 @@ class LinearRankParentSelectionTest {
         }
     }
 
+    /**
+     * Checks independent prepared budgets and that null RNG, zero budget and exhausted calls do not consume extra draws.
+     */
     @Test
     void independentBudgetsAndNullZeroExhaustionNeverConsumeExtraDraws() {
         ParentSelection policy = new LinearRankParentSelection();
@@ -121,6 +145,9 @@ class LinearRankParentSelectionTest {
         }
     }
 
+    /**
+     * Uses Long.MAX_VALUE budget with a singleton and checks one uniform draw per selection without budget-sized allocation.
+     */
     @Test
     void hugeLongBudgetDoesNotAllocateByCountAndSingletonStillDrawsEachTime() {
         for (ObjectiveDirection direction : ObjectiveDirection.values()) {
@@ -131,6 +158,9 @@ class LinearRankParentSelectionTest {
         }
     }
 
+    /**
+     * Checks tied ranks receive their mean ordinal weights using a literal four-slot probability oracle in both directions.
+     */
     @Test
     void nontrivialTieGroupsReceiveTheirMeanOrdinalWeights() {
         List<Double> scores = List.of(1.0, 1.0, 3.0, 4.0);
@@ -139,6 +169,9 @@ class LinearRankParentSelectionTest {
         assertChoices(scores, ObjectiveDirection.MAXIMIZE, script, 0, 1, 2, 3, 3, 3, 3, 3);
     }
 
+    /**
+     * Requires identical choices under magnitude transformations preserving relative order.
+     */
     @Test
     void changingMagnitudesWithoutChangingOrderKeepsLiteralChoices() {
         double[] script = {0.0, 0.1, 0.5, 0.7, LAST};
@@ -148,6 +181,9 @@ class LinearRankParentSelectionTest {
         }
     }
 
+    /**
+     * Reuses a rank policy in two optimizer runs per direction and verifies frozen parent traces, preparation budgets and RNG identity.
+     */
     @Test
     void sharedPolicyIntegratesWithTheRunnerAndReplaysFrozenTraces() {
         ParentSelection shared = new LinearRankParentSelection();
@@ -182,6 +218,13 @@ class LinearRankParentSelectionTest {
         }
     }
 
+    /**
+     * Prepares a sampler with the expected selection count, compares literal selected slots and requires exact script consumption.
+     * @param scores objective scores in slot order
+     * @param direction comparison direction
+     * @param script uniform draws
+     * @param expected expected slot indices
+     */
     private static void assertChoices(List<Double> scores, ObjectiveDirection direction, double[] script, int... expected) {
         ParentSampler sampler = new LinearRankParentSelection().prepare(scores, direction, expected.length);
         ScriptedRandom random = new ScriptedRandom(script);
@@ -192,40 +235,142 @@ class LinearRankParentSelectionTest {
         random.assertExhausted();
     }
 
+    /**
+     * Strict uniform-only RNG fixture.
+     */
     private static final class ScriptedRandom extends Random {
+        /**
+         * Private copy of scripted uniform values.
+         */
         private final double[] values;
+        /**
+         * Index of the next uniform value.
+         */
         private int cursor;
+        /**
+         * Copies the supplied uniform script.
+         * @param values scripted draws
+         */
         ScriptedRandom(double... values) { super(0L); this.values = values.clone(); }
+        /**
+         * Rejects unexpected extra draws and values outside [0, 1), then returns the scripted value.
+         * @return next uniform value
+         */
         @Override public double nextDouble() {
             if (cursor >= values.length) throw new AssertionError("Unexpected extra double draw");
             double value = values[cursor++];
             if (!(value >= 0.0 && value < 1.0)) throw new AssertionError("Invalid scripted double");
             return value;
         }
+        /**
+         * Rejects inherited primitive draws.
+         * @param bits requested width
+         * @return never returns normally
+         */
         @Override protected int next(int bits) { throw new AssertionError("Unexpected inherited RNG draw"); }
+        /**
+         * Rejects Gaussian draws.
+         * @return never returns normally
+         */
         @Override public double nextGaussian() { throw new AssertionError("Unexpected Gaussian draw"); }
+        /**
+         * Asserts exact uniform-script consumption.
+         */
         void assertExhausted() { assertThat(cursor).isEqualTo(values.length); }
     }
 
+    /**
+     * Immutable candidate carrying a stable identifier and objective score.
+     * @param id candidate identity
+     * @param score cached objective
+     */
     private record Candidate(int id, double score) {}
+    /**
+     * Integration fixture that records parent identities and random-stream references while forbidding legacy variation methods.
+     */
     private static final class Fixture implements OptimizationProblem<Candidate> {
+        /**
+         * Objective direction configured for this run.
+         */
         final ObjectiveDirection direction;
+        /**
+         * Parent identifiers in crossover call order.
+         */
         final List<Integer> parents = new ArrayList<>();
+        /**
+         * Observed random-stream references.
+         */
         final List<Random> sources = new ArrayList<>();
+        /**
+         * Stream supplied during initialization.
+         */
         Random random;
+        /**
+         * Counters for initialization and evaluation invocations.
+         */
         int initial, evaluations;
+        /**
+         * Creates a fixture for the selected direction.
+         * @param direction objective direction
+         */
         Fixture(ObjectiveDirection direction) { this.direction = direction; }
+        /**
+         * Returns a stable fixture label.
+         * @return fixture name
+         */
         public String name() { return "linear-rank-fixture"; }
+        /**
+         * Returns the configured direction.
+         * @return comparison direction
+         */
         public ObjectiveDirection objectiveDirection() { return direction; }
+        /**
+         * Records the stream and creates a candidate whose score equals its sequential identifier.
+         * @param random optimizer stream
+         * @return next candidate
+         */
         public Candidate randomSolution(Random random) {
             this.random = random; sources.add(random); int id = ++initial; return new Candidate(id, id);
         }
+        /**
+         * Counts the evaluation and returns the candidate score.
+         * @param candidate candidate under evaluation
+         * @return objective score
+         */
         public double evaluate(Candidate candidate) { evaluations++; return candidate.score(); }
+        /**
+         * Fails if legacy crossover is invoked instead of the injected operator.
+         * @param a first parent
+         * @param b second parent
+         * @param random optimizer stream
+         * @return never returns normally
+         */
         public Candidate crossover(Candidate a, Candidate b, Random random) { throw new AssertionError("Legacy crossover"); }
+        /**
+         * Fails if legacy mutation is invoked instead of the injected operator.
+         * @param candidate candidate
+         * @param rate mutation rate
+         * @param random optimizer stream
+         * @return never returns normally
+         */
         public Candidate mutate(Candidate candidate, double rate, Random random) { throw new AssertionError("Legacy mutation"); }
+        /**
+         * Records stream and both parent IDs and returns the first parent.
+         * @param a first parent
+         * @param b second parent
+         * @param random optimizer stream
+         * @return first parent
+         */
         Candidate cross(Candidate a, Candidate b, Random random) {
             sources.add(random); parents.add(a.id()); parents.add(b.id()); return a;
         }
+        /**
+         * Requires mutation rate zero, records the stream and returns the candidate unchanged.
+         * @param candidate candidate
+         * @param rate expected zero
+         * @param random optimizer stream
+         * @return input candidate
+         */
         Candidate mutateChild(Candidate candidate, double rate, Random random) {
             assertThat(rate).isEqualTo(0.0); sources.add(random); return candidate;
         }

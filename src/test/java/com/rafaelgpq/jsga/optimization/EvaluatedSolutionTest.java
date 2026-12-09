@@ -5,7 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Regression oracles for the cached evaluated-slot wrapper: reference identity, exact raw score bits and validation.
+ */
 class EvaluatedSolutionTest {
+    /**
+     * Checks that the original object identity and every raw score bit survive construction, including signed zeros, subnormals, finite extremes and ordinary scores.
+     */
     @Test
     void keepsTheSolutionReferenceAndExactFiniteRawScore() {
         Object solution = new Object();
@@ -17,6 +23,9 @@ class EvaluatedSolutionTest {
         }
     }
 
+    /**
+     * Requires a null solution to throw NullPointerException with the specified diagnostic; NaN and either infinity must throw IllegalArgumentException with the finite-score diagnostic.
+     */
     @Test
     void rejectsMissingSolutionsAndNonfiniteRawScores() {
         assertThatThrownBy(() -> new EvaluatedSolution<>(null, 1.0)).isInstanceOf(NullPointerException.class)

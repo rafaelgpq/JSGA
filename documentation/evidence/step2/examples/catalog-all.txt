@@ -1,0 +1,60 @@
+
+OneMax | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=-24.00000000 generations=9 evaluations=791 bestSolution=[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+  family summary: best=-24.00000000 mean=-24.00000000 worst=-24.00000000
+
+0/1 Knapsack | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=-51.00000000 generations=150 evaluations=11930 bestSolution=[false, true, true, true, false]
+  family summary: best=-51.00000000 mean=-51.00000000 worst=-51.00000000
+
+Traveling Salesman | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=16.82201434 generations=150 evaluations=11930 bestSolution=[3, 4, 5, 0, 1, 2]
+  family summary: best=16.82201434 mean=16.82201434 worst=16.82201434
+
+Four-Color Graph Coloring | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=3.000000000 generations=0 evaluations=80 bestSolution=[2, 0, 1, 0, 1, 0]
+  family summary: best=3.000000000 mean=3.000000000 worst=3.000000000
+
+Continuous SPHERE | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=9.590487147e-08 generations=150 evaluations=11930 bestSolution=[-3.1964598905801614E-6, 2.9969933411937047E-4, -7.794205052091756E-5]
+  family summary: best=9.590487147e-08 mean=9.590487147e-08 worst=9.590487147e-08
+
+8-Queens | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=0.000000000 generations=4 evaluations=396 bestSolution=[5, 2, 0, 7, 3, 1, 6, 4]
+  family summary: best=0.000000000 mean=0.000000000 worst=0.000000000
+
+Job-Shop Scheduling | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=11.00000000 generations=150 evaluations=11930 bestSolution=[3, 0, 6, 1, 5, 7, 8, 4, 2]
+  family summary: best=11.00000000 mean=11.00000000 worst=11.00000000
+
+Capacitated Vehicle Routing | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=27.27471159 generations=150 evaluations=11930 bestSolution=[4, 1, 0, 2, 3]
+  family summary: best=27.27471159 mean=27.27471159 worst=27.27471159
+
+Bin Packing | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=3.000000000 generations=47 evaluations=3793 bestSolution=[3, 2, 3, 3, 5, 3, 5, 5]
+  family summary: best=3.000000000 mean=3.000000000 worst=3.000000000
+
+Maximum Cut | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=-11.00000000 generations=150 evaluations=11930 bestSolution=[false, true, true, false, false, true]
+  family summary: best=-11.00000000 mean=-11.00000000 worst=-11.00000000
+
+Set Cover | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=6.000000000 generations=150 evaluations=11930 bestSolution=[true, false, false, true, false]
+  family summary: best=6.000000000 mean=6.000000000 worst=6.000000000
+
+MAX-SAT | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=-5.000000000 generations=0 evaluations=80 bestSolution=[false, true, true, false]
+  family summary: best=-5.000000000 mean=-5.000000000 worst=-5.000000000
+
+Feature Selection | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=0.0005000000000 generations=150 evaluations=11930 bestSolution=[false, true]
+  family summary: best=0.0005000000000 mean=0.0005000000000 worst=0.0005000000000
+
+Symbolic Regression | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=3.000000000e-08 generations=150 evaluations=11930 bestSolution=(x * x)
+  family summary: best=3.000000000e-08 mean=3.000000000e-08 worst=3.000000000e-08
+
+Neural Network Weight Optimization | population=80 generations=150 tournament=3 crossover=0.900 mutation=0.040 runs=1
+  run=1 seed=12345 bestFitness=0.008803280088 generations=150 evaluations=11930 bestSolution=[2.767750982685752, 0.4437578052844434, -3.3177255123010134, -0.7448493221561696, -0.4920973473498685, -1.7069703287195461, -2.8109677537838844, -0.12215842592242832, -0.27768120254871265, 0.2324204469847732, 1.0025373442036507, 0.22684270372493737, -2.6451470765229352, 3.4758414850257906, -4.436298939039466, 0.9351951951189819, -0.7257571956740781]
+  family summary: best=0.008803280088 mean=0.008803280088 worst=0.008803280088

@@ -1,0 +1,458 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 13,
+    "before": "/**\n     * Restore. The implementation returns {@code random}.\n     * \n     * @param state the state supplied to this operation\n     * @return {@code random}\n     * @throws IllegalArgumentException if the following check fails: Random generator state is invalid.\n     */",
+    "after": "    /**\n     * Creates an independent stream at the supplied checkpoint, including any pending Gaussian variate. The array is not retained.\n     * @param state four-word snapshot in the order defined by {@link #snapshot()}\n     * @return restored stream with its own state\n     * @throws IllegalArgumentException if the snapshot is null, has a length other than four, has a negative draw count, has a cache flag other than 0 or 1, or contains a nonfinite cached variate\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 12,
+    "before": "/**\n     * Snapshot. The implementation returns {@code new long[](state, draws, hasGaussian ? 1L : 0L, Double.doubleToLongBits(gaussian))}.\n     * \n     * @return {@code new long[](state, draws, hasGaussian ? 1L : 0L, Double.doubleToLongBits(gaussian))}\n     */",
+    "after": "    /**\n     * Returns a fresh array of exactly four longs in order: additive state, primitive draw count, Gaussian-cache flag (0 or 1), and cached Gaussian double bits. Mutating the array does not alter the stream.\n     * @return detached checkpoint state\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 11,
+    "before": "/**\n     * Next gaussian.\n     * \n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Generates a standard normal variate using the polar Box-Muller method. Rejects points outside the open unit disk or at its origin. Stores the second variate; the next call returns it without consuming primitive draws. The number of fresh draws depends on rejection attempts.\n     * @return pseudo-random standard normal variate\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 10,
+    "before": "/**\n     * Next.\n     * \n     * @param bits the bits supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Advances the state once, increments the primitive draw count and mixes the new state. Returns the requested high bits; even a zero-bit request advances the state. Inherited Random operations may call this multiple times or retry draws.\n     * @param bits number of high bits requested by the Random contract (0 through 32)\n     * @return mixed high bits, or zero for a zero-bit request\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 9,
+    "before": "/**\n     * Updates seed.\n     * \n     * @param seed seed used to initialize the random stream\n     */",
+    "after": "    /**\n     * Resets the additive state to the supplied seed, sets the primitive draw count to zero and clears both the Gaussian flag and stored value.\n     * @param seed replacement generator state\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 8,
+    "before": "/**\n     * Constructs {@code StatefulRandom} from {@code seed}.\n     * \n     * @param seed seed used to initialize the random stream\n     */",
+    "after": "    /**\n     * Creates a stream at the specified state, with no primitive draws and an empty Gaussian cache.\n     * @param seed initial 64-bit generator state\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 7,
+    "before": "/**\n     * The gaussian state used by {@code StatefulRandom}.\n     */",
+    "after": "    /**\n     * Cached second Gaussian variate; its bits are retained in snapshots even when the cache flag is false.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 6,
+    "before": "/**\n     * The has gaussian state used by {@code StatefulRandom}.\n     */",
+    "after": "    /**\n     * Whether the next Gaussian request can use the cached second variate without drawing randomness.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 5,
+    "before": "/**\n     * The draws state used by {@code StatefulRandom}.\n     */",
+    "after": "    /**\n     * Number of calls to the primitive {@link #next(int)} since initialization or restoration; not the number of high-level random calls.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 4,
+    "before": "/**\n     * The state state used by {@code StatefulRandom}.\n     */",
+    "after": "    /**\n     * Current additive generator state before the next primitive draw.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 3,
+    "before": "/**\n     * Stores increment, initialized to {@code -7046029254386353131L}.\n     */",
+    "after": "    /**\n     * Odd additive step for the 64-bit state, with arithmetic wrapping modulo 2^64.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 2,
+    "before": "/**\n     * Stores serial version uid, initialized to {@code 1L}.\n     */",
+    "after": "    /**\n     * Serialization version identifier for the Java class; distinct from the explicit four-word checkpoint format.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "ordinal": 1,
+    "before": "/**\n * Deterministic, snapshot-capable pseudo-random generator used by the packed-binary engine.\n *\n * <p>A snapshot is four longs: generator state, primitive draw count, cached-Gaussian flag\n * (0 or 1), and the raw bits of the cached Gaussian value.</p>\n */",
+    "after": "/**\n * Deterministic pseudo-random stream for the packed-binary engine, using a 64-bit additive state and SplitMix64-style output mixing. This is not a cryptographic generator. Exact continuation requires the state, primitive draw count, Gaussian-cache flag and cached Gaussian bits; saving only the original seed is insufficient. Individual state operations are synchronized, but callers must preserve draw ordering for repeatability.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionFactory.java",
+    "ordinal": 2,
+    "before": "/**\n     * Create.\n     * \n     * @param selectionType the selection type supplied to this operation\n     * @param parameter the parameter supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Creates a new tournament, roulette, rank or stochastic universal sampling selector. Only tournament consumes the numeric parameter; the other policies ignore it.\n     * @param selectionType one of tournament, roulette, rank or sus, ignoring case and surrounding whitespace\n     * @param parameter tournament fraction, finite and strictly positive up to one; ignored for other selectors\n     * @return new packed-population selection policy\n     * @throws NullPointerException if the selection name is null\n     * @throws IllegalArgumentException if the name is unsupported or the tournament fraction is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionFactory.java",
+    "ordinal": 1,
+    "before": "/**\n * Resolves the configured packed-binary parent selection strategy.\n */",
+    "after": "/**\n * Maps packed-engine selection names to new policy objects. Names are trimmed and normalized with the root locale; these policies operate on minimization selection fitness and are separate from the generic parent-index API.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/Selection.java",
+    "ordinal": 2,
+    "before": "/**\n     * Fills target slots from a source population according to the selection strategy. The built-in strategies compare packed selection fitness in the minimization direction and copy selected individuals rather than sharing source objects. The number of selected slots is the target size. A zero-size target needs no selection draws.\n     *\n     * @param from distinct source population with finite selection fitness per individual\n     * @param to existing target whose slots are overwritten with clones of selected individuals\n     * @param random non-null caller-owned random generator\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias, or a nonempty target has an empty or invalid source\n     */",
+    "after": "    /**\n     * Overwrites target slots with clones of selected candidates, allowing repeated winners across slots. Source and target must be distinct objects; callers must not use separate wrappers over the same mutable backing storage. Built-in policies validate finite cached fitness but do not check dirty flags. A zero-size target consumes no randomness after argument and identity validation.\n     * @param from source population with finite cached selection fitness when selection is needed\n     * @param to distinct preallocated destination population\n     * @param random caller-owned random generator; draw count depends on policy\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias or a nonempty target has an empty or invalid source\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/Selection.java",
+    "ordinal": 1,
+    "before": "/**\n * Contract for selecting members of a packed-binary population.\n */",
+    "after": "/**\n * Contract for filling a preallocated packed-binary population from another population. Built-in policies minimize cached selection fitness, which may differ from raw objectives after diversity adjustment; they do not evaluate individuals.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/FitnessWeights.java",
+    "ordinal": 4,
+    "before": "/**\n     * Returns selection probabilities in the same order as {@code fitness}.\n     *\n     * <p>Scores are scaled by their maximum absolute magnitude, then mapped to a raw weight: for\n     * {@link ObjectiveDirection#MINIMIZE} the weight is {@code (max - s) / range + 1e-12}, and for\n     * {@link ObjectiveDirection#MAXIMIZE} it is {@code (s - min) / range + 1e-12}. If all scaled\n     * scores are equal, every raw weight is 1.0. The weights are then divided by their sequential\n     * sum. The returned array is always new; the input array is neither changed nor retained.\n     *\n     * @param fitness finite objective scores\n     * @param direction the direction in which a score improves\n     * @return a fresh array of normalized probabilities\n     * @throws NullPointerException if {@code fitness} or {@code direction} is null\n     * @throws IllegalArgumentException if {@code fitness} is empty or contains NaN or infinity\n     */",
+    "after": "    /**\n     * Scales each score by the largest absolute input magnitude (all zeros map to zero). For minimization, raw weight is {@code (max - s) / range + 1e-12}; for maximization it is {@code (s - min) / range + 1e-12}. A zero scaled range yields uniform weights. Divides each raw weight by their sequential sum. Finite precision can collapse distinct scaled values, so exact strict ranking is not guaranteed. Does not mutate or retain the input.\n     * @param fitness nonempty array of finite objective scores in source order\n     * @param direction objective improvement direction\n     * @return fresh array of positive normalized probabilities in the same order\n     * @throws NullPointerException if either argument is null\n     * @throws IllegalArgumentException if the array is empty or contains NaN or infinity\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/FitnessWeights.java",
+    "ordinal": 3,
+    "before": "/**\n     * Constructs {@code FitnessWeights}.\n     */",
+    "after": "    /**\n     * Prevents instantiation of this stateless utility.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/FitnessWeights.java",
+    "ordinal": 2,
+    "before": "/**\n     * Positive floor added to nonconstant raw selection weights before normalization; even the worst finite score retains a nonzero weight.\n     */",
+    "after": "    /**\n     * Positive floor added to nonconstant raw weights, preventing the worst finite score from receiving exactly zero probability.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/FitnessWeights.java",
+    "ordinal": 1,
+    "before": "/** Converts finite objective scores to positive normalized selection weights. */",
+    "after": "/**\n * Shared conversion of finite objective scores into strictly positive normalized sampling weights. Scaling by the largest absolute score avoids overflow in the range of extreme finite input values. The method is direction-aware and does not rank scores or exponentiate them.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/RankSelector.java",
+    "ordinal": 2,
+    "before": "/**\n     * Stably sorts a separate list by ascending selection fitness. Assigns weights N through 1 to the ranks, so tied fitness values retain source order but need not receive equal rank weights. Draws one uniform pointer per target slot and clones the selected individual. Selection is with replacement across slots.\n     *\n     * @param from distinct source population with finite selection fitness per individual\n     * @param to existing target whose slots are overwritten with clones of selected individuals\n     * @param random non-null caller-owned random generator\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias, or a nonempty target has an empty or invalid source\n     */",
+    "after": "    /**\n     * Stably sorts a separate list by ascending cached fitness using Double.compare semantics (including signed-zero ordering). Assigns rank weights N through 1, draws one uniform pointer per target slot and clones the chosen candidate. Selection is with replacement across slots. A pointer on a rank boundary belongs to the next rank; the final rank is the fallback. No source reordering or objective calls occur.\n     * @param from distinct source population with finite cached selection fitness\n     * @param to preallocated target whose slots are overwritten\n     * @param random nonnull caller-owned random generator\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias or a nonempty target has an empty or invalid source\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/RankSelector.java",
+    "ordinal": 1,
+    "before": "/**\n * Selects packed individuals using rank-based probabilities.\n */",
+    "after": "/**\n * Packed-binary linear-rank selection. It depends on ordinal fitness order, not score magnitude. Unlike generic linear-rank selection, tied candidates keep their original order and may receive different weights.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/RouletteSelector.java",
+    "ordinal": 2,
+    "before": "/**\n     * Builds normalized minimization weights using {@link FitnessWeights}. Draws one uniform pointer per target slot and traverses the probability intervals in source order. Uses the final source index as the rounding fallback. Selection is with replacement across slots; clones preserve source ownership.\n     *\n     * @param from distinct source population with finite selection fitness per individual\n     * @param to existing target whose slots are overwritten with clones of selected individuals\n     * @param random non-null caller-owned random generator\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias, or a nonempty target has an empty or invalid source\n     */",
+    "after": "    /**\n     * Builds probabilities from cached selection fitness via {@link FitnessWeights}. Draws one uniform pointer per target slot, subtracting weights in original source order until the remainder is strictly negative. A pointer on a boundary proceeds to the next interval, and the final source index is the rounding fallback. Clones the selected candidate; no objective calls or source reordering occur.\n     * @param from distinct source population with finite cached selection fitness\n     * @param to preallocated target whose slots are overwritten\n     * @param random nonnull caller-owned random generator\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias or a nonempty target has an empty or invalid source\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/RouletteSelector.java",
+    "ordinal": 1,
+    "before": "/**\n * Samples packed individuals using fitness-derived weights.\n */",
+    "after": "/**\n * Packed-binary roulette wheel selection using positive, direction-scaled minimization probabilities. Each target slot is sampled independently with replacement; score magnitude influences selection after linear scaling.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/StochasticUniversalSamplingSelector.java",
+    "ordinal": 2,
+    "before": "/**\n     * Builds normalized minimization probabilities and uses one uniform offset in the first of M equal intervals, where M is target size. The M equally spaced points are visited in order, advancing through cumulative source probabilities. No additional random draws occur after the initial offset. Copies each selected individual.\n     *\n     * @param from distinct source population with finite selection fitness per individual\n     * @param to existing target whose slots are overwritten with clones of selected individuals\n     * @param random non-null caller-owned random generator\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias, or a nonempty target has an empty or invalid source\n     */",
+    "after": "    /**\n     * For a nonempty target of size M, draws one uniform offset divided by M, then visits M positions separated by 1/M in increasing order. Advances through cumulative weights in source order; exact boundaries advance to the next interval, with the final index as rounding fallback. Clones every selected candidate. A zero-size target consumes no draws; no objective evaluations occur.\n     * @param from distinct source population with finite cached selection fitness\n     * @param to preallocated target whose slots are overwritten\n     * @param random nonnull caller-owned random generator\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias or a nonempty target has an empty or invalid source\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/StochasticUniversalSamplingSelector.java",
+    "ordinal": 1,
+    "before": "/**\n * Implements Stochastic Universal Sampling (SUS) with linear scaling selection.\n */",
+    "after": "/**\n * Packed-binary stochastic universal sampling (SUS) using normalized minimization probabilities. A single random offset determines an entire set of equally spaced wheel positions, unlike independent roulette draws.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/TournamentSelector.java",
+    "ordinal": 4,
+    "before": "/**\n     * For each target slot, partially shuffles source indices to sample ceil(pressure times source size) distinct candidates, at least one. Selects the smallest fitness; the earliest sampled candidate wins a tie. Each tournament is independent, so winners may repeat across slots. Copies the winning individual; does not reorder the source.\n     *\n     * @param from distinct source population with finite selection fitness per individual\n     * @param to existing target whose slots are overwritten with clones of selected individuals\n     * @param random non-null caller-owned random generator\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias, or a nonempty target has an empty or invalid source\n     */",
+    "after": "    /**\n     * For every target slot, initializes source indices then partially shuffles them to sample K distinct candidates, where K is ceil(fraction times source size), at least one. Consumes exactly K bounded nextInt calls per slot, including a final bound of one when sampling every slot. Chooses the lowest cached fitness, with the first sampled candidate winning equal scores. Clones the winner without changing source order.\n     * @param from distinct source population with finite cached selection fitness\n     * @param to preallocated target whose slots are overwritten\n     * @param random nonnull caller-owned random generator\n     * @throws NullPointerException if a required argument is null\n     * @throws IllegalArgumentException if populations alias or a nonempty target has an empty or invalid source\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/TournamentSelector.java",
+    "ordinal": 3,
+    "before": "/**\n     * Sets the tournament fraction. Larger fractions intensify selection toward smaller scores; a fraction of one considers every source index.\n     *\n     * @param selectionPressure finite fraction strictly above zero and at most one\n     * @throws IllegalArgumentException if the fraction is outside that range or nonfinite\n     */",
+    "after": "    /**\n     * Sets the tournament fraction; one means that every source slot competes. Larger tournaments favor low cached fitness more strongly, but ties are resolved by sampling order.\n     * @param selectionPressure finite fraction strictly above zero and at most one\n     * @throws IllegalArgumentException if the fraction is outside that range or nonfinite\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/TournamentSelector.java",
+    "ordinal": 2,
+    "before": "/**\n     * Fraction of the source population sampled without replacement in each tournament; the count is rounded upward.\n     */",
+    "after": "    /**\n     * Fraction of source slots sampled in each tournament; the product with source size is rounded upward.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/TournamentSelector.java",
+    "ordinal": 1,
+    "before": "/**\n * Selects packed individuals by tournament comparison.\n */",
+    "after": "/**\n * Packed-binary tournament selection without replacement within each tournament. The configurable fraction determines how many distinct candidates compete for each target slot; winners can repeat across slots. This differs from generic tournament parent selection, which draws with replacement.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionSupport.java",
+    "ordinal": 4,
+    "before": "/**\n     * Stores a clone of the chosen source individual in the specified target slot, avoiding shared mutable individual state.\n     *\n     * @param individual selected source individual\n     * @param target destination population\n     * @param targetIndex destination slot index\n     */",
+    "after": "    /**\n     * Clones a selected source individual into an existing destination slot. With SimpleIndividual this detaches packed storage while retaining cached fitness and evaluation state.\n     * @param individual selected source member\n     * @param target destination population\n     * @param targetIndex zero-based destination slot\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionSupport.java",
+    "ordinal": 3,
+    "before": "/**\n     * Checks that source and target are distinct and, for a nonempty target, that every source slot has an individual with finite selection fitness. Empty targets short-circuit before source-content validation.\n     *\n     * @param from source population\n     * @param to target population\n     * @return true when the distinct target has no slots\n     * @throws NullPointerException if either population is null\n     * @throws IllegalArgumentException if populations alias or a nonempty target has an empty or invalid source\n     */",
+    "after": "    /**\n     * Requires distinct nonnull population objects. If the target has zero slots, returns immediately without inspecting the source contents. Otherwise requires a nonempty source with nonnull individuals and finite cached fitness in every slot. Does not check whether backing lists alias indirectly.\n     * @param from source population\n     * @param to target population\n     * @return true if the distinct target is empty, false if source validation succeeds\n     * @throws NullPointerException if either population is null\n     * @throws IllegalArgumentException if population references alias or a nonempty target has an empty or invalid source\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionSupport.java",
+    "ordinal": 2,
+    "before": "/**\n     * Constructs {@code SelectionSupport}.\n     */",
+    "after": "    /**\n     * Prevents instantiation of this stateless utility.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionSupport.java",
+    "ordinal": 1,
+    "before": "/**\n * Common validation and sampling support for packed selection strategies.\n */",
+    "after": "/**\n * Internal validation and cloning support for packed-binary selection. Validates cached selection fitness, not raw objective fitness or the evaluation dirty flag.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionWeights.java",
+    "ordinal": 3,
+    "before": "/**\n     * Collects selection fitness in source order and delegates to the shared minimization weight calculation. Raw objective fitness is not substituted for adjusted selection fitness.\n     *\n     * @param population nonempty population of non-null individuals with finite selection fitness\n     * @return fresh normalized probability array in source order\n     * @throws IllegalArgumentException if the population is null, empty, or has invalid fitness\n     */",
+    "after": "    /**\n     * Collects finite selection fitness in slot order and delegates to the shared minimization scaling and normalization. Raw objective fitness is not substituted; no objective calls are made.\n     * @param population nonempty population containing nonnull individuals with finite cached selection fitness\n     * @return fresh normalized probability array in source order\n     * @throws IllegalArgumentException if the population is null or empty or contains a null member or nonfinite selection fitness\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionWeights.java",
+    "ordinal": 2,
+    "before": "/**\n     * Constructs {@code SelectionWeights}.\n     */",
+    "after": "    /**\n     * Prevents instantiation of this stateless adapter.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionWeights.java",
+    "ordinal": 1,
+    "before": "/**\n * Builds selection weights for packed-population selection.\n */",
+    "after": "/**\n * Adapter from packed-binary populations to the shared direction-aware fitness-weight calculation. The packed engine always uses minimization selection fitness, including any diversity adjustment.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/LinearRankParentSelection.java",
+    "ordinal": 2,
+    "before": "/**\n     * Prepare.\n     * \n     * @param fitness the fitness supplied to this operation\n     * @param direction objective direction used when comparing raw scores\n     * @param parentCount number of parent selections budgeted for this round\n     * @return the result of this operation\n     * @throws IllegalArgumentException if the following check fails: Parent count must not be negative.\n     * @throws IllegalStateException if the following check fails: Parent sampler is exhausted.\n     */",
+    "after": "    /**\n     * Snapshots finite raw objective scores, ranks in the requested direction and assigns tied groups the average rank weight. Creates a sampler that uses one uniform pointer in the total rank weight per successful pick, subtracting weights in original index order; exact boundaries move to the next interval and the last index is the rounding fallback. The sampler does not retain the caller's list or RNG and rejects exhausted picks before drawing.\n     * @param fitness nonempty finite objective scores, in population order\n     * @param direction objective improvement direction\n     * @param parentCount nonnegative long pick budget, including zero\n     * @return independent thread-confined sampler over original population indices\n     * @throws NullPointerException if the list, direction or an element is null\n     * @throws IllegalArgumentException if the count is negative, list empty or a score nonfinite\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/LinearRankParentSelection.java",
+    "ordinal": 1,
+    "before": "/**\n * Linear-rank selection with replacement over finite raw objective scores.\n *\n * <p>Best-to-worst ordinal positions have weights N, N-1, ..., 1. Equal-score groups receive\n * the average of the weights they occupy, so equal scores have equal selection probability;\n * signed zeros are equal. Ranking uses the objective direction without scaling score magnitudes.\n * Samples scan weights in original population-index order, not sorted-rank order.\n *\n * <p>Preparation is O(N log N) and consumes no randomness. Each successful pick draws exactly one\n * nextDouble, including singleton populations, multiplies it by N*(N+1)/2, then advances\n * while the pointer is at or above each original-index weight, subtracting passed weights. The final\n * index is the rounding fallback.\n * Prepared samplers have independent private snapshots and long budgets, are thread-confined,\n * and retain no RNG or caller list. The policy has no mutable state.\n */",
+    "after": "/**\n * Generic linear-rank parent selection with replacement. Assigns ordinal weights N through 1 from best to worst; equal scores (including signed zeros) share their group's mean weight. Unlike packed rank selection, ties receive equal probability. Sampling scans original population indices. Preparation costs O(N log N) time, stores O(N) data and draws no randomness. Each pick uses one nextDouble, even for a singleton. Independent samplers are thread-confined; the policy is stateless.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/RouletteParentSelection.java",
+    "ordinal": 2,
+    "before": "/**\n     * Prepare. The implementation returns {@code selected}.\n     * \n     * @param fitness the fitness supplied to this operation\n     * @param direction objective direction used when comparing raw scores\n     * @param parentCount number of parent selections budgeted for this round\n     * @return {@code selected}\n     * @throws IllegalArgumentException if the following check fails: Parent count must not be negative.\n     * @throws IllegalStateException if the following check fails: Parent sampler is exhausted.\n     */",
+    "after": "    /**\n     * Copies the objective scores and builds normalized probabilities in original index order. A pick draws a uniform pointer and subtracts weights until the remainder is strictly negative, with the last index as rounding fallback. The sampler enforces its budget before drawing and does not evaluate the objective.\n     * @param fitness nonempty finite objective scores in population order\n     * @param direction objective improvement direction\n     * @param parentCount nonnegative long pick budget\n     * @return independent thread-confined index sampler\n     * @throws NullPointerException if the list, direction or an element is null\n     * @throws IllegalArgumentException if the count is negative, list empty or a score nonfinite\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/RouletteParentSelection.java",
+    "ordinal": 1,
+    "before": "/**\n * Roulette sampling with replacement using the shared direction-aware fitness weights.\n *\n * <p>This policy uses FitnessWeights' scaled, range-mapped probabilities, rather than raw scores\n * as probabilities. Preparation snapshots scores and weights in list order without randomness;\n * each successful sample consumes exactly one nextDouble, including singleton populations.\n * Subtract weights in order and select the first negative remainder; if rounding leaves no\n * negative remainder, select the last index. Prepared samplers own independent long budgets and\n * are thread-confined. The policy itself has no mutable state and retains no RNG or caller list.\n */",
+    "after": "/**\n * Generic roulette parent selection with replacement using shared direction-aware normalized objective weights. Prepared samplers own their snapshots and independent long budgets, retain no caller list or RNG, and are thread-confined. Preparation consumes no randomness; each successful pick consumes one nextDouble, including singleton populations.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/StochasticUniversalParentSelection.java",
+    "ordinal": 2,
+    "before": "/**\n     * Prepare. The implementation returns {@code source}.\n     * \n     * @param fitness the fitness supplied to this operation\n     * @param direction objective direction used when comparing raw scores\n     * @param parentCount number of parent selections budgeted for this round\n     * @return {@code source}\n     * @throws IllegalArgumentException if the following check fails: Parent count must not be negative.\n     * @throws IllegalStateException if the following check fails: Parent sampler is exhausted.\n     */",
+    "after": "    /**\n     * Copies finite scores and creates a budgeted sampler over their normalized weights. The first successful pick draws the phase; later successful picks advance a cumulative index without further random draws. Exact boundaries advance to the next interval and the final index is the fallback. A zero budget is valid but no pick can succeed. Each pick requires a nonnull RNG, even when no draw is needed.\n     * @param fitness nonempty finite objective scores in original population order\n     * @param direction objective improvement direction\n     * @param parentCount nonnegative long round size\n     * @return independent thread-confined index sampler\n     * @throws NullPointerException if the list, direction or an element is null\n     * @throws IllegalArgumentException if the count is negative, list empty or a score nonfinite\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/StochasticUniversalParentSelection.java",
+    "ordinal": 1,
+    "before": "/**\n * Stochastic universal sampling over shared direction-aware fitness weights.\n *\n * <p>A prepared round of M picks uses one uniform phase u on the first successful pick. Its\n * conceptual wheel positions are (j + u) / M, j = 0..M-1, in increasing index order without\n * shuffling. Later picks require a non-null RNG but draw nothing and retain no RNG reference.\n * Consuming a prefix is not equivalent to preparing a smaller round.\n *\n * <p>To preserve the fractional phase at boundaries, compare u against M * cumulativeWeight - j\n * using Math.fma rather than rounding j + u first. Cumulative weights and thresholds use double\n * precision; counts beyond 2^53 also have finite precision on conversion to double. Every valid\n * nonnegative long count is supported without count-sized allocation. A boundary belongs to the\n * next interval; the final index is the rounding fallback. Samplers are thread-confined and own\n * independent snapshots and budgets. Preparation consumes no randomness.\n */",
+    "after": "/**\n * Generic stochastic universal parent sampling over direction-aware weights. A round of M picks visits wheel positions conceptually (j + u)/M in increasing order, with a single uniform phase u drawn on the first successful pick. A prefix of a round is not equivalent to a shorter round. The implementation compares u against M times cumulative weight minus j using Math.fma; double precision limits apply for large counts, especially beyond 2^53. Preparation is independent of M in space, consumes no randomness and retains no caller list or RNG. Samplers are thread-confined.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/TournamentParentSelection.java",
+    "ordinal": 4,
+    "before": "/**\n     * Prepare. The implementation returns {@code winner}.\n     * \n     * @param fitness the fitness supplied to this operation\n     * @param direction objective direction used when comparing raw scores\n     * @param parentCount number of parent selections budgeted for this round\n     * @return {@code winner}\n     * @throws IllegalArgumentException if the following check fails: Fitness values must not be empty.\n     * @throws IllegalStateException if the following check fails: Parent sampler is exhausted.\n     */",
+    "after": "    /**\n     * Snapshots finite scores in original order and creates a sampler that draws exactly tournamentSize bounded indices per successful pick, choosing the strictly better objective value in the configured direction. Ties retain the first winning index. Exhausted picks fail before consuming randomness; preparation draws nothing and does not retain the caller's list.\n     * @param fitness nonempty finite objective scores\n     * @param direction objective improvement direction\n     * @param parentCount nonnegative long pick budget\n     * @return independent thread-confined index sampler\n     * @throws NullPointerException if the list, direction or an element is null\n     * @throws IllegalArgumentException if the list is empty, tournament size exceeds its size, the count is negative or a score is nonfinite\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/TournamentParentSelection.java",
+    "ordinal": 3,
+    "before": "/**\n     * Creates a tournament policy with the requested positive number of candidate draws per pick.\n     *\n     * @param tournamentSize number of candidates drawn per pick (positive)\n     * @throws IllegalArgumentException if {@code tournamentSize} is less than 1\n     */",
+    "after": "    /**\n     * Creates a tournament policy. The population-size upper bound is validated when preparing a round.\n     * @param tournamentSize positive number of candidate draws per pick\n     * @throws IllegalArgumentException if tournament size is less than one\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/TournamentParentSelection.java",
+    "ordinal": 2,
+    "before": "/**\n     * The tournament size state used by {@code TournamentParentSelection}.\n     */",
+    "after": "    /**\n     * Number of bounded index draws made per successful pick.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/TournamentParentSelection.java",
+    "ordinal": 1,
+    "before": "/**\n * With-replacement tournaments over untransformed finite objective scores.\n *\n * <p>Preparation copies the scores in list order, so later changes to the caller's list do not affect\n * prepared samplers. Each successful pick draws {@code tournamentSize} bounded indices with replacement.\n * A later candidate replaces the winner only when it is strictly better, so ties keep the first sampled\n * winner. Each prepared sampler owns an independent budget.\n */",
+    "after": "/**\n * Generic tournament selection over raw finite objective scores. Each pick draws a fixed number of indices with replacement, and strict improvement replaces the current winner; ties preserve the first sampled winner. Unlike packed tournaments, candidate indices may repeat within a tournament. The policy is immutable and each sampler has an independent budget.\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 16,
+    "before": "/**\n     * Verifies that legacy facade delegates to stateful random. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Under the RandomUtils resource lock, verifies that facade and direct instance draws share the expected stream and that Gaussian state matches the oracle. Restores previous global state in a finally block.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 15,
+    "before": "/**\n     * Verifies that rejects invalid snapshots. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks null, short and long arrays, negative counts, invalid cache flags and nonfinite Gaussian bits; each must throw the expected IllegalArgumentException diagnostic.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 14,
+    "before": "/**\n     * Verifies that restore does not retain input array. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Mutates the caller-owned snapshot after restore and checks that the restored stream continues the recorded integer sequence independently.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 13,
+    "before": "/**\n     * Verifies that snapshots are fresh copies. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Mutates a returned snapshot and verifies that a fresh snapshot still equals the original oracle.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 12,
+    "before": "/**\n     * Verifies that cached gaussian is returned without consuming primitive draws. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Verifies the first Gaussian and its snapshot, restores the cached second variate without increasing the primitive count, then verifies the third variate and the count of 12.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 11,
+    "before": "/**\n     * Verifies that snapshot continues primitive sequence after restore. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Captures a snapshot after five draws, records the next five, restores an independent stream and checks both the continuation and original frozen oracle.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 10,
+    "before": "/**\n     * Verifies that independent instances do not share state. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Interleaves two differently seeded streams and checks that the first still produces the frozen sequence while the second tracks its own draw count.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 9,
+    "before": "/**\n     * Verifies that reseeding resets state draw count and gaussian cache. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Consumes Gaussian and integer draws, reseeds to 42, checks the cleared cache and zero draw count, then replays the frozen integer sequence.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 8,
+    "before": "/**\n     * Verifies that primitive sequence matches recorded oracle. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks ten bounded integers and ten raw double bit patterns against the frozen oracle, then verifies the exact four-word state with 30 primitive draws.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 7,
+    "before": "/**\n     * The invalid state constant used by {@code StatefulRandomTest}.\n     */",
+    "after": "    /**\n     * Expected diagnostic for malformed restoration snapshots.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 6,
+    "before": "/**\n     * Stores seed 42 snapshot after one gaussian, initialized to {@code (8709371129873690750L, 4L, 1L, -4617284408814775713L)}.\n     */",
+    "after": "    /**\n     * Four-word snapshot after the first Gaussian draw, including the cached second variate and primitive draw count.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 5,
+    "before": "/**\n     * Stores seed 42 first gaussian bits, initialized to {@code (4606808325700806431L, -4617284408814775713L, -4619775757283865103L)}.\n     */",
+    "after": "    /**\n     * Raw double bits of the first three Gaussian draws from seed 42.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 4,
+    "before": "/**\n     * The seed 42 double bits after ten ints constant used by {@code StatefulRandomTest}.\n     */",
+    "after": "    /**\n     * Raw double bits of ten draws after the ten bounded integer calls, guarding exact sequence continuity.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 3,
+    "before": "/**\n     * Stores seed 42 ints, initialized to {@code (498451, 404953, 291371, 143935, 669165, 505597, 21582, 343863, 996347, 180124)}.\n     */",
+    "after": "    /**\n     * Ten frozen bounded integer outputs for seed 42.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 2,
+    "before": "/**\n     * Stores bound, initialized to {@code 1000000}.\n     */",
+    "after": "    /**\n     * Exclusive upper bound for the recorded bounded integer sequence.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "ordinal": 1,
+    "before": "/**\n * Oracle values were recorded from the generator before it was extracted from RandomUtils.\n */",
+    "after": "/**\n * Regression oracles for exact primitive and Gaussian sequences, state restoration, ownership and legacy facade delegation. Constants were recorded from the generator before extraction from RandomUtils; tests protect reproducibility, not statistical randomness quality.\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 12,
+    "before": "/**\n     * Sum. The implementation returns {@code total}.\n     * \n     * @param values the values supplied to this operation\n     * @return {@code total}\n     */",
+    "after": "    /**\n     * Accumulates values in input order using ordinary double addition for the normalization assertion.\n     * @param values probabilities to sum\n     * @return sequential floating-point sum\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 11,
+    "before": "/**\n     * Bits. The implementation returns {@code result}.\n     * \n     * @param values the values supplied to this operation\n     * @return {@code result}\n     */",
+    "after": "    /**\n     * Extracts the raw IEEE 754 bit pattern of every double into independent storage.\n     * @param values doubles to encode\n     * @return fresh array of raw bit patterns in input order\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 10,
+    "before": "/**\n     * Assert bits.\n     * \n     * @param actual the actual supplied to this operation\n     * @param expectedBits the expected bits supplied to this operation\n     */",
+    "after": "    /**\n     * Compares every raw double bit pattern and array length to a frozen oracle.\n     * @param actual computed probabilities\n     * @param expectedBits expected raw double bits in order\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 9,
+    "before": "/**\n     * Verifies that preserves input scores and returns independent fresh arrays. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks that input score bits are unchanged, that later input mutation cannot change a newly calculated result from the original values, and that modifying one output does not alter other fresh arrays.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 8,
+    "before": "/**\n     * Verifies that rejects null empty and nonfinite inputs in both directions. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks null array and direction, empty array and all three nonfinite score cases; verifies exception classes and relevant diagnostic fragments for each direction.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 7,
+    "before": "/**\n     * Verifies that extreme negative and subnormal scores stay finite and normalized. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks finite strictly positive weights, normalization within 1e-12 and directional inequalities for mixed extreme, negative and subnormal scores.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 6,
+    "before": "/**\n     * Verifies that uniform and singleton scores give exact probabilities. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks exact one-third weights for three equal scores, one-half for signed zeros and one for a singleton, in both directions.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 5,
+    "before": "/**\n     * Verifies that matches frozen minimize and maximize bit oracles. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks exact raw bits for each fixture in both directions, detecting even small changes to scaling or summation order.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 4,
+    "before": "/**\n     * The max bits constant used by {@code FitnessWeightsTest}.\n     */",
+    "after": "    /**\n     * Frozen raw double bits for maximization probabilities, in the same row order as FITNESS.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 3,
+    "before": "/**\n     * The min bits constant used by {@code FitnessWeightsTest}.\n     */",
+    "after": "    /**\n     * Frozen raw double bits for minimization probabilities, in the same row order as FITNESS.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 2,
+    "before": "/**\n     * The fitness constant used by {@code FitnessWeightsTest}.\n     */",
+    "after": "    /**\n     * Score fixtures including positive and negative ranges, extreme finite magnitudes, signed zeros, equal scores and subnormal values.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "ordinal": 1,
+    "before": "/**\n * Regression fixture for fitness weights. The test methods specify the expected behavior and failure cases.\n */",
+    "after": "/**\n * Numerical and ownership regression tests for direction-aware linear fitness scaling. Frozen raw-bit oracles protect rounding behavior; separate tests exercise normalization, invalid inputs and array independence.\n */"
+  }
+]

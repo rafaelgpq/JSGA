@@ -7,8 +7,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Tests normalization, extreme-score stability and bit-for-bit compatibility of packed minimization weights.
+ */
 class SelectionWeightsTest {
 
+    /**
+     * Rejects null, empty and null-member populations with the corresponding input or finite-fitness diagnostic.
+     */
     @Test
     void validatesSourcePopulationAndFitness() {
         assertThatThrownBy(() -> SelectionWeights.forMinimization(null))
@@ -24,6 +30,9 @@ class SelectionWeightsTest {
                 .hasMessageContaining("finite");
     }
 
+    /**
+     * Requires uniform weights for zero and tied scores; at opposite finite double extremes requires strict ordering, finite values and total probability within 1e-12 of one.
+     */
     @Test
     void producesNormalizedWeightsForZeroTiedAndExtremeFitnessValues() {
         Population zeroFitness = populationWithFitness(0.0, 0.0);
@@ -42,6 +51,9 @@ class SelectionWeightsTest {
                 org.assertj.core.data.Offset.offset(1e-12));
     }
 
+    /**
+     * Compares the raw IEEE 754 weight bits for scores -50, -20 and -10 against the frozen oracle; checks both stored fitness fields are unchanged.
+     */
     @Test
     void preservesLegacyMinimizationBitsAndFitnessFields() {
         double[] fitness = {-50.0, -20.0, -10.0};
@@ -62,6 +74,11 @@ class SelectionWeightsTest {
         }
     }
 
+    /**
+     * Builds an eight-bit population and sets adjusted fitness by slot, without invoking an evaluator.
+     * @param values adjusted fitness scores
+     * @return test population
+     */
     private static Population populationWithFitness(double... values) {
         Population population = PopulationFactory.create(values.length, 8);
         for (int i = 0; i < values.length; i++) {

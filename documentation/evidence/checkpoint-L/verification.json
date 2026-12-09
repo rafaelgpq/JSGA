@@ -1,0 +1,40 @@
+{
+  "scope": "private documentation candidate, Checkpoint L",
+  "source_authority": "retained Phase 11 checkpoint c8a581e7a0016b2e0aa30a5afa028ece8e92225a",
+  "inputs": {
+    "DOCFIX_sha256": "fdecd2d6b5ed760d0f156460b9cb589c7e637405d1d81a3777036ada73245bb9",
+    "K_sha256": "91394ba00ee5cadb048c63449d7fe2b3949e43b5d6679c484b8f0c0a754995fd",
+    "earlier_local_evidence_sha256": "29a1513b075534c7f82439d94a988c9c06793a7df4d949a314fe2cea99141564"
+  },
+  "ledger_files_reconciled": 236,
+  "recorded_comment_blocks_reconciled": 3617,
+  "additional_record_comment_refinements": 8,
+  "record_components_newly_tagged": 21,
+  "declaration_entries": 3727,
+  "declaration_status_counts": {
+    "DOCUMENTED": 3653,
+    "RECORD_COMPONENT_PARAM": 74
+  },
+  "token_streams_identical": 236,
+  "compiled_production_classes_identical_no_debug": 155,
+  "production_doclint_errors": 0,
+  "public_doclint_warnings": 32,
+  "developer_doclint_warnings": 34,
+  "examples_and_restart_standalone_passed": true,
+  "previous_local_checkpoint_documents_recovered": 2,
+  "final_maven_verification": false,
+  "final_test_scope_javadoc": false,
+  "live_git_mutation": false,
+  "public_distribution": "not authorized",
+  "native_qualification": "locked",
+  "original_non_java_files_unchanged": 45,
+  "link_audit": {
+    "site_pages": 76,
+    "public_pages": 206,
+    "developer_pages": 223,
+    "links": 24592,
+    "anchors": 8762,
+    "errors": []
+  },
+  "compatibility_fallback_selfcheck_passed": true
+}

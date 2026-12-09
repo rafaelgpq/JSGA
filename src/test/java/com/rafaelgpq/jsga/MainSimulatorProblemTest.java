@@ -16,13 +16,23 @@ import java.util.Properties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Exercises packed simulator wiring for parameterized objectives, DPE and ordinary checkpoint/restart using seeded manual configurations; captures console output under resource locks.
+ */
 @ResourceLock(Resources.SYSTEM_OUT)
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class MainSimulatorProblemTest {
 
+    /**
+     * JUnit-managed temporary directory isolating file fixtures from the working repository.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Configures eight-bit Sphere with Gray-coded DPE and two segments, requires generation zero and one output and DPE log fragments 1 and 0.05.
+     * @throws Exception for configuration or run failure
+     */
     @Test
     void simulatorUsesConfiguredParameterizedProblemAndDpe() throws Exception {
         Path dpeLog = tempDir.resolve("dpe.log");
@@ -46,6 +56,10 @@ class MainSimulatorProblemTest {
         assertThat(Files.readString(dpeLog)).contains("1").contains("0.05");
     }
 
+    /**
+     * Configures Sphere with default disabled DPE and requires rejection identifying the required flag.
+     * @throws Exception for fixture failure
+     */
     @Test
     void simulatorRejectsMismatchedProblemAndDpeModes() throws Exception {
         Properties properties = baseProperties();
@@ -57,6 +71,10 @@ class MainSimulatorProblemTest {
                 .hasMessageContaining("dpe.enabled=true");
     }
 
+    /**
+     * Writes a generation-one checkpoint with four evaluations and four-long RNG state; resumes to generation two, requiring no generation-zero trace and updated checkpoint generation.
+     * @throws Exception for file or simulator failure
+     */
     @Test
     void simulatorWritesCheckpointAndResumesAtSavedGeneration() throws Exception {
         Path checkpoint = tempDir.resolve("run.chk");
@@ -87,6 +105,10 @@ class MainSimulatorProblemTest {
                 .getGeneration()).isEqualTo(2);
     }
 
+    /**
+     * Uses crossover one and mutation 0.2, compares the captured generation-two block of a resumed run with an uninterrupted run. Does not compare the run-level best archive.
+     * @throws Exception for fixture or simulator failure
+     */
     @Test
     void checkpointRestartReplaysTheSameNextGenerationAsAnUninterruptedRun() throws Exception {
         Path checkpoint = tempDir.resolve("replay.chk");
@@ -116,6 +138,12 @@ class MainSimulatorProblemTest {
                 .isEqualTo(generationBlock(uninterruptedOutput, 2));
     }
 
+    /**
+     * Extracts a generation's population report up to the next generation or run-level best summary, returning empty text if absent.
+     * @param output captured console text
+     * @param generation requested generation
+     * @return selected block
+     */
     private static String generationBlock(String output, int generation) {
         String start = "Generation " + generation + " population:";
         int startIndex = output.indexOf(start);
@@ -130,6 +158,10 @@ class MainSimulatorProblemTest {
         return output.substring(startIndex, endIndex);
     }
 
+    /**
+     * Builds baseline properties for four manual 13-bit genomes, seed 193, rank selection, zero variation and disabled early termination.
+     * @return fresh mutable settings
+     */
     private Properties baseProperties() {
         Properties properties = new Properties();
         properties.setProperty("population.size", "4");
@@ -148,6 +180,12 @@ class MainSimulatorProblemTest {
         return properties;
     }
 
+    /**
+     * Overwrites the isolated property file with the requested settings.
+     * @param properties run settings
+     * @return fixture path
+     * @throws Exception for write failure
+     */
     private Path writeConfig(Properties properties) throws Exception {
         Path config = tempDir.resolve("problem.properties");
         try (java.io.OutputStream output = Files.newOutputStream(config)) {
@@ -156,6 +194,12 @@ class MainSimulatorProblemTest {
         return config;
     }
 
+    /**
+     * Runs MainSimulator with the provided file and restores original stdout in finally.
+     * @param config property file
+     * @return captured UTF-8 output
+     * @throws Exception for simulator failure
+     */
     private String runSimulator(Path config) throws Exception {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOut = System.out;

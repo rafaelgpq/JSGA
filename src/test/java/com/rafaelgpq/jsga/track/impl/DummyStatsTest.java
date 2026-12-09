@@ -4,8 +4,14 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Regression fixture for the disabled statistics implementation, verifying that observation calls do not activate saving or dumping and that its best-value sentinel remains zero.
+ */
 class DummyStatsTest {
 
+    /**
+     * Exercises every hook, including saving a null individual. Requires zero best value and false for both save and dump flags after all calls.
+     */
     @Test
     void isAQuietNoOpStatisticsTracker() {
         DummyStats stats = new DummyStats();

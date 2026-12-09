@@ -1,0 +1,55 @@
+{
+  "parent_archive_sha256": "fc8c01045623508184fd4eb72613a2a7cd14c406dfc8cd5ac2ea998403508245",
+  "source": "JSGA/src/test/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentConsumerContractTest.java",
+  "before_sha256": "9320633443033e183ee9208d17ec6d96ef0ad7940333a92cdebb5a6ebb915c3d",
+  "after_sha256": "fafb3369a5911d41ad226951db1b41af2f277a51db45db2e93614809b69c0d43",
+  "reason": "Five no @return diagnostics in maintainer-reported 20261209-105900 local verification; original verification evidence not overwritten.",
+  "changes": [
+    {
+      "method": "k3333",
+      "before": "     * Edges of the four-part graph fixture.\r\n     */",
+      "after": "     * Edges of the four-part graph fixture.\r\n     * @return fresh list of the 54 undirected edges joining distinct three-vertex partitions\r\n     */"
+    },
+    {
+      "method": "legacyGraph",
+      "before": "     * Legacy list-based coloring fixture.\r\n     */",
+      "after": "     * Legacy list-based coloring fixture.\r\n     * @return new legacy list-based coloring problem for the shared twelve-vertex graph\r\n     */"
+    },
+    {
+      "method": "typedGraph",
+      "before": "     * Typed bounded-assignment coloring fixture.\r\n     */",
+      "after": "     * Typed bounded-assignment coloring fixture.\r\n     * @return new typed integer-assignment coloring problem for the shared twelve-vertex graph\r\n     */"
+    },
+    {
+      "method": "legacyBins",
+      "before": "     * Legacy packing fixture constructed with independent weights.\r\n     */",
+      "after": "     * Legacy packing fixture constructed with independent weights.\r\n     * @return new legacy bin-packing problem using cloned item weights and capacity fifteen\r\n     */"
+    },
+    {
+      "method": "typedBins",
+      "before": "     * Typed packing fixture constructed with independent weights.\r\n     */",
+      "after": "     * Typed packing fixture constructed with independent weights.\r\n     * @return new typed integer-assignment bin-packing problem using cloned item weights and capacity fifteen\r\n     */"
+    }
+  ],
+  "verification": {
+    "actual_compiler_token_streams_identical": 236,
+    "declaration_entries_unchanged": 3727,
+    "named_declarations_documented": 3653,
+    "record_components_documented": 74,
+    "targeted_strict_doclint_passed": true,
+    "targeted_doclint_scope": "One corrected test class, previously compiled production classes and minimal JUnit signature stubs for documentation resolution only. No test execution or full test-scope qualification claimed.",
+    "full_maven_and_test_scope_verification": "pending maintainer execution, original strict verifier unchanged",
+    "reported_parent_run": {
+      "evidence_filename": "JSGA-P12-L-VERIFY-20261209-105900.zip",
+      "sha256_reported": "639c018939fd5d00b48f95de61742c4df5c889e184ae2464fe4df867a457bbcb",
+      "tests": 1022,
+      "suites": 104,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "warnings_total": 123,
+      "actionable": 5,
+      "evidence_archive_independently_reviewed": false
+    }
+  }
+}

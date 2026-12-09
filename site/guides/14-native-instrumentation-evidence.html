@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Rafael Padron"><meta name="description" content="JSGA documentation by Rafael Padron"><title>Native Windows instrumentation research | JSGA</title><link rel="stylesheet" href="../style.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="topbar"><div class="topbar-inner"><a href="../index.html" class="brand"><span class="brand-mark" aria-hidden="true">J·G</span><span><strong>JSGA</strong><small>Documentation · By Rafael Padron</small></span></a><div class="top-actions"><a href="../visual-atlas.html">Visual atlas</a><a href="../../api/public/index.html">JavaDoc</a><button type="button" id="theme-toggle" aria-pressed="false">Dark mode</button><button type="button" class="mobile-nav" id="nav-toggle" aria-controls="navigation" aria-expanded="false">Menu</button></div></div></header><div class="layout"><nav id="navigation" class="sidebar" aria-label="Documentation navigation" data-collapsed="true"><p class="side-label">Explore</p><a href="../index.html">Overview</a><a href="../visual-atlas.html">Visual atlas</a><a href="01-getting-started.html">Getting started</a><p class="side-label">Verification &amp; research</p><a href="09-verification-research-center.html">Research center</a><a href="10-scientific-study-register.html">Scientific experiment register</a><a href="11-software-engineering-verification.html">Software engineering tests</a><a href="12-java-test-catalog.html">Complete test catalog</a><a href="13-verification-history.html">Development history</a><a href="14-native-instrumentation-evidence.html" aria-current="page">Native research</a><p class="side-label">Learn JSGA</p><a href="02-user-guide.html">Concepts and usage</a><a href="03-problems-and-examples.html">Problems and examples</a><a href="07-advanced-examples.html">Advanced examples</a><a href="08-algorithm-workbook.html">Algorithm workbook</a><p class="side-label">Reference</p><a href="04-architecture.html">Architecture</a><a href="05-scientific-evaluation.html">Scientific evaluation</a><a href="06-api-reference.html">API guide</a><a href="../../api/public/index.html">Public JavaDoc</a><a href="../../api/developer/index.html">Developer JavaDoc</a><a href="configuration.html">Configuration</a><a href="glossary.html">Glossary</a><a href="support-matrix.html">Support matrix</a><a href="../reference/INDEX.html">Original references</a><p class="side-label">Maintainer</p><a href="../evidence/INDEX.html">Evidence</a><a href="../maintainer/MISSING-JSGA-FEATURES-PROJECTS-MANAGER.html">Future projects</a><a href="../maintainer/PUBLICATION-PREPARATION.html">Publication preparation</a><a href="../maintainer/STEP3-STATUS.html">Review status</a><div class="side-note">Private working edition<br>Phase 12 · Documentation only<br>Public distribution not authorized</div><a href="../../api/test/index.html">Test JavaDoc</a></nav><main id="main"><p class="crumb"><a href="../index.html">JSGA documentation</a> / Native Windows instrumentation research</p><section aria-label="Documentation search" class="search"><label for="q">Search the guides and maintainer documents</label><input autocomplete="off" id="q" placeholder="e.g. mutation, restart, selection" type="search"/><p aria-live="polite" id="summary" role="status"></p><ul id="results"></ul><noscript>Search requires JavaScript; navigation links remain available.</noscript></section><article class="page-content"><h1 id="native-windows-instrumentation-research">Native Windows instrumentation research</h1><p class="byline">By Rafael Padron</p>
+<p><a href="09-verification-research-center.html">Research center</a></p>
+<p>Native monitoring was an engineering research stream, not part of the accepted GA production library. It attempted to characterize scheduling, process/thread identity, file operations, clock windows and monitoring overhead. The raw ETL and local machine/path evidence are kept in the original private archives, not republished here.</p>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Experiment / check</th>
+<th scope="col">Method and recovered result</th>
+<th scope="col">Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Historical ETL replay</td>
+<td>Same historical input, Microsoft Tracerpt raw and standard XML, 138,989 events</td>
+<td>Replay success, not live capture certification</td>
+</tr>
+<tr>
+<td>Decoder reconciliation</td>
+<td>TraceEvent 138,750 records matched; Tracerpt 239 additional records</td>
+<td>Export coverage differs; not proof of capture loss</td>
+</tr>
+<tr>
+<td>Context switches</td>
+<td>101,621 matched by identity/timestamp; 8 validated binary fields, 812,968 comparisons</td>
+<td>Empirical schema agreement on this trace</td>
+</tr>
+<tr>
+<td>Named fields</td>
+<td>90,211 comparisons agreed after signed/unsigned normalization</td>
+<td>Specific compared fields only</td>
+</tr>
+<tr>
+<td>CPU boundaries</td>
+<td>16 observed CPUs, no common nonempty bracketed interval</td>
+<td>Complete scheduler-window accounting not qualified</td>
+</tr>
+<tr>
+<td>File correlation</td>
+<td>13,651 completions; strict model 3,164 candidates, 10,487 unresolved</td>
+<td>Pairing candidates are not proven file identities</td>
+</tr>
+<tr>
+<td>Exploratory companion model</td>
+<td>193 opaque layout candidates, 16 named companion candidates; 13,651 completion candidates</td>
+<td>Model depends on unverified schema assumptions; exact physical identity unqualified</td>
+</tr>
+<tr>
+<td>Native exporter</td>
+<td>Compiled historically; Windows Application Control blocked execution</td>
+<td>Preserve policy; no bypass</td>
+</tr>
+<tr>
+<td>Offline regression</td>
+<td>Bridge A 114, B 150, C 175; separate R16 73</td>
+<td>Synthetic and historical tests, not native qualification</td>
+</tr>
+<tr>
+<td>ISR/DPC, overhead, live ownership, cleanup</td>
+<td>Implementation/diagnostic work only; no accepted qualification</td>
+<td>Remain deferred and locked</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="recovered-regression-identities">Recovered regression identities</h2>
+<p><a href="../../documentation/research-evidence/archives/bridge-a-test-identities.txt">Bridge A</a> · <a href="../../documentation/research-evidence/archives/bridge-b-test-identities.txt">Bridge B</a> · <a href="../../documentation/research-evidence/archives/bridge-c-test-identities.txt">Bridge C</a> · <a href="../../documentation/research-evidence/archives/r12plus-tests.log">R12 + bridges</a> · <a href="../../documentation/research-evidence/archives/r16-tests.log">R16</a>. These logs preserve recovered test identities and outcomes; suites overlap.</p>
+<h2 id="evidence-and-continuation">Evidence and continuation</h2>
+<p><a href="../../documentation/research-evidence/archives/R11-research-method.md">R11 method and limitations</a> · <a href="../../documentation/research-evidence/archives/R12-research-method.md">R12 method</a> · <a href="../../documentation/research-evidence/archives/R16-research-method.md">R16 method</a> · <a href="../maintainer/future/05-native-windows.html">native roadmap</a>. Do not launch legacy native capture or bypass security settings. No qualified performance benefit was established; the original Phase 10 production baseline was retained.</p>
+</article><footer class="page-footer"><span><strong>JSGA · By Rafael Padron</strong><br>Private documentation · Frozen implementation</span><a href="../maintainer/STEP3-STATUS.html">Review status & limitations</a></footer></main><aside class="outline" aria-label="Page outline"><nav aria-label="On this page" class="toc"><strong>On this page</strong><ul><li><a href="#recovered-regression-identities">Recovered regression identities</a></li><li><a href="#evidence-and-continuation">Evidence and continuation</a></li></ul></nav><p class="outline-note">Read the examples alongside the source and API contracts.</p></aside></div><script src="../search-index.js"></script><script src="../search.js"></script><script src="../ui.js"></script></body></html>

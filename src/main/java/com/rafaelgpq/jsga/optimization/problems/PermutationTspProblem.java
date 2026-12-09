@@ -13,44 +13,51 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Euclidean TSP over immutable {@link Permutation} tours of city indices {@code 0..n-1}. Scoring,
- * random initialization, and local search are delegated to {@link TspProblem}. Variation uses the
- * typed operators supplied to the constructor; the defaults are {@link OrderedCrossover} and
- * {@link SwapMutation}.
- *
- * <p>Each variation result is validated and then passed through the configured
- * {@link TspProblem.LocalSearch} policy. The cities-only constructor uses
- * {@link TspProblem.LocalSearch#NONE}; the policy constructor honors the supplied policy; the
- * legacy {@link TspProblem#TspProblem(List)} constructor defaults to 2-opt. Choose the policy
- * deliberately.
- *
- * <p>{@link com.rafaelgpq.jsga.optimization.GeneticAlgorithm#solve(OptimizationProblem,
- * com.rafaelgpq.jsga.optimization.OptimizationConfig)} uses these configured callbacks. The
- * four-argument {@code solve} overload replaces them completely, so raw operators passed there
- * bypass this problem's local search. Pass {@code problem::crossover} and {@code problem::mutate}
- * to retain it.
- *
- * <p>The supplied operators must follow their ownership contracts. This class does not verify
- * their thread safety or reset their state between runs.
+ * Euclidean TSP over immutable typed permutations of city indices. Delegates scoring, random initialization and local search to TspProblem; variation uses the configured typed operators. Defaults are OrderedCrossover and SwapMutation with no local search, unlike the legacy list-based TspProblem constructor. The explicit-operator GeneticAlgorithm.solve overload bypasses these problem callbacks unless passed problem::crossover and problem::mutate. Caller-supplied operators must honor ownership and thread-safety contracts; this class does not reset their state.
  */
 public final class PermutationTspProblem implements OptimizationProblem<Permutation> {
 
+    /**
+     * List-based distance, initialization and local-search delegate.
+     */
     private final TspProblem delegate;
+    /**
+     * Required number of city identifiers.
+     */
     private final int cityCount;
+    /**
+     * Caller-supplied typed crossover reference.
+     */
     private final CrossoverOperator<Permutation> crossoverOperator;
+    /**
+     * Caller-supplied typed mutation reference.
+     */
     private final MutationOperator<Permutation> mutationOperator;
 
-    /** Creates a problem with typed OX, typed swap mutation, and no local search. */
+    /**
+     * Constructs with typed OX, swap mutation and no local search.
+     * @param cities at least three nonnull cities
+     */
     public PermutationTspProblem(List<TspProblem.City> cities) {
         this(cities, TspProblem.LocalSearch.NONE);
     }
 
-    /** Creates a problem with typed OX, typed swap mutation, and the requested local-search policy. */
+    /**
+     * Constructs with typed OX, swap mutation and explicit local search.
+     * @param cities at least three nonnull cities
+     * @param localSearch nonnull local-search policy
+     */
     public PermutationTspProblem(List<TspProblem.City> cities, TspProblem.LocalSearch localSearch) {
         this(cities, localSearch, new OrderedCrossover(), new SwapMutation());
     }
 
-    /** Creates a problem with exactly the supplied typed operators and local-search policy. */
+    /**
+     * Constructs with explicit operators and search policy.
+     * @param cities at least three nonnull cities
+     * @param localSearch nonnull local-search policy
+     * @param crossover nonnull typed crossover
+     * @param mutation nonnull typed mutation
+     */
     public PermutationTspProblem(List<TspProblem.City> cities, TspProblem.LocalSearch localSearch,
                                  CrossoverOperator<Permutation> crossover,
                                  MutationOperator<Permutation> mutation) {
@@ -60,22 +67,43 @@ public final class PermutationTspProblem implements OptimizationProblem<Permutat
         this.mutationOperator = Objects.requireNonNull(mutation, "Mutation operator must not be null.");
     }
 
+    /**
+     * Returns the delegated catalog label.
+     * @return display name
+     */
     @Override
     public String name() {
         return delegate.name();
     }
 
+    /**
+     * Delegates random initialization and converts to an immutable typed tour without local improvement.
+     * @param random nonnull caller-owned random source
+     * @return initial tour
+     */
     @Override
     public Permutation randomSolution(Random random) {
         Objects.requireNonNull(random, "Random must not be null.");
         return toPermutation(delegate.randomSolution(random));
     }
 
+    /**
+     * Validates a complete tour and delegates closed Euclidean distance calculation.
+     * @param solution valid typed tour
+     * @return raw closed-tour length
+     */
     @Override
     public double evaluate(Permutation solution) {
         return delegate.evaluate(toList(requireTour(solution, "Solution")));
     }
 
+    /**
+     * Validates both parents and stream, calls configured crossover, validates the returned tour, then applies configured local search.
+     * @param first first valid tour
+     * @param second second valid tour
+     * @param random nonnull caller-owned random source
+     * @return immutable offspring tour
+     */
     @Override
     public Permutation crossover(Permutation first, Permutation second, Random random) {
         requireTour(first, "First parent");
@@ -86,6 +114,13 @@ public final class PermutationTspProblem implements OptimizationProblem<Permutat
         return withLocalSearch(requireTour(child, "Crossover result"));
     }
 
+    /**
+     * Validates candidate, stream and finite mutation rate in [0, 1], calls configured mutation, validates its result and applies local search even if mutation returns the original.
+     * @param solution valid typed tour
+     * @param mutationRate operator-specific probability
+     * @param random nonnull caller-owned random source
+     * @return immutable tour
+     */
     @Override
     public Permutation mutate(Permutation solution, double mutationRate, Random random) {
         requireTour(solution, "Solution");
@@ -98,6 +133,14 @@ public final class PermutationTspProblem implements OptimizationProblem<Permutat
         return withLocalSearch(requireTour(mutant, "Mutation result"));
     }
 
+    /**
+     * Checks nonnull tour, exact city count and identifier range; Permutation already ensures uniqueness.
+     * @param tour proposed tour
+     * @param role label for diagnostics
+     * @return validated input reference
+     * @throws NullPointerException for null
+     * @throws IllegalArgumentException for invalid size or range
+     */
     private Permutation requireTour(Permutation tour, String role) {
         Objects.requireNonNull(tour, role + " must not be null.");
         if (tour.size() != cityCount) {
@@ -113,14 +156,29 @@ public final class PermutationTspProblem implements OptimizationProblem<Permutat
         return tour;
     }
 
+    /**
+     * Converts to list form, applies the delegated search policy and constructs a typed permutation from the result.
+     * @param tour valid typed tour
+     * @return immutable postprocessed tour
+     */
     private Permutation withLocalSearch(Permutation tour) {
         return toPermutation(delegate.applyLocalSearch(toList(tour)));
     }
 
+    /**
+     * Boxes the detached permutation array into an unmodifiable list.
+     * @param tour typed tour
+     * @return list order
+     */
     private static List<Integer> toList(Permutation tour) {
         return Arrays.stream(tour.toArray()).boxed().toList();
     }
 
+    /**
+     * Converts list order to a typed immutable permutation.
+     * @param tour list order
+     * @return typed tour
+     */
     private static Permutation toPermutation(List<Integer> tour) {
         return Permutation.of(tour.stream().mapToInt(Integer::intValue).toArray());
     }

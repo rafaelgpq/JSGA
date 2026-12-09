@@ -10,11 +10,23 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression oracles for order-sensitive immutable permutations and universe compatibility, including arbitrary integer identifiers and defensive copies.
+ */
 class PermutationTest {
 
+    /**
+     * First seven-city order used as a fixed expected sequence.
+     */
     private static final int[] SEVEN_CITY_FIRST = {3, 5, 7, 2, 1, 4, 6};
+    /**
+     * Second seven-city order, sharing exactly the first fixture's identifier set.
+     */
     private static final int[] SEVEN_CITY_SECOND = {1, 3, 2, 6, 7, 5, 4};
 
+    /**
+     * Checks the exact stored order of both seven-city fixtures and that their universes agree although their values differ.
+     */
     @Test
     void sevenCityExamplesKeepExactOrderAndShareUniverseButNotValue() {
         Permutation first = Permutation.of(SEVEN_CITY_FIRST);
@@ -33,6 +45,9 @@ class PermutationTest {
         assertThat(first).isNotEqualTo(second);
     }
 
+    /**
+     * Mutates the input after construction, including introducing a repeated identifier, and verifies the original stored order remains valid.
+     */
     @Test
     void constructorCopiesInputSoLaterMutationCannotChangeOrDuplicateStoredValue() {
         int[] input = SEVEN_CITY_FIRST.clone();
@@ -49,6 +64,9 @@ class PermutationTest {
         assertThat(permutation.hasSameElementsAs(fresh)).isTrue();
     }
 
+    /**
+     * Changes one exported array and checks fresh exports retain the original order without sharing mutable storage.
+     */
     @Test
     void exportsAreFreshArraysThatCannotChangeTheValue() {
         Permutation permutation = Permutation.of(SEVEN_CITY_FIRST);
@@ -62,6 +80,9 @@ class PermutationTest {
         assertThat(permutation.toArray()).containsExactly(SEVEN_CITY_FIRST);
     }
 
+    /**
+     * Checks valid empty and singleton permutations, distinct sizes and stored values.
+     */
     @Test
     void emptyAndSingletonAreValidWithDistinctValues() {
         Permutation empty = Permutation.of();
@@ -81,6 +102,9 @@ class PermutationTest {
         assertThat(empty).isNotEqualTo(singleton);
     }
 
+    /**
+     * Checks exact retention of negative and extreme integer identifiers without normalization.
+     */
     @Test
     void negativeAndIntegerLimitIdentifiersAreRetainedExactly() {
         Permutation extremes = Permutation.of(-1, Integer.MIN_VALUE, 0, Integer.MAX_VALUE);
@@ -93,6 +117,9 @@ class PermutationTest {
         assertThat(extremes.toArray()).containsExactly(-1, Integer.MIN_VALUE, 0, Integer.MAX_VALUE);
     }
 
+    /**
+     * Requires repeated identifiers to be rejected, including adjacent and nonadjacent repeats, while leaving source arrays unchanged.
+     */
     @Test
     void duplicateIdentifiersAreRejectedAndInputIsNotModified() {
         int[] adjacent = {5, 5, 1};
@@ -115,6 +142,9 @@ class PermutationTest {
         assertThat(extreme).containsExactly(Integer.MAX_VALUE, 0, Integer.MAX_VALUE);
     }
 
+    /**
+     * Requires NullPointerException for null factory input and null universe-comparison input.
+     */
     @Test
     void nullInputAndNullComparisonAreRejected() {
         Permutation permutation = Permutation.of(SEVEN_CITY_FIRST);
@@ -125,6 +155,9 @@ class PermutationTest {
                 .isInstanceOf(NullPointerException.class);
     }
 
+    /**
+     * Checks negative and upper-bound accesses and access to an empty sequence throw IndexOutOfBoundsException.
+     */
     @Test
     void indexAccessRejectsOutOfRangeIndexes() {
         Permutation permutation = Permutation.of(SEVEN_CITY_FIRST);
@@ -138,6 +171,9 @@ class PermutationTest {
                 .isInstanceOf(IndexOutOfBoundsException.class);
     }
 
+    /**
+     * Checks reflexivity, symmetry, transitivity, and inequality for null, unrelated type, different order, length and membership.
+     */
     @Test
     void equalityFollowsOrderSensitiveValueContract() {
         Permutation a = Permutation.of(SEVEN_CITY_FIRST);
@@ -157,6 +193,9 @@ class PermutationTest {
         assertThat(a).isNotEqualTo(Permutation.of(3, 5, 7, 2, 1, 4, 8));
     }
 
+    /**
+     * Stores a permutation in a map and set, attempts mutations via the original and exported arrays, and verifies lookup by an equal fresh value still succeeds.
+     */
     @Test
     void hashLookupStillFindsEqualValueAfterAttemptedMutations() {
         int[] input = SEVEN_CITY_FIRST.clone();
@@ -174,6 +213,9 @@ class PermutationTest {
         assertThat(set.contains(lookup)).isTrue();
     }
 
+    /**
+     * Checks universe comparison in both directions for reorderings, unequal lengths and different membership, plus two empty permutations.
+     */
     @Test
     void sameUniverseComparisonIgnoresOrderAndDetectsDifferentMembership() {
         Permutation first = Permutation.of(SEVEN_CITY_FIRST);
@@ -190,6 +232,9 @@ class PermutationTest {
         assertThat(Permutation.of().hasSameElementsAs(Permutation.of())).isTrue();
     }
 
+    /**
+     * Calls universe comparison in both directions and verifies neither operand changes its order.
+     */
     @Test
     void universeComparisonLeavesBothOperandsUnchanged() {
         Permutation first = Permutation.of(SEVEN_CITY_FIRST);
@@ -202,6 +247,9 @@ class PermutationTest {
         assertThat(second.toArray()).containsExactly(SEVEN_CITY_SECOND);
     }
 
+    /**
+     * Checks exact diagnostic text for seven-city, empty and extreme-identifier permutations.
+     */
     @Test
     void textFormIsDeterministic() {
         assertThat(Permutation.of(SEVEN_CITY_FIRST).toString()).isEqualTo("[3, 5, 7, 2, 1, 4, 6]");

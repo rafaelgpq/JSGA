@@ -7,14 +7,14 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Utility methods to calculate population statistics for convergence checks.
+ * Simple descriptive statistics over cached packed-population values. Genotype dominance measures complete byte-array equality, while sigma measures population fitness dispersion. These are different from per-locus convergence and sample-standard-deviation statistics in other JSGA components.
  */
 public class MeasureUtils {
 
     /**
-     * Calculates the bias (dominance of the most common genotype) in the population.
-     * @param population The population to analyze.
-     * @return A bias value between 0.0 (no bias) and 1.0 (full bias).
+     * Counts complete packed byte-array patterns and divides the largest count by population size. For a nonempty population the minimum possible value is 1/N and a uniform genotype population has value one. An empty population produces NaN (zero divided by zero). Padding bytes are included in genotype equality.
+     * @param population population whose genome arrays are inspected
+     * @return fraction occupied by the most common packed genotype, or NaN for an empty population
      */
     public static double calculateGeneticBias(Population population) {
         Map<String, Long> genotypeCounts = population.getAll().stream()
@@ -25,9 +25,9 @@ public class MeasureUtils {
     }
 
     /**
-     * Calculates the standard deviation (sigma) of fitness values in the population.
-     * @param population The population to analyze.
-     * @return The standard deviation of fitness.
+     * Computes the square root of the mean squared deviation from the arithmetic mean of cached fitness values, dividing by N rather than N-1. Returns zero for an empty population. Does not reevaluate individuals or reject nonfinite values; ordinary double arithmetic can propagate NaN or overflow.
+     * @param population population whose cached fitness is inspected
+     * @return population standard deviation, or zero for an empty population
      */
     public static double calculateSigma(Population population) {
         List<Individual> individuals = population.getAll();

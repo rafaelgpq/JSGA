@@ -1,0 +1,68 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/IntegerAssignment.java",
+    "comments_reviewed": 17,
+    "before_sha256": "b75113383554073c19b2f356924ab68879f8eb18291350271d3bd029c5181fec",
+    "after_sha256": "34f4f0a63d29aa6ee856ce47e93b527e84c9f2203d8e0e65dcbf5b5352183486"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/Permutation.java",
+    "comments_reviewed": 11,
+    "before_sha256": "5aea31744fad77e6d105fd01faae47a2191f7274cf93d188f59cda424c95faef",
+    "after_sha256": "24bdb2c90d332ef6baedac3498b002e8c850d73a99da79b8b4f3cca4eb77cbe5"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/RealVector.java",
+    "comments_reviewed": 12,
+    "before_sha256": "30971d119b06b71a977e8d7f62efa439d1c1de39d67549b09cea7a8db962feff",
+    "after_sha256": "50d514679ddc66ab764703a71c1bfa66f3cd7e6b1b8cc6d24ea1a5a39d0a2410"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/operator/CrossoverOperator.java",
+    "comments_reviewed": 2,
+    "before_sha256": "a9aad2bf8124b66e7ffd38f938b7667c3f36686d576d212ab4d4b70dffd2a91f",
+    "after_sha256": "cb891567e11212e220c747b852291cdab51ba031c2c407399fec6fbb521f4a9f"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/operator/MutationOperator.java",
+    "comments_reviewed": 2,
+    "before_sha256": "17b6bdb04f0927aaa63c5aa7296e8e21450cbf178f1f3aeca279289c0984890b",
+    "after_sha256": "bcf6e8be62b75550f622d867812151d9530b8a11878f995e452b2dbcaff24865"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/OrderedCrossover.java",
+    "comments_reviewed": 5,
+    "before_sha256": "710e3bc42fc0201662d8080833abd4cbd048432acd0e1568308af52afb46f31a",
+    "after_sha256": "61455720197219d64d753d212cf5e39228c7cc689c9771bebcb795226f193340"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/PartiallyMappedCrossover.java",
+    "comments_reviewed": 5,
+    "before_sha256": "917d4ca8a9ea2d0eb15484877ef0453ef069d7bd9a7b3947717667541007ea9f",
+    "after_sha256": "cc0c3aa735ba900856577b9e42d9c613dced858a93c6f123f07757aacf01451b"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/SwapMutation.java",
+    "comments_reviewed": 3,
+    "before_sha256": "26e6265b9251f3916c203b6a66e21cec746794f6fb29e23c0477208f58de978a",
+    "after_sha256": "cb9a9e971bc8b2cd6b5cf64e785294d488efaa3dbfb6f02d4e21e267d4dd0a4d"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/representation/RealVectorTest.java",
+    "comments_reviewed": 10,
+    "before_sha256": "79bb2e18fa644d597c4fcfa20e5f9b5a1833168023b7720a147a6dbf2859fae0",
+    "after_sha256": "2c528fd641f1a4698ca03b9d1f90b13ec813870081e5e4023bbe5991af633f64"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/representation/PermutationTest.java",
+    "comments_reviewed": 16,
+    "before_sha256": "e3b0c71cb453ff653377a8cad7e0341942da02d7adf7991b15af4f07e4a31195",
+    "after_sha256": "9cc40afc649d1c2a4712fddc8bbf0d9175e12ca6909d00c5d469ca48dc6c9c07"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/representation/IntegerAssignmentTest.java",
+    "comments_reviewed": 25,
+    "before_sha256": "531f7621e20ab99fa1a206229375559f69ae9bffa1aaf742079e14dd69f27c53",
+    "after_sha256": "1f30466b430e04ebb0df4a6e5431d6425bf667d46253b395b6fa7a190de5a912"
+  }
+]

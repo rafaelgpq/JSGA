@@ -1,0 +1,1117 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Rafael Padron"><meta name="description" content="JSGA documentation by Rafael Padron"><title>Software engineering verification | JSGA</title><link rel="stylesheet" href="../style.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="topbar"><div class="topbar-inner"><a href="../index.html" class="brand"><span class="brand-mark" aria-hidden="true">J·G</span><span><strong>JSGA</strong><small>Documentation · By Rafael Padron</small></span></a><div class="top-actions"><a href="../visual-atlas.html">Visual atlas</a><a href="../../api/public/index.html">JavaDoc</a><button type="button" id="theme-toggle" aria-pressed="false">Dark mode</button><button type="button" class="mobile-nav" id="nav-toggle" aria-controls="navigation" aria-expanded="false">Menu</button></div></div></header><div class="layout"><nav id="navigation" class="sidebar" aria-label="Documentation navigation" data-collapsed="true"><p class="side-label">Explore</p><a href="../index.html">Overview</a><a href="../visual-atlas.html">Visual atlas</a><a href="01-getting-started.html">Getting started</a><p class="side-label">Verification &amp; research</p><a href="09-verification-research-center.html">Research center</a><a href="10-scientific-study-register.html">Scientific experiment register</a><a href="11-software-engineering-verification.html" aria-current="page">Software engineering tests</a><a href="12-java-test-catalog.html">Complete test catalog</a><a href="13-verification-history.html">Development history</a><a href="14-native-instrumentation-evidence.html">Native research</a><p class="side-label">Learn JSGA</p><a href="02-user-guide.html">Concepts and usage</a><a href="03-problems-and-examples.html">Problems and examples</a><a href="07-advanced-examples.html">Advanced examples</a><a href="08-algorithm-workbook.html">Algorithm workbook</a><p class="side-label">Reference</p><a href="04-architecture.html">Architecture</a><a href="05-scientific-evaluation.html">Scientific evaluation</a><a href="06-api-reference.html">API guide</a><a href="../../api/public/index.html">Public JavaDoc</a><a href="../../api/developer/index.html">Developer JavaDoc</a><a href="configuration.html">Configuration</a><a href="glossary.html">Glossary</a><a href="support-matrix.html">Support matrix</a><a href="../reference/INDEX.html">Original references</a><p class="side-label">Maintainer</p><a href="../evidence/INDEX.html">Evidence</a><a href="../maintainer/MISSING-JSGA-FEATURES-PROJECTS-MANAGER.html">Future projects</a><a href="../maintainer/PUBLICATION-PREPARATION.html">Publication preparation</a><a href="../maintainer/STEP3-STATUS.html">Review status</a><div class="side-note">Private working edition<br>Phase 12 · Documentation only<br>Public distribution not authorized</div><a href="../../api/test/index.html">Test JavaDoc</a></nav><main id="main"><p class="crumb"><a href="../index.html">JSGA documentation</a> / Software engineering verification</p><section aria-label="Documentation search" class="search"><label for="q">Search the guides and maintainer documents</label><input autocomplete="off" id="q" placeholder="e.g. mutation, restart, selection" type="search"/><p aria-live="polite" id="summary" role="status"></p><ul id="results"></ul><noscript>Search requires JavaScript; navigation links remain available.</noscript></section><article class="page-content"><h1 id="software-engineering-verification">Software engineering verification</h1><p class="byline">By Rafael Padron</p>
+<p><a href="09-verification-research-center.html">Research center</a> · <a href="12-java-test-catalog.html">Individual Java tests</a></p>
+<h2 id="verification-strategy">Verification strategy</h2>
+<p>Unit tests isolate contracts and edge cases; integration tests exercise cooperating modules; regression fixtures preserve previously observed behavior; independent oracles check objective, accounting and representation semantics; build verification checks compilation, test execution and coverage; consumer tests verify use of the packaged JAR. Checkpoint tests exercise continuity and rejection of invalid input. Coverage measures executed instrumentation points, not proof of correctness or scientific effectiveness.</p>
+<h2 id="fresh-windows-candidate-build">Fresh Windows candidate build</h2>
+<p>The December 9 Step 2 evidence contains 105 Surefire XML suites with <strong>1,024 passing invocations</strong>, zero failures, errors and skips. This is the optimized candidate, not the retained production baseline. The baseline has 1,022 historical passing tests (104 suites). Java 21, Maven Wrapper 3.9.6, target release 17. The fresh Maven build reported 12.967 seconds; this is build duration, not a performance benchmark.</p>
+<p><img alt="Candidate line and branch coverage" src="../../documentation/research-evidence/java-coverage.svg"/></p>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Counter</th>
+<th scope="col">Covered</th>
+<th scope="col">Missed</th>
+<th scope="col">Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INSTRUCTION</td>
+<td>28027</td>
+<td>784</td>
+<td>97.28%</td>
+</tr>
+<tr>
+<td>BRANCH</td>
+<td>2984</td>
+<td>330</td>
+<td>90.04%</td>
+</tr>
+<tr>
+<td>LINE</td>
+<td>4849</td>
+<td>116</td>
+<td>97.66%</td>
+</tr>
+<tr>
+<td>COMPLEXITY</td>
+<td>2205</td>
+<td>339</td>
+<td>86.67%</td>
+</tr>
+<tr>
+<td>METHOD</td>
+<td>836</td>
+<td>29</td>
+<td>96.65%</td>
+</tr>
+<tr>
+<td>CLASS</td>
+<td>142</td>
+<td>2</td>
+<td>98.61%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Gates: line ≥95%, branch ≥85%. Both passed. Test-source portability changes are isolated in the research candidate; the documentation baseline remains unchanged. See <a href="../../documentation/research-evidence/archives/maven-summary.json">Maven summary</a>, <a href="../../documentation/research-evidence/archives/windows-verification-status.json">verification disposition</a>, <a href="../../documentation/research-evidence/java-suite-results.csv">complete suite results</a> and <a href="../../documentation/research-evidence/java-test-results.csv">complete invocation results</a>.</p>
+<h2 id="coverage-by-package">Coverage by package</h2>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Package</th>
+<th scope="col">Line</th>
+<th scope="col">Branch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>com.rafaelgpq.jsga.util</td>
+<td>94.76%</td>
+<td>91.91%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.schema</td>
+<td>100.00%</td>
+<td>94.83%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.selection</td>
+<td>99.05%</td>
+<td>92.91%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.checkpoint</td>
+<td>94.50%</td>
+<td>89.16%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.problem</td>
+<td>46.58%</td>
+<td>40.38%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.recombine.crossover</td>
+<td>98.94%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.optimization.problems</td>
+<td>98.86%</td>
+<td>91.66%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.elitism</td>
+<td>100.00%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.model</td>
+<td>98.80%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.random</td>
+<td>100.00%</td>
+<td>91.67%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga</td>
+<td>98.12%</td>
+<td>80.54%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.init</td>
+<td>96.23%</td>
+<td>94.12%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.track</td>
+<td>100.00%</td>
+<td>84.62%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.track.impl</td>
+<td>100.00%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.core</td>
+<td>99.17%</td>
+<td>92.42%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.dpe</td>
+<td>98.40%</td>
+<td>89.39%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.recombine</td>
+<td>100.00%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.optimization</td>
+<td>98.57%</td>
+<td>91.86%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.recombine.mutation</td>
+<td>99.12%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.evaluation</td>
+<td>96.15%</td>
+<td>84.38%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.representation</td>
+<td>100.00%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.measure</td>
+<td>98.95%</td>
+<td>91.07%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.optimization.statistics</td>
+<td>100.00%</td>
+<td>97.73%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.diversity</td>
+<td>99.31%</td>
+<td>93.14%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.optimization.selection</td>
+<td>100.00%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.optimization.replacement</td>
+<td>100.00%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.report</td>
+<td>98.89%</td>
+<td>88.71%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.config</td>
+<td>99.18%</td>
+<td>92.22%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.analysis</td>
+<td>94.37%</td>
+<td>87.50%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.optimization.operator.permutation</td>
+<td>100.00%</td>
+<td>100.00%</td>
+</tr>
+<tr>
+<td>com.rafaelgpq.jsga.optimization.operator</td>
+<td>N/A</td>
+<td>N/A</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="all-105-test-suites">All 105 test suites</h2>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Suite</th>
+<th scope="col">Tests</th>
+<th scope="col">Failures</th>
+<th scope="col">Errors</th>
+<th scope="col">Skipped</th>
+<th scope="col">Exact candidate source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeterministicCrowdingIntegrationTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/DeterministicCrowdingIntegrationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GeneticOperatorIntegrationTest</td>
+<td>11</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/GeneticOperatorIntegrationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>MainSimulatorIsolationTest</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/MainSimulatorIsolationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>MainSimulatorProblemTest</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/MainSimulatorProblemTest.java">Source</a></td>
+</tr>
+<tr>
+<td>MainSimulatorRngTest</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/MainSimulatorRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>MainSimulatorTest</td>
+<td>11</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/MainSimulatorTest.java">Source</a></td>
+</tr>
+<tr>
+<td>PersistentIslandCheckpointTest</td>
+<td>30</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/PersistentIslandCheckpointTest.java">Source</a></td>
+</tr>
+<tr>
+<td>PersistentIslandIntegrationTest</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/PersistentIslandIntegrationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>PersistentIslandRunnerTest</td>
+<td>11</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/PersistentIslandRunnerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>TestPropertyFilesTest</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/TestPropertyFilesTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ConvergenceCheckerTest</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/analysis/ConvergenceCheckerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>CheckpointRoundTripTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/checkpoint/CheckpointRoundTripTest.java">Source</a></td>
+</tr>
+<tr>
+<td>FlagConfiguratorTest</td>
+<td>90</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/config/FlagConfiguratorTest.java">Source</a></td>
+</tr>
+<tr>
+<td>InputParserTest</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/config/InputParserTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DoneCheckerTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/core/DoneCheckerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>CrowdingRngTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/diversity/CrowdingRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DeterministicCrowdingTest</td>
+<td>11</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/diversity/DeterministicCrowdingTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DiversityStrategyTest</td>
+<td>14</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/diversity/DiversityStrategyTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RandomImmigrantsRngTest</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/diversity/RandomImmigrantsRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DPEConfigurationRngTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/dpe/DPEConfigurationRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DPEConfigurationTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/dpe/DPEConfigurationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DPEngineRngTest</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/dpe/DPEngineRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DPEngineTest</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/dpe/DPEngineTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ElitismHandlerTest</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/elitism/ElitismHandlerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>EvaluationAccountingContractTest</td>
+<td>9</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/evaluation/EvaluationAccountingContractTest.java">Source</a></td>
+</tr>
+<tr>
+<td>FitnessEvaluatorTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/evaluation/FitnessEvaluatorTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GoldenRunSphereTest</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/gaucsdcompat/GoldenRunSphereTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ManualInitializerTest</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/init/ManualInitializerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RandomInitializerTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/init/RandomInitializerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>MeasureEngineTest</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/measure/MeasureEngineTest.java">Source</a></td>
+</tr>
+<tr>
+<td>StatisticsSemanticsContractTest</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/measure/StatisticsSemanticsContractTest.java">Source</a></td>
+</tr>
+<tr>
+<td>PopulationFactoryTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/model/PopulationFactoryTest.java">Source</a></td>
+</tr>
+<tr>
+<td>SimpleIndividualTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/model/SimpleIndividualTest.java">Source</a></td>
+</tr>
+<tr>
+<td>SimplePopulationTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/model/SimplePopulationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>EvaluatedSolutionTest</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/EvaluatedSolutionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GeneticAlgorithmDomainIntegrationTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/GeneticAlgorithmDomainIntegrationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GeneticAlgorithmEvaluationBudgetTest</td>
+<td>17</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/GeneticAlgorithmEvaluationBudgetTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GeneticAlgorithmObjectiveDirectionTest</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/GeneticAlgorithmObjectiveDirectionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GeneticAlgorithmObservationTest</td>
+<td>14</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/GeneticAlgorithmObservationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GeneticAlgorithmOperatorContractTest</td>
+<td>9</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/GeneticAlgorithmOperatorContractTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GeneticAlgorithmParentSelectionTest</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/GeneticAlgorithmParentSelectionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GeneticAlgorithmReplacementTest</td>
+<td>23</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/GeneticAlgorithmReplacementTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GeneticAlgorithmSteadyStateTest</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/GeneticAlgorithmSteadyStateTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ObjectiveDirectionTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>OptimizationFrameworkTest</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/OptimizationFrameworkTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ProblemCatalogTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/ProblemCatalogTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ProblemCatalogVerificationTest</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/ProblemCatalogVerificationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>OrderedCrossoverTest</td>
+<td>16</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/operator/permutation/OrderedCrossoverTest.java">Source</a></td>
+</tr>
+<tr>
+<td>PartiallyMappedCrossoverTest</td>
+<td>12</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/operator/permutation/PartiallyMappedCrossoverTest.java">Source</a></td>
+</tr>
+<tr>
+<td>SwapMutationTest</td>
+<td>12</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/operator/permutation/SwapMutationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>IntegerAssignmentConsumerContractTest</td>
+<td>29</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentConsumerContractTest.java">Source</a></td>
+</tr>
+<tr>
+<td>IntegerAssignmentOperatorCharacterizationTest</td>
+<td>43</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperatorCharacterizationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>IntegerAssignmentOperatorsTest</td>
+<td>13</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperatorsTest.java">Source</a></td>
+</tr>
+<tr>
+<td>IntegerAssignmentRunCharacterizationTest</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentRunCharacterizationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>OptimizationProblemsTest</td>
+<td>17</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/OptimizationProblemsTest.java">Source</a></td>
+</tr>
+<tr>
+<td>PermutationNQueensProblemTest</td>
+<td>17</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/PermutationNQueensProblemTest.java">Source</a></td>
+</tr>
+<tr>
+<td>PermutationTspProblemTest</td>
+<td>16</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/PermutationTspProblemTest.java">Source</a></td>
+</tr>
+<tr>
+<td>PermutationVehicleRoutingProblemTest</td>
+<td>13</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/PermutationVehicleRoutingProblemTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RealVectorConsumerContractTest</td>
+<td>18</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/RealVectorConsumerContractTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RealVectorContinuousProblemTest</td>
+<td>12</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/RealVectorContinuousProblemTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RealVectorNeuralNetworkProblemTest</td>
+<td>12</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/RealVectorNeuralNetworkProblemTest.java">Source</a></td>
+</tr>
+<tr>
+<td>TspProblemLocalSearchTest</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/TspProblemLocalSearchTest.java">Source</a></td>
+</tr>
+<tr>
+<td>VehicleRoutingProblemCapacityTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/problems/VehicleRoutingProblemCapacityTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GenerationalReplacementTest</td>
+<td>15</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacementTest.java">Source</a></td>
+</tr>
+<tr>
+<td>SteadyStateReplacementTest</td>
+<td>12</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java">Source</a></td>
+</tr>
+<tr>
+<td>LinearRankParentSelectionTest</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/selection/LinearRankParentSelectionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RouletteParentSelectionTest</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/selection/RouletteParentSelectionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>StochasticUniversalParentSelectionTest</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/selection/StochasticUniversalParentSelectionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>TournamentParentSelectionTest</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/selection/TournamentParentSelectionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ObjectiveStatisticsTest</td>
+<td>18</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatisticsTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ParameterizedProblemTest</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/problem/ParameterizedProblemTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ProblemTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/problem/ProblemTest.java">Source</a></td>
+</tr>
+<tr>
+<td>StatefulRandomTest</td>
+<td>9</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/random/StatefulRandomTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RecombinationRngTest</td>
+<td>18</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/core/RecombinationRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RecombinationTest</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/core/RecombinationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>CrossoverFactoryRngTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/crossover/CrossoverFactoryRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>CrossoverOperatorTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/crossover/CrossoverOperatorTest.java">Source</a></td>
+</tr>
+<tr>
+<td>OnePointCrossoverRngTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>TwoPointCrossoverRngTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossoverRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>UniformCrossoverRngTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>BinaryMutationRngTest</td>
+<td>14</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/mutation/BinaryMutationRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GaussianMutationRngTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/mutation/GaussianMutationRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>MutationFactoryRngTest</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/mutation/MutationFactoryRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>MutationOperatorTest</td>
+<td>14</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/recombine/mutation/MutationOperatorTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GaOutputWriterTest</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/report/GaOutputWriterTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ReportGeneratorTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/report/ReportGeneratorTest.java">Source</a></td>
+</tr>
+<tr>
+<td>IntegerAssignmentTest</td>
+<td>24</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/representation/IntegerAssignmentTest.java">Source</a></td>
+</tr>
+<tr>
+<td>PermutationTest</td>
+<td>13</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/representation/PermutationTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RealVectorTest</td>
+<td>9</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/representation/RealVectorTest.java">Source</a></td>
+</tr>
+<tr>
+<td>SchemaAnalyzerTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>FitnessWeightedSelectorTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/selection/FitnessWeightedSelectorTest.java">Source</a></td>
+</tr>
+<tr>
+<td>FitnessWeightsTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java">Source</a></td>
+</tr>
+<tr>
+<td>GapHandlerTest</td>
+<td>13</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/selection/GapHandlerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>RankSelectorRngConsumptionTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/selection/RankSelectorRngConsumptionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>ScriptedRandomGeneratorTest</td>
+<td>17</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/selection/ScriptedRandomGeneratorTest.java">Source</a></td>
+</tr>
+<tr>
+<td>SelectionWeightsTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/selection/SelectionWeightsTest.java">Source</a></td>
+</tr>
+<tr>
+<td>StochasticUniversalSamplingSelectorRngConsumptionTest</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/selection/StochasticUniversalSamplingSelectorRngConsumptionTest.java">Source</a></td>
+</tr>
+<tr>
+<td>BestSetManagerTest</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/track/BestSetManagerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>BasicStatsTrackerTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/track/impl/BasicStatsTrackerTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DummyStatsTest</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/track/impl/DummyStatsTest.java">Source</a></td>
+</tr>
+<tr>
+<td>BestIndividualPrinterTest</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/util/BestIndividualPrinterTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DebugUtilsTest</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/util/DebugUtilsTest.java">Source</a></td>
+</tr>
+<tr>
+<td>DecodeUtilsRngTest</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/util/DecodeUtilsRngTest.java">Source</a></td>
+</tr>
+<tr>
+<td>EncodingUtilitiesTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/util/EncodingUtilitiesTest.java">Source</a></td>
+</tr>
+<tr>
+<td>LogManagerTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><a href="../../documentation/research-evidence/test-source/com/rafaelgpq/jsga/util/LogManagerTest.java">Source</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="other-recovered-verification">Other recovered verification</h2>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Check</th>
+<th scope="col">Evidence and result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Candidate source compilation</td>
+<td>132 production files; baseline 129, JDK 21 targeting 17</td>
+</tr>
+<tr>
+<td>Fixture portability</td>
+<td>12 LF + 12 simulated CRLF assertions passed; initial POSIX locale probe failed, UTF-8 corrected environment</td>
+</tr>
+<tr>
+<td>GAucsd golden fixture</td>
+<td>US and German locale output exact after correction; bounded compatibility only</td>
+</tr>
+<tr>
+<td>JAR external consumer</td>
+<td>30 configurations, JAR-only classpath, matching archived result</td>
+</tr>
+<tr>
+<td>Offline suites</td>
+<td>175 R12 + bridge tests and 73 R16 tests, overlapping suites, not additive unique coverage</td>
+</tr>
+<tr>
+<td>Documentation behavior</td>
+<td>236 original executable token streams and 155 compiled class files matched without debug metadata in Step 3; not fresh Maven acceptance</td>
+</tr>
+</tbody>
+</table></div>
+<p>For historical phase reports see <a href="13-verification-history.html">development history</a>. Native instrumentation is separately classified in <a href="14-native-instrumentation-evidence.html">native research</a>. No tests were rerun in this evidence-documentation addition.</p>
+<h2 id="retained-production-baseline--prior-docfix-verification">Retained production baseline — prior DOCFIX verification</h2>
+<p>On December 9 the MacBook verification of the DOCFIX documentation edition passed 1,022 tests in 104 suites, with zero failures, errors and skips; 4,754/4,827 lines (98.49%) and 2,894/3,183 branches (90.92%) were covered. This differs from the optimized-candidate figures above. The <a href="../../documentation/evidence/checkpoint-L/prior-baseline-suites.csv">prior baseline suite register</a>, <a href="../../documentation/evidence/checkpoint-L/prior-baseline-tests.csv">individual invocation register</a> and <a href="../../documentation/evidence/checkpoint-L/previous-docfix-local-status.json">local status</a> preserve that result. The final L revised source requires its own fresh local run; these are not new results.</p>
+</article><footer class="page-footer"><span><strong>JSGA · By Rafael Padron</strong><br>Private documentation · Frozen implementation</span><a href="../maintainer/STEP3-STATUS.html">Review status & limitations</a></footer></main><aside class="outline" aria-label="Page outline"><nav aria-label="On this page" class="toc"><strong>On this page</strong><ul><li><a href="#verification-strategy">Verification strategy</a></li><li><a href="#fresh-windows-candidate-build">Fresh Windows candidate build</a></li><li><a href="#coverage-by-package">Coverage by package</a></li><li><a href="#all-105-test-suites">All 105 test suites</a></li><li><a href="#other-recovered-verification">Other recovered verification</a></li><li><a href="#retained-production-baseline--prior-docfix-verification">Retained production baseline — prior DOCFIX verification</a></li></ul></nav><p class="outline-note">Read the examples alongside the source and API contracts.</p></aside></div><script src="../search-index.js"></script><script src="../search.js"></script><script src="../ui.js"></script></body></html>

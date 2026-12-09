@@ -11,12 +11,21 @@ import java.util.function.IntPredicate;
 import java.util.function.DoublePredicate;
 
 /**
- * Loads and manages runtime flags and parameters from jsga.properties.
+ * Loads Java Properties and validates packed-simulator configuration. Typed getters trim values and reject malformed numeric and Boolean input rather than silently using defaults. Validation checks known settings and mode compatibility, not every possible unknown key or all runtime I/O conditions.
  */
 public class FlagConfigurator {
 
+    /**
+     * Loaded key-value configuration; retained privately after construction.
+     */
     private final Properties props;
 
+    /**
+     * Loads the file through Properties.load(InputStream), using its ISO-8859-1 and Unicode-escape conventions. Does not perform semantic validation until validate is called.
+     * @param configPath nonblank filename
+     * @throws IOException for read failure
+     * @throws IllegalArgumentException for blank path or malformed property escapes
+     */
     public FlagConfigurator(String configPath) throws IOException {
         if (configPath == null || configPath.trim().isEmpty()) {
             throw new IllegalArgumentException("Configuration path must not be empty.");
@@ -27,6 +36,13 @@ public class FlagConfigurator {
         }
     }
 
+    /**
+     * Parses a trimmed signed decimal int or the supplied fallback if absent.
+     * @param key property identifier
+     * @param defaultValue fallback when absent
+     * @return parsed integer
+     * @throws IllegalArgumentException for malformed or out-of-range integer
+     */
     public int getInt(String key, int defaultValue) {
         try {
             return Integer.parseInt(getString(key, Integer.toString(defaultValue)));
@@ -35,6 +51,13 @@ public class FlagConfigurator {
         }
     }
 
+    /**
+     * Parses a trimmed signed decimal long or the supplied fallback if absent.
+     * @param key property identifier
+     * @param defaultValue fallback when absent
+     * @return parsed long
+     * @throws IllegalArgumentException for malformed or out-of-range long
+     */
     public long getLong(String key, long defaultValue) {
         try {
             return Long.parseLong(getString(key, Long.toString(defaultValue)));
@@ -43,6 +66,13 @@ public class FlagConfigurator {
         }
     }
 
+    /**
+     * Parses a finite Java double; NaN and infinity are rejected even when syntactically valid.
+     * @param key property identifier
+     * @param defaultValue fallback when absent
+     * @return finite numeric value
+     * @throws IllegalArgumentException for malformed or nonfinite value
+     */
     public double getDouble(String key, double defaultValue) {
         try {
             double value = Double.parseDouble(getString(key, Double.toString(defaultValue)));
@@ -55,6 +85,13 @@ public class FlagConfigurator {
         }
     }
 
+    /**
+     * Accepts only true or false ignoring case after trimming; malformed present values are not treated as false.
+     * @param key property identifier
+     * @param defaultValue fallback when absent
+     * @return parsed Boolean
+     * @throws IllegalArgumentException for other values
+     */
     public boolean getBoolean(String key, boolean defaultValue) {
         String value = getString(key, Boolean.toString(defaultValue)).toLowerCase(Locale.ROOT);
         if ("true".equals(value)) return true;
@@ -62,15 +99,19 @@ public class FlagConfigurator {
         throw new IllegalArgumentException("Invalid value for '" + key + "': expected true or false.");
     }
 
+    /**
+     * Returns the trimmed configured string or trimmed fallback; an explicitly empty property remains empty.
+     * @param key property identifier
+     * @param defaultValue fallback when absent
+     * @return trimmed value
+     */
     public String getString(String key, String defaultValue) {
         return props.getProperty(key, defaultValue).trim();
     }
 
     /**
-     * Validates the runtime settings consumed by the simulator before any run state is created.
-     * The diversity selector accepts both {@code consensus_replacement} and its legacy alias
-     * {@code crowding}, with the same {@code crowding.similarity.threshold} setting.
-     * The opt-in {@code deterministic_crowding} selector has its own packed MaxOnes constraints.
+     * Validates positive dimensions, operator choices and rates, initialization, enabled feature prerequisites, restart compatibility, termination settings and diversity-mode restrictions. Does not execute a run or prove files can be opened. Ordinary restart rejects DPE, schema and unsupported history-dependent termination combinations.
+     * @throws IllegalArgumentException for invalid or incompatible settings
      */
     public void validate() {
         int populationSize = getInt("population.size", Constants.DEFAULT_POPSIZE);
@@ -263,6 +304,13 @@ public class FlagConfigurator {
         }
     }
 
+    /**
+     * Enforces packed MaxOnes deterministic crowding restrictions, full gap and exact manual genome count. Disallows adaptive mutation, elitism, sharing, DPE, schema, checkpoint/restart and early termination.
+     * @param populationSize configured total size
+     * @param initializationType normalized mode
+     * @param mutationType normalized mutation identifier
+     * @throws IllegalArgumentException for unsupported combination
+     */
     private void validateDeterministicCrowding(int populationSize, String initializationType, String mutationType) {
         String mode = "deterministic_crowding";
         requireChoice("diversity.enabled", Boolean.toString(getBoolean("diversity.enabled", false)), "true");
@@ -292,6 +340,15 @@ public class FlagConfigurator {
         isTraceEnabled();
     }
 
+    /**
+     * Enforces packed MaxOnes persistent-island restrictions: tournament selection, one-point crossover, bitflip or Gaussian mutation, full gap, legal island count and migration size, exact manual genome count, and disabled incompatible reporting and termination features. The runner also validates migration interval and state at runtime.
+     * @param populationSize configured total size
+     * @param initializationType normalized mode
+     * @param selectionType normalized selection identifier
+     * @param crossoverType normalized crossover identifier
+     * @param mutationType normalized mutation identifier
+     * @throws IllegalArgumentException for unsupported combination
+     */
     private void validatePersistentIslands(int populationSize, String initializationType, String selectionType,
                                            String crossoverType, String mutationType) {
         requireChoice("diversity.enabled", Boolean.toString(getBoolean("diversity.enabled", false)), "true");
@@ -324,16 +381,36 @@ public class FlagConfigurator {
         isTraceEnabled();
     }
 
+    /**
+     * Rejects an enabled Boolean setting for persistent islands.
+     * @param key property identifier
+     * @param defaultValue fallback when absent
+     * @throws IllegalArgumentException when enabled or malformed
+     */
     private void requireDisabled(String key, boolean defaultValue) {
         requireDisabled(key, defaultValue, "persistent_islands");
     }
 
+    /**
+     * Rejects an enabled Boolean setting for the named restricted mode.
+     * @param key property identifier
+     * @param defaultValue fallback when absent
+     * @param mode mode name for diagnostic
+     * @throws IllegalArgumentException when enabled or malformed
+     */
     private void requireDisabled(String key, boolean defaultValue, String mode) {
         if (getBoolean(key, defaultValue)) {
             throw new IllegalArgumentException("Configuration '" + key + "' must be disabled in " + mode + ".");
         }
     }
 
+    /**
+     * Requires exact equality with one of the supplied normalized identifiers.
+     * @param key property identifier
+     * @param value candidate value
+     * @param choices supported identifiers
+     * @throws IllegalArgumentException if no choice matches
+     */
     private static void requireChoice(String key, String value, String... choices) {
         for (String choice : choices) {
             if (choice.equals(value)) return;
@@ -342,18 +419,42 @@ public class FlagConfigurator {
                 + "'. Expected one of " + String.join(", ", choices) + ".");
     }
 
+    /**
+     * Tests a parsed integer against a caller-defined predicate.
+     * @param key property identifier
+     * @param value parsed integer
+     * @param predicate admissibility rule
+     * @param requirement diagnostic requirement
+     * @throws IllegalArgumentException if the predicate rejects
+     */
     private static void requireIntRange(String key, int value, IntPredicate predicate, String requirement) {
         if (!predicate.test(value)) {
             throw new IllegalArgumentException("Invalid value for '" + key + "': " + value + "; " + requirement + ".");
         }
     }
 
+    /**
+     * Tests a parsed double against a caller-defined predicate; finiteness is checked by the getter.
+     * @param key property identifier
+     * @param value parsed double
+     * @param predicate admissibility rule
+     * @param requirement diagnostic requirement
+     * @throws IllegalArgumentException if the predicate rejects
+     */
     private static void requireDoubleRange(String key, double value, DoublePredicate predicate, String requirement) {
         if (!predicate.test(value)) {
             throw new IllegalArgumentException("Invalid value for '" + key + "': " + value + "; " + requirement + ".");
         }
     }
 
+    /**
+     * Tests a parsed long against a caller-defined predicate.
+     * @param key property identifier
+     * @param value parsed long
+     * @param predicate admissibility rule
+     * @param requirement diagnostic requirement
+     * @throws IllegalArgumentException if the predicate rejects
+     */
     private static void requireLongRange(String key, long value,
                                          java.util.function.LongPredicate predicate, String requirement) {
         if (!predicate.test(value)) {
@@ -361,23 +462,45 @@ public class FlagConfigurator {
         }
     }
 
+    /**
+     * Constructs a property-specific exception preserving the original parse failure.
+     * @param key property identifier
+     * @param cause failed numeric conversion
+     * @return exception for the caller to throw
+     */
     private static IllegalArgumentException invalidValue(String key, NumberFormatException cause) {
         return new IllegalArgumentException("Invalid numeric value for '" + key + "'.", cause);
     }
 
     // Standard GA Option Flags
+    /**
+     * Reads trace, default false, through strict Boolean parsing.
+     * @return whether trace is enabled
+     */
     public boolean isTraceEnabled() {
         return getBoolean("trace", false);
     }
 
+    /**
+     * Reads log, default false, through strict Boolean parsing; this getter alone does not create logs.
+     * @return configured log flag
+     */
     public boolean isLogEnabled() {
         return getBoolean("log", false);
     }
 
+    /**
+     * Reads best, default true, through strict Boolean parsing.
+     * @return configured best flag
+     */
     public boolean isBestEnabled() {
         return getBoolean("best", true);
     }
 
+    /**
+     * Reads the trimmed legacy options string.
+     * @return configured options or the compatibility default
+     */
     public String getOptions() {
         return getString("options", Constants.DEFAULT_OPTIONS);
     }

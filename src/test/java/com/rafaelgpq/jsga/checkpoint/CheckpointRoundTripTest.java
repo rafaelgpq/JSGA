@@ -14,11 +14,21 @@ import java.util.Arrays;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Ordinary checkpoint format tests for packed genomes, both fitness fields, dirty flags, optional RNG/evaluation state, legacy records and malformed-input rejection. Distinct from persistent-island codec tests.
+ */
 class CheckpointRoundTripTest {
 
+    /**
+     * JUnit-managed temporary directory isolating file fixtures from the working repository.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Writes two 13-bit members with differing dirty flags and raw/adjusted scores, then checks size, exact byte arrays, both scores and flags after reading.
+     * @throws IOException for file failure
+     */
     @Test
     void roundTripsPackedGenomesFitnessAndEvaluationState() throws IOException {
         Population population = PopulationFactory.create(2, 13);
@@ -40,6 +50,10 @@ class CheckpointRoundTripTest {
         }
     }
 
+    /**
+     * Reads a three-field legacy record with genome 101 and score -2.5, requiring packed byte 05, matching raw score and clean state.
+     * @throws IOException for file failure
+     */
     @Test
     void readsLegacyThreeFieldPopulationRecords() throws IOException {
         Path path = tempDir.resolve("legacy.txt");
@@ -52,6 +66,10 @@ class CheckpointRoundTripTest {
         assertThat(restored.needsEvaluation()).isFalse();
     }
 
+    /**
+     * Writes generation four, evaluation count 19 and four-long RNG snapshot with cached Gaussian 0.25; checks exact metadata and genome after reading.
+     * @throws IOException for file failure
+     */
     @Test
     void roundTripsRandomSnapshotAndEvaluationCount() throws IOException {
         Population population = PopulationFactory.create(1, 2);
@@ -71,6 +89,10 @@ class CheckpointRoundTripTest {
         assertThat(state.getPopulation().get(0).getGene()).containsExactly((byte) 3);
     }
 
+    /**
+     * Rejects missing population section, nonbinary genome and fewer members than requested with specific diagnostics.
+     * @throws IOException for fixture writing failure
+     */
     @Test
     void rejectsMissingTruncatedAndMalformedPopulationRecords() throws IOException {
         Path missing = tempDir.resolve("missing.txt");
@@ -92,6 +114,10 @@ class CheckpointRoundTripTest {
                 .hasMessageContaining("expected 2");
     }
 
+    /**
+     * Rejects blank paths, invalid requested sizes, malformed or negative generation/evaluation counts, absent generation, excess members, invalid RNG shapes or state, and malformed fitness or dirty tokens.
+     * @throws IOException for fixture failure
+     */
     @Test
     void rejectsInvalidCheckpointHeadersPopulationAndRandomState() throws IOException {
         CheckpointReader reader = new CheckpointReader();
@@ -128,6 +154,9 @@ class CheckpointRoundTripTest {
         assertCheckpointInvalid("Generation: 1\nPopulation:\n01 0 nope 0\n", "Invalid numeric state");
     }
 
+    /**
+     * Rejects invalid generation, empty/null populations, blank path, invalid counters, nonfinite saved values and malformed DPE rows before writing.
+     */
     @Test
     void rejectsInvalidCheckpointWriterState() {
         Population population = PopulationFactory.create(1, 8);
@@ -162,6 +191,12 @@ class CheckpointRoundTripTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Writes a hash-named invalid fixture and requires IOException containing the requested diagnostic.
+     * @param contents checkpoint text
+     * @param expectedMessage diagnostic fragment
+     * @throws IOException for fixture failure
+     */
     private void assertCheckpointInvalid(String contents, String expectedMessage) throws IOException {
         Path path = tempDir.resolve("invalid-" + Math.abs(contents.hashCode()) + ".txt");
         Files.writeString(path, contents);
@@ -170,6 +205,14 @@ class CheckpointRoundTripTest {
                 .hasMessageContaining(expectedMessage);
     }
 
+    /**
+     * Sets a detached copy of packed bytes and explicitly supplies both score fields and dirty flag.
+     * @param individual fixture member
+     * @param gene packed bytes
+     * @param fitness adjusted score
+     * @param rawFitness raw objective
+     * @param needsEvaluation dirty flag
+     */
     private static void set(Individual individual, byte[] gene, double fitness,
                             double rawFitness, boolean needsEvaluation) {
         individual.setGene(Arrays.copyOf(gene, gene.length));

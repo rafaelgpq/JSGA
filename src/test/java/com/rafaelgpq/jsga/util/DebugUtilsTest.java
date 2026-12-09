@@ -14,9 +14,15 @@ import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Checks human-readable packed-genome, population and archive diagnostics, including empty structures.
+ */
 @ResourceLock(Resources.SYSTEM_OUT)
 class DebugUtilsTest {
 
+    /**
+     * Requires correct logical-width rendering for partial and multiple bytes and checks comparison and generation output fragments for known scores.
+     */
     @Test
     void rendersLogicalBitsAndPrintsGenerationComparisons() {
         Population previous = population(new byte[]{(byte) 0b10000101}, 3.0);
@@ -39,6 +45,9 @@ class DebugUtilsTest {
                 "Generation 7 population", "[0] 101  Fitness: 3.00");
     }
 
+    /**
+     * Captures empty-population comparison and print calls and requires the report headings without failure.
+     */
     @Test
     void handlesEmptyPopulationWhenPrintingOrComparing() {
         Population empty = PopulationFactory.create(0, 8);
@@ -56,6 +65,9 @@ class DebugUtilsTest {
                 .contains("Comparison of Populations", "Generation 0 population");
     }
 
+    /**
+     * Saves candidates at scores -2 and -5 with known generation/trial provenance and checks the ranked report and overall best line.
+     */
     @Test
     void printBestSetRendersRankedArchiveAndOverallChampion() {
         BestSetManager bestSet = new BestSetManager(5, true);
@@ -80,6 +92,9 @@ class DebugUtilsTest {
                 "Overall best: 101  Fitness: -5.000000  (found at generation 1, trial 20)");
     }
 
+    /**
+     * Requires the archive heading and no-individuals message for an empty archive.
+     */
     @Test
     void printBestSetHandlesAnEmptyArchive() {
         BestSetManager bestSet = new BestSetManager(5, true);
@@ -96,6 +111,12 @@ class DebugUtilsTest {
                 .contains("BEST SOLUTIONS FOUND", "(no individuals were recorded)");
     }
 
+    /**
+     * Builds a single-member population of logical width three with supplied packed bytes and fitness.
+     * @param gene packed fixture
+     * @param fitness adjusted score
+     * @return test population
+     */
     private static Population population(byte[] gene, double fitness) {
         Population population = PopulationFactory.create(1, 3);
         population.get(0).setGene(gene);
@@ -103,6 +124,12 @@ class DebugUtilsTest {
         return population;
     }
 
+    /**
+     * Returns the member of a newly constructed one-member fixture.
+     * @param gene packed fixture
+     * @param fitness adjusted score
+     * @return test individual
+     */
     private static Individual individual(byte[] gene, double fitness) {
         Population population = population(gene, fitness);
         return population.get(0);

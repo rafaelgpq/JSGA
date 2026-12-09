@@ -6,8 +6,15 @@ import com.rafaelgpq.jsga.problem.ProblemFactory;
 
 import java.util.Locale;
 
+/**
+ * Console summary of selected packed-simulator properties and defaults. Uses root locale for numerical formatting and does not enumerate every accepted property.
+ */
 public class InputPrinter {
 
+    /**
+     * Prints the configured problem, population, genome length, initialization, generation limit, selection, variation rates, elitism, seed, trial/stagnation limits and DPE enable flag. Does not change configuration.
+     * @param config property accessor for the run
+     */
     public static void printConfiguration(FlagConfigurator config) {
         System.out.println("\n====== GA CONFIGURATION ======");
         System.out.printf(Locale.ROOT, "      Problem = %s%n",

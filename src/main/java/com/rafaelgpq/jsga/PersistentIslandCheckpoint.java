@@ -25,16 +25,41 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 
-/** Canonical version-1 checkpoint codec for packed MaxOnes islands. */
+/**
+ * Version-one persistent packed MaxOnes island checkpoint codec. Canonical LF-delimited ASCII-compatible records preserve parameters, initialization fingerprint, epoch, local RNG state, discovery history and clean survivors. SHA-256 checks record integrity, not authenticity. Reader and writer verify score/genome and state consistency; exact restart is supported only for this restricted policy. Output uses sibling temporary files and requires atomic replacement support.
+ */
 final class PersistentIslandCheckpoint {
+    /**
+     * Exact format header and version marker.
+     */
     private static final String MAGIC = "JSGA_PERSISTENT_ISLANDS 1";
+    /**
+     * Maximum character count of bounded metadata records; genome-bearing records have a separate width-dependent limit.
+     */
     private static final int METADATA_LIMIT = 512;
 
+    /**
+     * Configured island policy against which serialized state is checked.
+     */
     private final Settings settings;
+    /**
+     * Immutable copy of the optional ordered manual genome list; null denotes random initialization.
+     */
     private final List<String> manualGenes;
+    /**
+     * Canonical parameter record identifying the packed MaxOnes policy, dimensions, seed, migration and genetic operator settings.
+     */
     private final String parameters;
+    /**
+     * Canonical initialization record with random marker or SHA-256 of ordered LF-terminated manual genomes.
+     */
     private final String initialization;
 
+    /**
+     * Builds canonical parameter and initialization records for the expected settings. Copies manual genome list and hashes its exact ordered text.
+     * @param settings validated island policy
+     * @param manualGenes optional ordered manual genomes, null for random initialization
+     */
     PersistentIslandCheckpoint(Settings settings, List<String> manualGenes) {
         this.settings = settings;
         this.manualGenes = manualGenes == null ? null : List.copyOf(manualGenes);
@@ -51,7 +76,13 @@ final class PersistentIslandCheckpoint {
         }
     }
 
-    /** Decodes and checks every record before constructing a live runner. */
+    /**
+     * Reads and validates the versioned checkpoint against configured parameters and initialization. Checks epoch range, ordered island states, evaluation totals, best-history consistency, body digest and exact end of file before restoring the runner. Does not write the input file.
+     * @param path incoming checkpoint
+     * @param targetEpoch maximum permissible restored epoch
+     * @return restored completed-boundary runner
+     * @throws IOException for incompatible, malformed or unreadable checkpoint
+     */
     PersistentIslandRunner read(Path path, int targetEpoch) throws IOException {
         try (InputStream input = new BufferedInputStream(Files.newInputStream(path))) {
             Records records = new Records(input);
@@ -80,6 +111,14 @@ final class PersistentIslandCheckpoint {
         }
     }
 
+    /**
+     * Reads one ordered island record, local four-long RNG snapshot, discovery record and exact local member count. Reconstructs clean packed individuals; validateIsland subsequently checks semantic consistency.
+     * @param records bounded canonical record reader
+     * @param id expected island ID
+     * @param epoch checkpoint completed epoch
+     * @return decoded island state
+     * @throws IOException for malformed records
+     */
     private RestoredIsland readIsland(Records records, int id, int epoch) throws IOException {
         String[] island = records.fields("ISLAND", 4, METADATA_LIMIT);
         int size = settings.islandSize(id);
@@ -109,7 +148,14 @@ final class PersistentIslandCheckpoint {
         return new RestoredIsland(new SimplePopulation(members), state, evaluations, history);
     }
 
-    /** Preflights the output path without touching it. An existing path must be the verified restart path. */
+    /**
+     * Resolves the real parent directory and rejects symbolic-link destinations, configuration aliases and existing files other than the verified restart path. A separate new output is supported without changing the restart input.
+     * @param path requested output file
+     * @param config actual configuration file
+     * @param verifiedRestart optional successfully read restart path
+     * @return stateful validated output destination
+     * @throws IOException for invalid or inaccessible paths
+     */
     Output output(Path path, Path config, Path verifiedRestart) throws IOException {
         Path absolute = path.toAbsolutePath().normalize();
         require(absolute.getParent() != null, "checkpoint.file must identify a file.");
@@ -127,16 +173,34 @@ final class PersistentIslandCheckpoint {
         return new Output(target, exists);
     }
 
-    /** Publishes complete boundaries atomically. The caller owns the destination for the run. */
+    /**
+     * A validated destination tracking whether the writer already owns the target. Each write rechecks destination availability before atomic replacement; caller must not concurrently manipulate these paths.
+     */
     final class Output {
+        /**
+         * Normalized target beneath the resolved parent directory.
+         */
         private final Path target;
+        /**
+         * Whether the target is the verified restart file or has already been written by this output instance.
+         */
         private boolean ownsTarget;
 
+        /**
+         * Stores the validated destination and initial ownership status.
+         * @param target resolved destination
+         * @param ownsTarget true only for previously verified existing destination
+         */
         private Output(Path target, boolean ownsTarget) {
             this.target = target;
             this.ownsTarget = ownsTarget;
         }
 
+        /**
+         * Writes a fully validated boundary to a sibling temporary file, rechecks that the target is not a symlink or an unowned existing file, then atomically replaces it. No non-atomic fallback is used; temporary file is deleted on exit.
+         * @param boundary completed detached snapshot
+         * @throws IOException for state validation or file failure
+         */
         void write(Boundary boundary) throws IOException {
             Path temporary = Files.createTempFile(target.getParent(), ".jsga-islands-", ".tmp");
             try {
@@ -153,6 +217,12 @@ final class PersistentIslandCheckpoint {
         }
     }
 
+    /**
+     * Serializes canonical records in ascending island and slot order while hashing LF-terminated body records. Validates local state, aggregate evaluation total and historical best consistency, then writes the END digest outside the hashed body.
+     * @param writer open temporary-file writer
+     * @param boundary completed snapshot
+     * @throws IOException for invalid state or output failure
+     */
     private void writeBoundary(BufferedWriter writer, Boundary boundary) throws IOException {
         int epoch = boundary.completedEpoch();
         require(epoch >= 0 && boundary.islands().size() == settings.islandCount(), "Invalid checkpoint boundary shape.");
@@ -180,6 +250,14 @@ final class PersistentIslandCheckpoint {
         writer.write("END " + HexFormat.of().formatHex(digest.digest()) + "\n");
     }
 
+    /**
+     * Writes one validated island's ID, size and evaluation count, RNG snapshot, historical best and each current survivor. All body lines contribute to the checksum.
+     * @param writer open output
+     * @param digest running body checksum
+     * @param id island ID
+     * @param island validated state
+     * @throws IOException for write failure
+     */
     private void writeIsland(BufferedWriter writer, MessageDigest digest, int id, RestoredIsland island)
             throws IOException {
         writeLine(writer, digest, "ISLAND " + id + " " + island.population().size() + " " + island.evaluations());
@@ -194,6 +272,14 @@ final class PersistentIslandCheckpoint {
         }
     }
 
+    /**
+     * Validates size and evaluation bounds, RNG shape, draw-count/state relation to the derived seed, cache rules and epoch-zero draw count. Recomputes historical and member scores, validates discovery provenance and local best consistency before migration; checks manual initialization where applicable. These checks constrain state consistency but do not replay the entire evolutionary history.
+     * @param island decoded or captured local state
+     * @param id expected island ID
+     * @param epoch completed epoch
+     * @return smallest current member score
+     * @throws IOException for inconsistent state
+     */
     private int validateIsland(RestoredIsland island, int id, int epoch) throws IOException {
         int size = settings.islandSize(id);
         require(island.population().size() == size, "Invalid checkpoint ISLAND population size at island " + id + ".");
@@ -241,6 +327,13 @@ final class PersistentIslandCheckpoint {
         return minimum;
     }
 
+    /**
+     * Checks the configured manual slice and its first best. At epoch zero every member must match the initial genome; a later historical best must strictly improve on the initial minimum, or equal the exact initial discovery record if found at epoch zero.
+     * @param island local state
+     * @param id expected island ID
+     * @param epoch completed epoch
+     * @throws IOException for inconsistent manual initialization or history
+     */
     private void validateManualHistory(RestoredIsland island, int id, int epoch) throws IOException {
         int base = settings.populationSize() / settings.islandCount();
         int offset = id * base + Math.min(id, settings.populationSize() % settings.islandCount());
@@ -261,6 +354,13 @@ final class PersistentIslandCheckpoint {
                 "Checkpoint BEST is inconsistent with manual INIT.");
     }
 
+    /**
+     * Checks logical width, packed byte count, zero padding and clean evaluation state. Independently counts one bits and requires stored and raw fitness to equal the negated count.
+     * @param member candidate member
+     * @param slot local slot for diagnostics
+     * @return recomputed raw MaxOnes score
+     * @throws IOException for inconsistent genome or fitness
+     */
     private int validateMember(Individual member, int slot) throws IOException {
         byte[] gene = member.getGene();
         int slop = settings.geneLength() % Byte.SIZE;
@@ -277,15 +377,32 @@ final class PersistentIslandCheckpoint {
         return -ones;
     }
 
+    /**
+     * Requires at least the initialization size evaluations and at most size times epoch plus one, using long arithmetic for the product.
+     * @param size local population size
+     * @param epoch completed epoch
+     * @param evaluations cumulative local objective evaluations
+     * @throws IOException for counts outside the bounds
+     */
     private static void validateEvaluations(int size, int epoch, long evaluations) throws IOException {
         // The largest possible product of these int-sized dimensions fits in a long.
         require(evaluations >= size && evaluations <= size * (epoch + 1L), "Invalid checkpoint ISLAND evaluations.");
     }
 
+    /**
+     * Computes the ceiling of logical genome width divided by eight using long arithmetic.
+     * @return packed byte count
+     */
     private int byteCount() {
         return (int) ((settings.geneLength() + 7L) / Byte.SIZE);
     }
 
+    /**
+     * Validates a logical binary string of configured width and packs it least-significant-bit first within each byte, with zero padding.
+     * @param bits logical genome text
+     * @return independent packed genome
+     * @throws IOException for incorrect length or nonbinary digit
+     */
     private byte[] pack(String bits) throws IOException {
         require(bits.length() == settings.geneLength(), "Invalid checkpoint MEMBER genome length.");
         byte[] packed = new byte[byteCount()];
@@ -299,6 +416,13 @@ final class PersistentIslandCheckpoint {
         return packed;
     }
 
+    /**
+     * Validates the logical genome text and computes the negative count of one bits independently of the evaluator.
+     * @param bits logical genome text
+     * @param record record name for diagnostics
+     * @return raw integer MaxOnes score
+     * @throws IOException for malformed genome
+     */
     private int score(String bits, String record) throws IOException {
         require(bits.length() == settings.geneLength(), "Invalid checkpoint " + record + " genome length.");
         int raw = 0;
@@ -313,16 +437,35 @@ final class PersistentIslandCheckpoint {
         return raw;
     }
 
+    /**
+     * Formats a rate using canonical hexadecimal double text; normalizes either signed zero to positive zero.
+     * @param value configured rate
+     * @return canonical numeric token
+     */
     private static String rate(double value) {
         return Double.toHexString(value == 0 ? 0 : value);
     }
 
+    /**
+     * Parses a canonical decimal long and additionally checks the signed int range.
+     * @param token numeric record token
+     * @param field field name for diagnostics
+     * @return parsed int
+     * @throws IOException for malformed or out-of-range token
+     */
     private static int integer(String token, String field) throws IOException {
         long value = number(token, field);
         require(value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE, "Invalid checkpoint " + field + " integer.");
         return (int) value;
     }
 
+    /**
+     * Parses a signed decimal long and requires its exact Long.toString spelling, excluding redundant zeros, plus signs and negative zero.
+     * @param token numeric token
+     * @param field field name for diagnostics
+     * @return parsed long
+     * @throws IOException for malformed, overflowing or noncanonical number
+     */
     private static long number(String token, String field) throws IOException {
         try {
             long value = Long.parseLong(token);
@@ -333,12 +476,23 @@ final class PersistentIslandCheckpoint {
         }
     }
 
+    /**
+     * Rejects a failed format or state validation using an I/O exception.
+     * @param condition required invariant
+     * @param message diagnostic
+     * @throws IOException when invariant is false
+     */
     private static void require(boolean condition, String message) throws IOException {
         if (!condition) {
             throw new IOException(message);
         }
     }
 
+    /**
+     * Creates a fresh SHA-256 digest for body or initialization checks.
+     * @return new digest instance
+     * @throws IllegalStateException if required algorithm unavailable
+     */
     private static MessageDigest sha256() {
         try {
             return MessageDigest.getInstance("SHA-256");
@@ -347,44 +501,94 @@ final class PersistentIslandCheckpoint {
         }
     }
 
+    /**
+     * Feeds the UTF-8 record bytes and one LF byte into the digest.
+     * @param digest running checksum
+     * @param line record text without terminator
+     */
     private static void hashLine(MessageDigest digest, String line) {
         digest.update(line.getBytes(StandardCharsets.UTF_8));
         digest.update((byte) '\n');
     }
 
+    /**
+     * Writes a record followed by literal LF and updates the digest with matching bytes.
+     * @param writer open output
+     * @param digest running checksum
+     * @param line record text without terminator
+     * @throws IOException for output failure
+     */
     private static void writeLine(BufferedWriter writer, MessageDigest digest, String line) throws IOException {
         writer.write(line);
         writer.write('\n');
         hashLine(digest, line);
     }
 
-    /** Version 1 records use only the ASCII subset of UTF-8 and require a terminating LF. */
+    /**
+     * Bounded record reader that enforces printable ASCII characters, LF separators, canonical record shape and trailing EOF. Hashes body lines as consumed; END is verified separately.
+     */
     private static final class Records {
+        /**
+         * Underlying buffered input stream, owned by the enclosing read operation.
+         */
         private final InputStream input;
+        /**
+         * Running SHA-256 of consumed body records.
+         */
         private final MessageDigest digest = sha256();
 
+        /**
+         * Wraps the input for sequential checkpoint parsing.
+         * @param input open underlying stream
+         */
         private Records(InputStream input) {
             this.input = input;
         }
 
+        /**
+         * Reads one bounded body record and adds its canonical line bytes to the digest.
+         * @param field record name for diagnostics
+         * @param limit maximum permitted character count
+         * @return record text
+         * @throws IOException for malformed or truncated line
+         */
         private String body(String field, long limit) throws IOException {
             String line = line(field, limit);
             hashLine(digest, line);
             return line;
         }
 
+        /**
+         * Reads and hashes a record, splits on literal spaces preserving empty tokens, and requires exact field count and type.
+         * @param type expected record tag
+         * @param count expected number of tokens including tag
+         * @param limit maximum record length
+         * @return ordered tokens
+         * @throws IOException for malformed record
+         */
         private String[] fields(String type, int count, long limit) throws IOException {
             String[] columns = body(type, limit).split(" ", -1);
             require(columns.length == count && columns[0].equals(type), "Invalid checkpoint " + type + " record.");
             return columns;
         }
 
+        /**
+         * Compares the exact END record against the calculated body SHA-256, then requires immediate EOF.
+         * @throws IOException for missing or wrong checksum or trailing bytes
+         */
         private void finish() throws IOException {
             String expected = "END " + HexFormat.of().formatHex(digest.digest());
             require(line("END", METADATA_LIMIT).equals(expected), "Invalid checkpoint END digest.");
             require(input.read() == -1, "Trailing data after checkpoint END.");
         }
 
+        /**
+         * Reads a single LF-terminated record, allowing only printable ASCII and the specified maximum character count. Rejects CR, other control bytes and EOF before LF.
+         * @param field record name for diagnostics
+         * @param limit maximum permitted character count
+         * @return record text excluding LF
+         * @throws IOException for truncated or noncanonical record
+         */
         private String line(String field, long limit) throws IOException {
             StringBuilder value = new StringBuilder();
             int next;

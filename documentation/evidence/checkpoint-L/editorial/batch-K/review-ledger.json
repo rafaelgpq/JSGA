@@ -1,0 +1,254 @@
+[
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/operator/permutation/OrderedCrossoverTest.java",
+    "comments_reviewed": 33,
+    "before_sha256": "29fcc127ffeac91834e19b25d649df73e6bbbb1676448f1b325b1223b590e518",
+    "after_sha256": "2026a1f02d033220453789e18d92c69f6cc1c950a36882baaff8c479da20240a"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/operator/permutation/PartiallyMappedCrossoverTest.java",
+    "comments_reviewed": 29,
+    "before_sha256": "31d422b9ea3294d94acdb5b54c1731cbfa0f567529d3106fbeb55b5c77b9dbb9",
+    "after_sha256": "a40cc3c827f2983970122cfecfca9971bc5d68fa84b44c220dd6f12625a1575b"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/operator/permutation/SwapMutationTest.java",
+    "comments_reviewed": 33,
+    "before_sha256": "29d2f0f7815fc48603346d3ded5c6d665396f0ce9725b16b3e263c5a9235b5a0",
+    "after_sha256": "19a86372ffea5ebd81a9f8605c4d2e380ba0d00aec603b9bdcb0b1cdd41c1cda"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/core/RecombinationTest.java",
+    "comments_reviewed": 11,
+    "before_sha256": "db4fd68df9b36ec4bfd9d3aea8f1e8a19f1e9110a899f9e441758c8794751fc0",
+    "after_sha256": "80a6fa9dcfed1fef2544ae5596052c84871685ac1062e6ac52d03d258e8e3e6c"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactoryRngTest.java",
+    "comments_reviewed": 34,
+    "before_sha256": "689a01c24d2feabbe9701c98aa7f11964b91948a84a362425bc7c1745184bea4",
+    "after_sha256": "596de09b63299c3e4391b3edd217bbf25ada620bb5e86fc68ec37ee4f59ab0e6"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/GapHandlerTest.java",
+    "comments_reviewed": 22,
+    "before_sha256": "562a34d61b5a07def06e88567bd5f077d1a79dee32ecf601ff59d84b50c03ae1",
+    "after_sha256": "94940b1c09e1ab62f0ca5c3b3c0911032f6699b2d844d03550db08d45c03fdea"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/MainSimulatorIsolationTest.java",
+    "comments_reviewed": 26,
+    "before_sha256": "20d828b3ea794665dc972ebf1bc5881ceb24f6defd757d9e36a094a4d81123ab",
+    "after_sha256": "fa2ff060310756df77bdae940601c152026be47e3b02d9351f4b756629b87741"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/evaluation/EvaluationAccountingContractTest.java",
+    "comments_reviewed": 31,
+    "before_sha256": "c373ca2c94498b2ed1ed20e2ce51edecbad138101ff1b6aa1a0f0fedff58caf2",
+    "after_sha256": "2d9e0e5fb96d9aec32812c91ba3e5171982b7697ac65b02ec098078546b52150"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithmDomainIntegrationTest.java",
+    "comments_reviewed": 52,
+    "before_sha256": "d79d417649703d4afe9465cd902c0d9ea907485c7c44761fad02b6c05f05789e",
+    "after_sha256": "038e0907cdc5c9dafcd7c1866b036f4a4a858dcc8af4b828b8df009335a88763"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/selection/RouletteParentSelectionTest.java",
+    "comments_reviewed": 38,
+    "before_sha256": "ef6d067aedbbf21e1d928aaf2f4e1631de61389caa6cac6de1ba758b3efa6315",
+    "after_sha256": "7980da6aa1223378a351c5a975021bec098d7cb53142ef4d5ee73241989ca208"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/selection/StochasticUniversalParentSelectionTest.java",
+    "comments_reviewed": 38,
+    "before_sha256": "1001428dbc7c27bd7da7d3df8a8b83e66ce6ae09f26de2577e13467b637034ea",
+    "after_sha256": "a5f830e74f698c74e0648e81a18404e3e3b9b0f2f3ce0dbc005edfce440b4a53"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/core/RecombinationRngTest.java",
+    "comments_reviewed": 47,
+    "before_sha256": "cfaae9ea3fc8aeba3f4dc0b01bf659cbdb03d22c80e4d26700cc3ab5b24b990d",
+    "after_sha256": "c413108bdb5ec1fcbf7ead852f82a85464d4fe37a300fd76d672dc6bfd50defb"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/DeterministicCrowdingIntegrationTest.java",
+    "comments_reviewed": 18,
+    "before_sha256": "87c32a667f48b532b735c8ac5051026217570c2c3964df4b2bb6893f6675aa1b",
+    "after_sha256": "0510f8319708583d13713c5f76ef48098199dcf8ab8b362c8de8d4f7f46d2103"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/MainSimulatorTest.java",
+    "comments_reviewed": 15,
+    "before_sha256": "c558fe911d5f85714893782b59845c77f25086a45d8f2993b9656370be9a2fdb",
+    "after_sha256": "fd191317fbd26a3d823f419f7f027c12c5aa7d93329be097614dcc9613a3646b"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/PersistentIslandCheckpointTest.java",
+    "comments_reviewed": 18,
+    "before_sha256": "3a08c7a8febb82d395ff7de00c56ecb36ac8d7a4e8dfcac64088d9ad8fb46b10",
+    "after_sha256": "484022457b5a54d141e17e1cd5d7b423bd32d9a944b9379545e320c0ca66dc3f"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/PersistentIslandIntegrationTest.java",
+    "comments_reviewed": 16,
+    "before_sha256": "6621e7aebf2e268525ac8c3fd67190018241a40d9a30d9c5b057c5e24184bbc8",
+    "after_sha256": "db262c58dd9a06750c03d7dcf9888abefa97b5b68b6e7a57a82e447003c5d159"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/dpe/DPEngineRngTest.java",
+    "comments_reviewed": 14,
+    "before_sha256": "c3d3619184fb68240676fd0bf859abc89e7c2f3a993d767d81cefc9f927879be",
+    "after_sha256": "7c251d912716f4bfca0420c8c9bb5ce601dd506c06515776c6c31a7e5fe33492"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/dpe/DPEngineTest.java",
+    "comments_reviewed": 11,
+    "before_sha256": "1a7c4c24532c5fff17143b72ddb3a51eb62236ed9bf9e15887602471386e8c87",
+    "after_sha256": "59b9131e79eac848121c0366b42c20c1965b6fdaaea99a2fd34eaa37e8fec18f"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/GeneticOperatorIntegrationTest.java",
+    "comments_reviewed": 20,
+    "before_sha256": "be821174e3958006fff8a7ec560e3a4199e3a2100a52b7d2cf0ca22d37fb3b6f",
+    "after_sha256": "c45d9349e07f13edd70f9967a9e5c386e036064d2603ae4ff59033942a2e7c4b"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/diversity/DeterministicCrowdingTest.java",
+    "comments_reviewed": 24,
+    "before_sha256": "4fbfa70f263a9499a8605c41111b792c585bc99d57654d790c5fe1e48401abfa",
+    "after_sha256": "b5fc2dbcce733aff0a9336b9ad4670d6f7aeb5d63e2624bdd6dfe74381635e70"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/diversity/DiversityStrategyTest.java",
+    "comments_reviewed": 23,
+    "before_sha256": "7bbc8a133013acfa5c050938ac12823f1261e3e31d241f0cec85c4d468902260",
+    "after_sha256": "47adae19a2f7779495b6520bd1311fe64a7ff2a1dc31b3bd16800fdf65786229"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/MainSimulatorRngTest.java",
+    "comments_reviewed": 25,
+    "before_sha256": "59a9e41c26875a3f0a54561cf34dafc0304223e5402400d4400080563c68871b",
+    "after_sha256": "db74e986f22a38033ace2887d3f4ca885fd93db635bdd673172c52e32374949c"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/PersistentIslandRunnerTest.java",
+    "comments_reviewed": 28,
+    "before_sha256": "14d6df2fbb5f5b5fcf08053c7d8d9ceae3c6bb4078b0edc91317bf66a12c650e",
+    "after_sha256": "9d32223a758571feb0e44fa7646901f9da91e64e10f2d3a2dc3461e060044451"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/config/FlagConfiguratorTest.java",
+    "comments_reviewed": 26,
+    "before_sha256": "0a949c67348a093e1d0f6d45753041e3642dc618583fdfa46743cadc5f280b21",
+    "after_sha256": "f72c9301d3b4fd9e2b968019c34b57aa746f772cac12c9d1b63ad573c71790a2"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/OptimizationProblemsTest.java",
+    "comments_reviewed": 18,
+    "before_sha256": "372e6c6e42fb281116c9bd2424269a31af8c099109295ed4ed4c615bb7bd56e6",
+    "after_sha256": "e6b6121ed546b4471fe19f7bef0cfd273681c56840d2a9a00a5052c5fb8452e6"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperatorsTest.java",
+    "comments_reviewed": 28,
+    "before_sha256": "a68d654d680225a08999dabe34b52618afad6c66f9633b396d2f6ce18b487c05",
+    "after_sha256": "d5aeb59592e9007c1f2455ac5b9c4449ab6129f9f0b1f02102627e222ffb9001"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithmObjectiveDirectionTest.java",
+    "comments_reviewed": 45,
+    "before_sha256": "9f6faaa90487b9e3bd1ce42cb433ec51eabdb3d748e459de3d68c8499a6d6925",
+    "after_sha256": "d03de17b4203d336bc3d3ef25a06dbe33c869167b961a36471b8f67b14dedd41"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/RealVectorContinuousProblemTest.java",
+    "comments_reviewed": 44,
+    "before_sha256": "f004d376db984ba077a335e45ba8563eadff1be81e566b2a69f03a48ff1cdfee",
+    "after_sha256": "b0aab407a800cf7b66edd8b9633d33044ddd8a765ea563c9bf4f3702698369da"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/RealVectorConsumerContractTest.java",
+    "comments_reviewed": 48,
+    "before_sha256": "1895b47fb4ad4f1fbca54a6f11898c371804d0d494eef32f5a4306ece6699bf2",
+    "after_sha256": "346aaa80e5aa67ae9528326b8bfe1f87e0e0444048b20884fb19f29b94780f94"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/RealVectorNeuralNetworkProblemTest.java",
+    "comments_reviewed": 47,
+    "before_sha256": "117e8135a9e7be0ca5a4dd6697fb3c74cd1738f76d0ecead1cea442b43f980c4",
+    "after_sha256": "b4cac10b6dbd556410790d930a9f71e2e0c30e0747be7e9002a49a56821daac6"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentRunCharacterizationTest.java",
+    "comments_reviewed": 57,
+    "before_sha256": "ac7372d3b69b70e76abeafd16db0263922802de249d92d79ee5a09d232fabb1e",
+    "after_sha256": "62875fbf7685100713926936073bc326084945974bfd16fb4799a8b17e1935b7"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithmOperatorContractTest.java",
+    "comments_reviewed": 42,
+    "before_sha256": "6ea0d49a348b0dac8bed5a7faba300efe3a1d2a190f3fbbc59771cfe83fd1f60",
+    "after_sha256": "1ee6298c8b2ae818615e96b0bc37047ad91071798b2050385f60de7d015ef507"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithmParentSelectionTest.java",
+    "comments_reviewed": 44,
+    "before_sha256": "5cba260d37da559fbb80f6dedd1134e725fb5007b686a7ca97fcf5d0e254a057",
+    "after_sha256": "755e83b2bc43897c425bd109af2988dadb625e3c4e4a4d1e80624d5727620998"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithmSteadyStateTest.java",
+    "comments_reviewed": 57,
+    "before_sha256": "516a0a9280afa37d4c3b0703c7e48b8d66f2c470bc3b3b8857abb5f8fdfddf95",
+    "after_sha256": "a83bbc12bf3f5465a713a8eb5bd5d5ee4a6d1edadaee4cb8cd4c8a42805f8022"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithmEvaluationBudgetTest.java",
+    "comments_reviewed": 67,
+    "before_sha256": "fc5242920d74907ecc3431a8ab3fd517bc6edb7df7868b6babd540d78c17f06e",
+    "after_sha256": "ca71ebac16069f5182f16637d2574f61e3a6a48878abbc7651037fa0eb26af84"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithmObservationTest.java",
+    "comments_reviewed": 65,
+    "before_sha256": "e5f073bcfa2380864ca107a468cdee77a851a433dd18638f9ecca6932971b90b",
+    "after_sha256": "a549fb6fdc666084c07d2b5d5e405afbc613ed25c95d33687cbe598d7faae053"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/PermutationNQueensProblemTest.java",
+    "comments_reviewed": 71,
+    "before_sha256": "9299e5ac6015a4d8ac79c20e20fe1e2abc2eb90851aba2584422fe6f9780fdb0",
+    "after_sha256": "a3f8c4d6c5a96c78a12ef509547c88a978e2c42a40ed87162600d24ddd70f030"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/PermutationVehicleRoutingProblemTest.java",
+    "comments_reviewed": 68,
+    "before_sha256": "19330dfecf24af2a12ad8ded8fb019b63749dc67866a3213edcd18e1609287e6",
+    "after_sha256": "456836f582912ddcefe102c063da65d2eafc29c9cfba716c6f36e83ad9de4500"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/PermutationTspProblemTest.java",
+    "comments_reviewed": 74,
+    "before_sha256": "adb766f93c14fdf5e9de9ef39dc1be628c5e89aeb1d63eebc9e7e49a1dcf66fe",
+    "after_sha256": "ea87b5fdc2e44fb4c24e67f61c16abd8ddafbe870b6d071c211def2a0f48dc46"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithmReplacementTest.java",
+    "comments_reviewed": 91,
+    "before_sha256": "6c57625e2790c88a5b1a78d3c5ff6b790516983f03edd5d0e35d54d6b50988ff",
+    "after_sha256": "9c0bfa983f9f8fa4fa8565210d77d1c234def0dcabcd55e19842a3c7ae894764"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentConsumerContractTest.java",
+    "comments_reviewed": 80,
+    "before_sha256": "115f4b0a23f99f2d7a3ed8796ff49d4b071a52339030e8ab65d1f55250024137",
+    "after_sha256": "9320633443033e183ee9208d17ec6d96ef0ad7940333a92cdebb5a6ebb915c3d"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperatorCharacterizationTest.java",
+    "comments_reviewed": 67,
+    "before_sha256": "b8718bc0bee685c0be363716b8359cd951cdc57f40ef86dee984b39cbab3df98",
+    "after_sha256": "26a5f1dc69a7ccb4964f83b1186ac2a1e528e04dbbb818bced8b31b3ebbe9cef"
+  }
+]

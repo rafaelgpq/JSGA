@@ -1,12 +1,16 @@
 package com.rafaelgpq.jsga.util;
 
 /**
- * Utility methods for encoding and decoding genotype forms including Gray code.
+ * Encodes integer bit patterns, least-significant-first Gray code and packed genomes. The array orientation is least-significant-first for integer/Gray operations; DecodeUtils.degray uses a different orientation. Packing takes a complete-byte count, while DecodeUtils.unpack takes a complete-bit count.
  */
 public class EncodeUtils {
 
     /**
-     * Converts an integer to a binary boolean array (LSB first).
+     * Extracts the low requested bits of the int using unsigned shifts, least-significant bit first. Negative inputs preserve their two's-complement low bits.
+     * @param value input bit pattern
+     * @param length number of bits, zero through 32
+     * @return new binary array
+     * @throws IllegalArgumentException for invalid length
      */
     public static boolean[] intToBinary(int value, int length) {
         if (length < 0 || length > Integer.SIZE) {
@@ -20,7 +24,10 @@ public class EncodeUtils {
     }
 
     /**
-     * Converts binary to Gray code.
+     * Converts least-significant-first binary to Gray code by XOR with the next higher bit, treating the missing bit above the array as zero.
+     * @param binary binary array
+     * @return new Gray-coded array
+     * @throws IllegalArgumentException for null input
      */
     public static boolean[] binaryToGray(boolean[] binary) {
         requireBits(binary, "Binary input");
@@ -32,7 +39,10 @@ public class EncodeUtils {
     }
 
     /**
-     * Converts Gray code to binary.
+     * Decodes least-significant-first Gray code using cumulative XOR from the highest index down.
+     * @param gray Gray-coded array
+     * @return new binary array
+     * @throws IllegalArgumentException for null input
      */
     public static boolean[] grayToBinary(boolean[] gray) {
         requireBits(gray, "Gray-coded input");
@@ -46,10 +56,12 @@ public class EncodeUtils {
     }
 
     /**
-     * Packs an unpacked boolean array into a packed byte array.
-     * @param unpacked boolean[] with one bit per entry
-     * @param full number of full bytes
-     * @param slop number of bits not filling a full byte
+     * Packs sequential logical loci into low-to-high bit positions of each byte. Requires the array length to match eight times full plus slop; unused final high bits remain zero.
+     * @param unpacked logical bits
+     * @param full number of complete bytes (not bits)
+     * @param slop final logical bit count from zero through seven
+     * @return fresh packed bytes
+     * @throws IllegalArgumentException for null bits or mismatched counts
      */
     public static byte[] pack(boolean[] unpacked, int full, int slop) {
         requireBits(unpacked, "Unpacked input");
@@ -81,7 +93,10 @@ public class EncodeUtils {
     }
 
     /**
-     * Converts a boolean array to an integer (LSB first).
+     * Interprets up to 32 least-significant-first bits as a Java int bit pattern. A set bit at index 31 yields a negative signed result. Empty input yields zero.
+     * @param binary binary array
+     * @return reconstructed int
+     * @throws IllegalArgumentException for null input or more than 32 bits
      */
     public static int binaryToInt(boolean[] binary) {
         requireBits(binary, "Binary input");
@@ -95,6 +110,12 @@ public class EncodeUtils {
         return value;
     }
 
+    /**
+     * Rejects null arrays using the supplied diagnostic name; empty arrays are permitted.
+     * @param bits proposed input
+     * @param name diagnostic name
+     * @throws IllegalArgumentException for null input
+     */
     private static void requireBits(boolean[] bits, String name) {
         if (bits == null) {
             throw new IllegalArgumentException(name + " must not be null.");

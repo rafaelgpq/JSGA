@@ -6,16 +6,43 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** Optimizes a one-hidden-layer dense network's weights by minimizing training MSE. */
+/**
+ * Genetic optimization of a fully connected feedforward network with one tanh hidden layer and logistic output units. Minimizes mean squared training error across samples and outputs. No gradient updates, validation split or generalization guarantee are provided.
+ */
 public final class NeuralNetworkWeightProblem implements OptimizationProblem<List<Double>> {
 
+    /**
+     * Private row-wise copy of finite training inputs.
+     */
     private final double[][] inputs;
+    /**
+     * Private row-wise copy of finite targets in [0, 1].
+     */
     private final double[][] targets;
+    /**
+     * Number of input coordinates.
+     */
     private final int inputCount;
+    /**
+     * Number of hidden units.
+     */
     private final int hiddenCount;
+    /**
+     * Number of output units.
+     */
     private final int outputCount;
+    /**
+     * Flattened genome length: input-to-hidden weights, hidden biases, hidden-to-output weights, output biases.
+     */
     private final int weightCount;
 
+    /**
+     * Validates rectangular nonempty input and target matrices, matching sample counts, finite data, bounded targets and positive hidden width; checks genome size and copies rows.
+     * @param inputs training samples
+     * @param targets target vectors
+     * @param hiddenCount number of hidden units
+     * @throws IllegalArgumentException for invalid data or topology
+     */
     public NeuralNetworkWeightProblem(double[][] inputs, double[][] targets, int hiddenCount) {
         if (inputs == null || targets == null || inputs.length == 0 || inputs.length != targets.length
                 || inputs[0] == null || inputs[0].length == 0 || targets[0] == null
@@ -51,8 +78,17 @@ public final class NeuralNetworkWeightProblem implements OptimizationProblem<Lis
         this.weightCount = (int) weightCount;
     }
 
+    /**
+     * Returns the catalog display name, Neural Network Weight Optimization.
+     * @return stable display label
+     */
     @Override public String name() { return "Neural Network Weight Optimization"; }
 
+    /**
+     * Draws one independent uniform weight in [-1, 1) per genome position.
+     * @param random caller-owned random source
+     * @return immutable initial weights
+     */
     @Override
     public List<Double> randomSolution(Random random) {
         List<Double> weights = new ArrayList<>(weightCount);
@@ -60,6 +96,12 @@ public final class NeuralNetworkWeightProblem implements OptimizationProblem<Lis
         return List.copyOf(weights);
     }
 
+    /**
+     * Computes hidden tanh activations and output logistic activations using the documented flattened weight order; accumulates squared prediction errors and divides by sample count times output count. Finite weights do not preclude overflow during activation.
+     * @param weights finite vector of required genome length
+     * @return mean squared training error
+     * @throws IllegalArgumentException for invalid weights
+     */
     @Override
     public double evaluate(List<Double> weights) {
         validate(weights);
@@ -90,6 +132,13 @@ public final class NeuralNetworkWeightProblem implements OptimizationProblem<Lis
         return totalSquaredError / (inputs.length * (double) outputCount);
     }
 
+    /**
+     * Validates both vectors and blends each coordinate independently using a uniform coefficient.
+     * @param first first weight vector
+     * @param second second weight vector
+     * @param random caller-owned random source
+     * @return immutable child
+     */
     @Override
     public List<Double> crossover(List<Double> first, List<Double> second, Random random) {
         validate(first);
@@ -102,6 +151,13 @@ public final class NeuralNetworkWeightProblem implements OptimizationProblem<Lis
         return List.copyOf(child);
     }
 
+    /**
+     * For every coordinate draws a uniform gate, adds Gaussian noise with standard deviation 0.25 on success, then clamps every weight to [-5, 5] even if its gate failed.
+     * @param weights finite input vector
+     * @param rate per-coordinate mutation probability
+     * @param random caller-owned random source
+     * @return immutable mutated vector
+     */
     @Override
     public List<Double> mutate(List<Double> weights, double rate, Random random) {
         validate(weights);
@@ -113,6 +169,11 @@ public final class NeuralNetworkWeightProblem implements OptimizationProblem<Lis
         return List.copyOf(mutant);
     }
 
+    /**
+     * Checks length, nulls and finiteness only; does not require weights within the mutation clamp interval.
+     * @param weights candidate
+     * @throws IllegalArgumentException for invalid vector
+     */
     private void validate(List<Double> weights) {
         if (weights == null || weights.size() != weightCount) {
             throw new IllegalArgumentException("Network genome must contain " + weightCount + " weights.");

@@ -6,20 +6,53 @@ import java.math.MathContext;
 import java.util.Objects;
 
 /**
- * Immutable statistics for one population's cached, raw objective scores.
- * This class does not evaluate solutions or retain the supplied score array.
- * It does not aggregate observation history or best-ever incumbents.
+ * Immutable numerical snapshot of one population's finite cached raw objectives. Reports directional extrema, arithmetic mean and sample standard deviation, not best-ever history or genetic diversity. Counts are supplied by the caller, and the input score array is not retained. No objective calls or random draws occur.
  */
 public final class ObjectiveStatistics {
+    /**
+     * Number of completed reproduction cycles at the observed boundary; zero denotes initialization.
+     */
     private final int completedGenerations;
+    /**
+     * Explicit direct-evaluation ledger at the boundary, not an inferred count.
+     */
     private final long evaluations;
+    /**
+     * Number of score entries summarized, including repeated slots.
+     */
     private final int populationSize;
+    /**
+     * Direction defining which raw extremum is best and which is worst.
+     */
     private final ObjectiveDirection objectiveDirection;
+    /**
+     * Best current population score; first tied score is retained.
+     */
     private final double bestFitness;
+    /**
+     * Worst current population score; first tied score is retained.
+     */
     private final double worstFitness;
+    /**
+     * Arithmetic mean of current population scores in raw units.
+     */
     private final double meanFitness;
+    /**
+     * Sample standard deviation using n-1, with zero for a singleton.
+     */
     private final double sampleStandardDeviation;
 
+    /**
+     * Stores a completed validated statistical snapshot. The factory establishes nonnegative counters, nonempty population and finite statistics.
+     * @param completedGenerations completed cycles
+     * @param evaluations supplied objective ledger
+     * @param populationSize number of scores
+     * @param objectiveDirection comparison direction
+     * @param bestFitness directional best
+     * @param worstFitness directional worst
+     * @param meanFitness arithmetic mean
+     * @param sampleStandardDeviation sample deviation in objective units
+     */
     private ObjectiveStatistics(int completedGenerations, long evaluations, int populationSize,
             ObjectiveDirection objectiveDirection, double bestFitness, double worstFitness,
             double meanFitness, double sampleStandardDeviation) {
@@ -34,17 +67,14 @@ public final class ObjectiveStatistics {
     }
 
     /**
-     * Summarizes a nonempty array of finite raw objective scores.
-     * Generations count completed reproduction steps; evaluations are an explicit
-     * nonnegative ledger, not an estimate derived from population size.
-     * Sample deviation uses n-1, with zero for a singleton. Unrepresentable
-     * nonfinite summaries are rejected. Computation uses double arithmetic;
-     * tiny results may round to zero. Tied best/worst values retain the first
-     * score, including the sign of zero. Aggregate zero values are canonical +0.
-     *
+     * Summarizes a nonempty finite score array, copying it first. Directional extrema retain the first tie, including signed zero. Uses a power-of-two scale and compensated summation to reduce overflow and cancellation; a wide-exponent mean falls back to exact BigDecimal accumulation and DECIMAL128 division. Deviation uses corrected squared residuals divided by n-1, or zero for one score; negative rounding residue is clamped to zero. Nonfinite final summaries are rejected, and aggregate zero is canonical positive zero. Tiny results may round to zero; this is not arbitrary-precision variance.
+     * @param completedGenerations nonnegative completed-cycle count
+     * @param evaluations nonnegative explicit evaluation count
+     * @param direction nonnull objective direction
+     * @param scores nonempty array of finite raw scores
+     * @return detached immutable snapshot
      * @throws NullPointerException if direction or scores is null
-     * @throws IllegalArgumentException for negative metadata, empty/nonfinite
-     *         scores, or summaries outside the finite double range
+     * @throws IllegalArgumentException for negative counts, empty/nonfinite scores or nonfinite summaries
      */
     public static ObjectiveStatistics fromObjectiveScores(int completedGenerations, long evaluations,
             ObjectiveDirection direction, double[] scores) {
@@ -106,26 +136,76 @@ public final class ObjectiveStatistics {
                 best, worst, mean == 0.0 ? 0.0 : mean, deviation == 0.0 ? 0.0 : deviation);
     }
 
+    /**
+     * Reports the generation boundary described by this snapshot.
+     * @return nonnegative completed-cycle count
+     */
     public int getCompletedGenerations() { return completedGenerations; }
+    /**
+     * Reports the explicit direct objective ledger supplied at the boundary.
+     * @return nonnegative evaluation count
+     */
     public long getEvaluations() { return evaluations; }
+    /**
+     * Reports the number of summarized slots, not distinct solutions.
+     * @return positive population size
+     */
     public int getPopulationSize() { return populationSize; }
+    /**
+     * Returns the comparison direction used for extrema.
+     * @return minimization or maximization
+     */
     public ObjectiveDirection getObjectiveDirection() { return objectiveDirection; }
+    /**
+     * Returns the best raw score in the observed population, not the run's best-ever candidate.
+     * @return directional extremum, first on ties
+     */
     public double getBestFitness() { return bestFitness; }
+    /**
+     * Returns the worst raw score in the observed population.
+     * @return opposite directional extremum, first on ties
+     */
     public double getWorstFitness() { return worstFitness; }
+    /**
+     * Returns the arithmetic mean, with zero canonicalized to positive zero.
+     * @return finite mean in raw objective units
+     */
     public double getMeanFitness() { return meanFitness; }
+    /**
+     * Returns sample deviation with Bessel correction; a singleton has zero deviation.
+     * @return finite nonnegative standard deviation
+     */
     public double getSampleStandardDeviation() { return sampleStandardDeviation; }
 
     // Rare exponent-spread fallback: scaled small terms must survive later cancellation.
+    /**
+     * Accumulates exact decimal representations of finite double inputs so tiny terms are not lost before cancellation of very large terms. Divides with DECIMAL128 and converts to double.
+     * @param values nonempty finite score array
+     * @return mean rounded to double
+     */
     private static double wideRangeMean(double[] values) {
         BigDecimal sum = BigDecimal.ZERO;
         for (double value : values) sum = sum.add(new BigDecimal(value));
         return sum.divide(BigDecimal.valueOf(values.length), MathContext.DECIMAL128).doubleValue();
     }
 
+    /**
+     * Neumaier-style compensated accumulator used for scaled sums and residual statistics. Keeps the rounded sum separate from the accumulated correction.
+     */
     private static final class CompensatedSum {
+        /**
+         * Running floating-point sum before compensation.
+         */
         private double sum;
+        /**
+         * Accumulated low-order rounding corrections.
+         */
         private double correction;
 
+        /**
+         * Adds a value and accumulates the roundoff correction using the larger-magnitude operand in the error-recovery expression.
+         * @param value next normalized term
+         */
         void add(double value) {
             double next = sum + value;
             correction += Math.abs(sum) >= Math.abs(value)
@@ -133,6 +213,10 @@ public final class ObjectiveStatistics {
             sum = next;
         }
 
+        /**
+         * Combines the rounded sum and correction.
+         * @return compensated floating-point total
+         */
         double value() { return sum + correction; }
     }
 }

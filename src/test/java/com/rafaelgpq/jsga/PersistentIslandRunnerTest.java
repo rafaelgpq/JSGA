@@ -19,15 +19,30 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Persistent independent island regression tests for local selection, isolated random streams, migration and ownership, literal boundary replay, cached fitness and historical best provenance. Uses a shared global RNG resource lock.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class PersistentIslandRunnerTest {
 
+    /**
+     * Ordered five-member manual four-bit population split into islands of size three and two.
+     */
     private static final List<String> MANUAL = List.of("0000", "1000", "1100", "1111", "1110");
+    /**
+     * Ordered eight-member ring migration fixture with three islands of sizes three, three and two.
+     */
     private static final List<String> RING = List.of(
             "11000000", "11111110", "11111111", "11100000",
             "11110000", "10000000", "00000000", "11111000");
+    /**
+     * Independent negative-one-count objective scores for the ring fixture, in genome order.
+     */
     private static final List<Integer> RING_SCORES = List.of(-2, -7, -8, -3, -4, -1, 0, -5);
 
+    /**
+     * Requires full tournament selection to use only local candidates before migration, verifies exact initial and first-boundary genomes, statistics, historical best and RNG states, and changes only the second island to check first-island independence.
+     */
     @Test
     void fullTournamentSelectsOnlyWithinItsIslandBeforeMigration() {
         Settings settings = manualSettings(0, 2, 1, 0.0);
@@ -58,6 +73,9 @@ class PersistentIslandRunnerTest {
         assertRng(changedOtherIsland, 8236884321873742829L, 15, 7440295405750440698L, 8);
     }
 
+    /**
+     * Compares separately evolved seed-zero and seed-one runs with interleaved sessions under deliberately changed global RNG states; requires full boundary equivalence and literal final seed-zero RNG words, restoring the global stream in finally.
+     */
     @Test
     void interleavedSessionsOwnTheirStreamsAndLeaveTheGlobalGeneratorAlone() {
         long[] originalGlobal = RandomUtils.snapshot();
@@ -99,6 +117,9 @@ class PersistentIslandRunnerTest {
         }
     }
 
+    /**
+     * Checks the literal five seeded thirteen-bit initial genomes and scores, per-island evaluations and RNG states; all packed arrays have two bytes and the three unused high bits are cleared.
+     */
     @Test
     void randomInitializationUsesLiteralIslandStreamsAndClearsTailPadding() {
         PersistentIslandRunner runner = PersistentIslandRunner.random(
@@ -117,6 +138,9 @@ class PersistentIslandRunnerTest {
         }
     }
 
+    /**
+     * Uses two one-member one-bit islands; after one epoch requires the two genomes to exchange islands, one evaluation per island and one primitive RNG draw per island, without pairing.
+     */
     @Test
     void singletonIslandsSelectTheirOnlyParentAndMigrateWithoutPairing() {
         Settings settings = new Settings(2, 1, 2, 0, 1, 1, 1.0, 1.0, "bitflip", 0.0);
@@ -130,6 +154,9 @@ class PersistentIslandRunnerTest {
         assertThat(first.islands().get(1).randomState()).containsExactly(1422267965326257767L, 1, 0, 0);
     }
 
+    /**
+     * Mutates an exported population member and RNG array, verifying sibling ownership, earlier history, live population, historical best, RNG state and evaluation counts remain intact.
+     */
     @Test
     void snapshotChangesCannotReachSiblingsHistoryOrTheLiveRun() {
         PersistentIslandRunner runner = PersistentIslandRunner.manual(manualSettings(0, 2, 1, 0.0), MANUAL);
@@ -154,6 +181,9 @@ class PersistentIslandRunnerTest {
         assertCounts(live, 3, 2);
     }
 
+    /**
+     * Compares migration enabled and disabled at the same seed, requiring exact population rows, ten direct evaluations in both cases and identical RNG states. Migrated caches remain clean, and the historical best minus four survives as provenance even when absent from the current population.
+     */
     @Test
     void migrationUsesCleanCachesAndKeepsDirectEvaluationHistory() {
         PersistentIslandRunner swapping = PersistentIslandRunner.manual(manualSettings(0, 1, 1, 1.0), MANUAL);
@@ -180,6 +210,9 @@ class PersistentIslandRunnerTest {
         assertThat(migrated.best()).isEqualTo(new Best(1, 0, 0, -4, "1111"));
     }
 
+    /**
+     * Tests simultaneous ring migration on uneven island sizes with literal genome IDs and cached scores, retained source references and detached copies. Also checks caps at migration size three and reference-preserving no-op at size zero.
+     */
     @Test
     void ringUsesFrozenOutboundRowsPreservesSourcesAndHonorsBothSizeCaps() {
         List<Population> populations = ringFixture();
@@ -216,6 +249,9 @@ class PersistentIslandRunnerTest {
         }
     }
 
+    /**
+     * Sets adjusted fitness to values that reverse raw-score rankings; requires migration to use raw scores and local slot order for source cutoff and recipient ties, yielding the exact two resulting genome lists.
+     */
     @Test
     void migrationBreaksSourceCutoffAndRecipientTiesInLocalSlotOrder() {
         Population first = evaluated(List.of("100", "010", "110"), List.of(-1, -1, -2));
@@ -234,6 +270,9 @@ class PersistentIslandRunnerTest {
                 .containsExactly("110", "100", "101");
     }
 
+    /**
+     * Checks every literal replay boundary from epoch zero through four, including exact genomes, per-island counts, RNG words and historical best records; final current population all has score minus four with 25 evaluations.
+     */
     @Test
     void uninterruptedEvolutionMatchesEveryLiteralReplayBoundary() {
         PersistentIslandRunner runner = PersistentIslandRunner.manual(manualSettings(0, 2, 1, 1.0), MANUAL);
@@ -256,6 +295,9 @@ class PersistentIslandRunnerTest {
         assertThat(fourth.statistics().mean()).isEqualTo(-4.0);
     }
 
+    /**
+     * Uses Gaussian mutation on islands of sizes three and two; after one epoch requires the first island to retain a cached Gaussian and the second to have no cached variate.
+     */
     @Test
     void gaussianMutationKeepsEachIslandsCacheInItsOwnSnapshot() {
         Settings settings = new Settings(5, 1, 2, 0, 2, 1, 1.0, 0.0, "gaussian", 1.0);
@@ -266,6 +308,9 @@ class PersistentIslandRunnerTest {
         assertThat(boundary.islands().get(1).randomState()[2]).isZero();
     }
 
+    /**
+     * Rejects invalid island count, zero gene width, zero migration interval, excessive migration size, NaN selection pressure, out-of-range rates, unsupported mutation and invalid manual genomes before running.
+     */
     @Test
     void rejectsInvalidShapeRatesAndManualGenomesBeforeRun() {
         assertThatThrownBy(() -> new Settings(2, 1, 3, 0, 1, 1, 1.0, 0, "bitflip", 0))
@@ -291,10 +336,30 @@ class PersistentIslandRunnerTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("binary strings");
     }
 
+    /**
+     * Constructs the common five-member four-bit two-island fixture with full tournament pressure, zero crossover and bit-flip mutation.
+     * @param seed run seed
+     * @param interval migration epoch interval
+     * @param migrants requested migrants per island
+     * @param mutationRate per-locus mutation probability
+     * @return settings fixture
+     */
     private static Settings manualSettings(long seed, int interval, int migrants, double mutationRate) {
         return new Settings(5, 4, 2, seed, interval, migrants, 1.0, 0.0, "bitflip", mutationRate);
     }
 
+    /**
+     * Checks epoch, literal island genomes, independently counted scores, evaluations proportional to epoch plus one, exact RNG words and historical best provenance; returns the checked boundary for further assertions.
+     * @param runner source runner
+     * @param epoch expected completed epoch
+     * @param first first island genomes
+     * @param second second island genomes
+     * @param firstState first island RNG state
+     * @param firstDraws first island primitive draw count
+     * @param secondState second island RNG state
+     * @param secondDraws second island primitive draw count
+     * @return checked snapshot
+     */
     private static Boundary assertEpoch(PersistentIslandRunner runner, int epoch, List<String> first, List<String> second,
                                         long firstState, long firstDraws, long secondState, long secondDraws) {
         Boundary boundary = runner.snapshot();
@@ -310,10 +375,21 @@ class PersistentIslandRunnerTest {
         return boundary;
     }
 
+    /**
+     * Computes independent negative one-bit counts from logical strings.
+     * @param genes ordered logical genomes
+     * @return objective score per genome
+     */
     private static int[] rawScores(List<String> genes) {
         return genes.stream().mapToInt(gene -> -(int) gene.chars().filter(bit -> bit == '1').count()).toArray();
     }
 
+    /**
+     * Checks genome order, score count and both clean cached objective values per island slot.
+     * @param island observed island
+     * @param genes expected logical strings
+     * @param scores expected negative one-count scores
+     */
     private static void assertRows(IslandSnapshot island, List<String> genes, int... scores) {
         assertThat(island.population().getAll()).extracting(PersistentIslandRunnerTest::genome)
                 .containsExactlyElementsOf(genes);
@@ -323,24 +399,48 @@ class PersistentIslandRunnerTest {
         }
     }
 
+    /**
+     * Requires equal raw and adjusted fitness and a clear evaluation-needed flag.
+     * @param member observed individual
+     * @param score expected objective
+     */
     private static void assertCleanScore(Individual member, int score) {
         assertThat(member.getRawFitness()).isEqualTo(score);
         assertThat(member.getFitness()).isEqualTo(score);
         assertThat(member.needsEvaluation()).isFalse();
     }
 
+    /**
+     * Checks per-island evaluation totals in order and their sum in global statistics.
+     * @param boundary observed boundary
+     * @param first first island count
+     * @param second second island count
+     */
     private static void assertCounts(Boundary boundary, long first, long second) {
         assertThat(boundary.islands()).extracting(island -> island.statistics().evaluations())
                 .containsExactly(first, second);
         assertThat(boundary.statistics().evaluations()).isEqualTo(first + second);
     }
 
+    /**
+     * Checks four-word random states for both islands, including zero Gaussian-cache flag and payload.
+     * @param boundary observed boundary
+     * @param firstState first state word
+     * @param firstDraws first draw count
+     * @param secondState second state word
+     * @param secondDraws second draw count
+     */
     private static void assertRng(Boundary boundary, long firstState, long firstDraws,
                                   long secondState, long secondDraws) {
         assertThat(boundary.islands().get(0).randomState()).containsExactly(firstState, firstDraws, 0, 0);
         assertThat(boundary.islands().get(1).randomState()).containsExactly(secondState, secondDraws, 0, 0);
     }
 
+    /**
+     * Compares completed epoch, historical best, aggregate statistics and all islands in order through the island assertion helper.
+     * @param expected reference boundary
+     * @param actual observed boundary
+     */
     private static void assertBoundaryEquals(Boundary expected, Boundary actual) {
         assertThat(actual.completedEpoch()).isEqualTo(expected.completedEpoch());
         assertThat(actual.best()).isEqualTo(expected.best());
@@ -351,6 +451,11 @@ class PersistentIslandRunnerTest {
         }
     }
 
+    /**
+     * Compares island ID, historical best, statistics, RNG words and ordered logical genomes with independently computed clean scores.
+     * @param expected reference island
+     * @param actual observed island
+     */
     private static void assertIslandEquals(IslandSnapshot expected, IslandSnapshot actual) {
         assertThat(actual.id()).isEqualTo(expected.id());
         assertThat(actual.best()).isEqualTo(expected.best());
@@ -360,12 +465,22 @@ class PersistentIslandRunnerTest {
         assertRows(actual, genes, rawScores(genes));
     }
 
+    /**
+     * Constructs three freshly evaluated populations from the ring genome and score fixtures, using contiguous partitions of sizes three, three and two.
+     * @return fixture populations in ring order
+     */
     private static List<Population> ringFixture() {
         return List.of(evaluated(RING.subList(0, 3), RING_SCORES.subList(0, 3)),
                 evaluated(RING.subList(3, 6), RING_SCORES.subList(3, 6)),
                 evaluated(RING.subList(6, 8), RING_SCORES.subList(6, 8)));
     }
 
+    /**
+     * Initializes a packed population from the supplied logical genomes and assigns both cached scores with clean flags.
+     * @param genomes ordered logical genomes
+     * @param scores corresponding objective scores
+     * @return evaluated population fixture
+     */
     private static Population evaluated(List<String> genomes, List<Integer> scores) {
         Population population = PopulationFactory.create(genomes.size(), genomes.get(0).length());
         new ManualInitializer(genomes).initialize(population);
@@ -378,6 +493,13 @@ class PersistentIslandRunnerTest {
         return population;
     }
 
+    /**
+     * Checks each island's genome order against one-based fixture IDs and verifies the matching cached objective scores and clean flags.
+     * @param populations observed island populations
+     * @param first expected first island IDs
+     * @param second expected second island IDs
+     * @param third expected third island IDs
+     */
     private static void assertRing(List<Population> populations, List<Integer> first, List<Integer> second,
                                    List<Integer> third) {
         List<List<Integer>> islandIds = List.of(first, second, third);
@@ -392,6 +514,11 @@ class PersistentIslandRunnerTest {
         }
     }
 
+    /**
+     * Converts the member's packed genome to a logical bit string, excluding padding.
+     * @param individual source member
+     * @return logical genome string
+     */
     private static String genome(Individual individual) {
         return DebugUtils.toBinaryString(individual.getGene(), individual.getGeneLength());
     }

@@ -1,0 +1,1265 @@
+--- a/src/main/java/com/rafaelgpq/jsga/representation/IntegerAssignment.java
++++ b/src/main/java/com/rafaelgpq/jsga/representation/IntegerAssignment.java
+@@ -6,32 +6,22 @@
+ import java.util.Objects;
+ 
+ /**
+- * Immutable ordered sequence of integers, each in {@code [0, upperBoundExclusive)}.
+- *
+- * <p>The bound defines the legal domain and is part of equality and hashing. Repeated values are
+- * valid. Length is intrinsic to the value; consumer-specific required lengths belong to the
+- * consumers that use this type. Construction copies the input; each accessor returns a copy or an
+- * unmodifiable view.
+- *
+- * <p>Validation order for {@link #of} and {@link #copyOf}: the bound is checked first (must be
+- * positive), then the sequence must be non-null, then non-empty, then each element in index order
+- * must be non-null and within range. The first failing check determines the exception.
++ * Immutable nonempty ordered vector of integers in the common domain {@code [0, upperBoundExclusive)}. Repetitions are allowed, making this suitable for assigning several items to one bin or several vertices to one color. The bound is part of value identity; length and feasibility constraints beyond this domain belong to consumers. Factories validate bound, null sequence, empty sequence and then elements in index order. Arrays are copied and list exports are independent and unmodifiable.
+  */
+ public final class IntegerAssignment {
+     /**
+-     * Positive common exclusive upper bound, part of the value identity and hash.
++     * Positive exclusive domain bound; included in equality and hashing.
+      */
+     private final int upperBoundExclusive;
+     /**
+-     * Owned sequence of bounded integers; duplicate assignments are valid.
++     * Owned sequence of bounded integers, in assignment order; duplicate values are permitted.
+      */
+     private final int[] values;
+ 
+     /**
+-     * Stores the validated bound and copies the already validated nonempty sequence. Public factories enforce the range and validation order.
+-     *
+-     * @param upperBoundExclusive validated positive bound
+-     * @param input validated ordered values, copied rather than retained
++     * Copies an already validated nonempty sequence. Only public factories establish its validity.
++     * @param upperBoundExclusive positive validated domain bound
++     * @param input validated sequence, not retained
+      */
+     private IntegerAssignment(int upperBoundExclusive, int[] input) {
+         this.upperBoundExclusive = upperBoundExclusive;
+@@ -39,13 +29,12 @@
+     }
+ 
+     /**
+-     * Creates an assignment from the given values, copied in order.
+-     *
+-     * @param upperBoundExclusive positive exclusive upper bound of every value
+-     * @param values non-empty values, each in {@code [0, upperBoundExclusive)}
+-     * @return a new immutable assignment
+-     * @throws NullPointerException if {@code values} is null
+-     * @throws IllegalArgumentException if the bound is not positive, the array is empty, or a value is out of range
++     * Creates a value from a primitive array, retaining order and repetitions. Validates bound first, then the sequence and each value.
++     * @param upperBoundExclusive positive exclusive bound
++     * @param values nonempty array of legal values
++     * @return independent immutable assignment
++     * @throws NullPointerException if values is null
++     * @throws IllegalArgumentException if bound is nonpositive, sequence is empty or a value is out of range
+      */
+     public static IntegerAssignment of(int upperBoundExclusive, int... values) {
+         requirePositiveBound(upperBoundExclusive);
+@@ -58,13 +47,12 @@
+     }
+ 
+     /**
+-     * Creates an assignment from a list, copied in list order.
+-     *
+-     * @param upperBoundExclusive positive exclusive upper bound of every value
+-     * @param values non-null, non-empty list of non-null values, each in {@code [0, upperBoundExclusive)}
+-     * @return a new immutable assignment
+-     * @throws NullPointerException if {@code values} or any element is null
+-     * @throws IllegalArgumentException if the bound is not positive, the list is empty, or a value is out of range
++     * Creates a value from a boxed list, validating each entry in order before copying it into owned storage.
++     * @param upperBoundExclusive positive exclusive bound
++     * @param values nonempty list of nonnull legal values
++     * @return independent immutable assignment
++     * @throws NullPointerException if list or an encountered element is null
++     * @throws IllegalArgumentException if bound is nonpositive, list empty or an encountered value is out of range
+      */
+     public static IntegerAssignment copyOf(int upperBoundExclusive, List<Integer> values) {
+         requirePositiveBound(upperBoundExclusive);
+@@ -79,42 +67,44 @@
+         return new IntegerAssignment(upperBoundExclusive, copy);
+     }
+ 
+-    /** Returns the number of values. 
+-     * @return {@code values.length}
++    /**
++     * Returns the intrinsic sequence length, not the number of distinct assigned values.
++     * @return positive number of positions
+      */
+     public int size() {
+         return values.length;
+     }
+ 
+     /**
+-     * Returns the value at the given position.
+-     *
+-     * @throws IndexOutOfBoundsException if {@code index} is outside {@code [0, size())}
+-     
+-     * @param index the index supplied to this operation
+-     * @return {@code values[index]}
++     * Reads a position without exposing mutable storage.
++     * @param index zero-based position
++     * @return integer assigned at that position
++     * @throws IndexOutOfBoundsException if index is outside {@code [0, size())}
+      */
+     public int get(int index) {
+         Objects.checkIndex(index, values.length);
+         return values[index];
+     }
+ 
+-    /** Returns the exclusive upper bound that every value must be below. 
+-     * @return {@code upperBoundExclusive}
++    /**
++     * Returns the common domain bound, which need not equal the sequence length.
++     * @return positive exclusive upper bound
+      */
+     public int upperBoundExclusive() {
+         return upperBoundExclusive;
+     }
+ 
+-    /** Returns a fresh array copy of the values in order. 
+-     * @return {@code values.clone()}
++    /**
++     * Copies the ordered sequence into fresh primitive storage. Changes to the returned array cannot affect this value.
++     * @return independent array containing all assignments
+      */
+     public int[] toArray() {
+         return values.clone();
+     }
+ 
+-    /** Returns an independent unmodifiable boxed copy of the values in order. 
+-     * @return {@code List.copyOf(copy)}
++    /**
++     * Boxes the sequence in order into a fresh unmodifiable list.
++     * @return independent list of assigned integers
+      */
+     public List<Integer> toList() {
+         List<Integer> copy = new ArrayList<>(values.length);
+@@ -124,9 +114,10 @@
+         return List.copyOf(copy);
+     }
+ 
+-    /** Equal when both have the same bound and the same values in the same order. 
+-     * @param other other value to compare
+-     * @return true if the comparison succeeds; otherwise false
++    /**
++     * Tests equality of both domain and ordered values, not merely membership or length.
++     * @param other candidate value, possibly null
++     * @return true exactly for an IntegerAssignment with the same bound and sequence
+      */
+     @Override
+     public boolean equals(Object other) {
+@@ -139,17 +130,17 @@
+     }
+ 
+     /**
+-     * Hash code. The implementation returns {@code 31 * upperBoundExclusive + Arrays.hashCode(values)}.
+-     * 
+-     * @return {@code 31 * upperBoundExclusive + Arrays.hashCode(values)}
++     * Computes a hash combining the bound and ordered array hash.
++     * @return value hash consistent with equality
+      */
+     @Override
+     public int hashCode() {
+         return 31 * upperBoundExclusive + Arrays.hashCode(values);
+     }
+ 
+-    /** Returns for example {@code IntegerAssignment[bound=4, values=[0, 3, 1]]}. 
+-     * @return the result of this operation
++    /**
++     * Formats the domain and sequence for diagnostics, for example {@code IntegerAssignment[bound=4, values=[0, 3, 1]]}.
++     * @return readable ordered assignment, not a persistence contract
+      */
+     @Override
+     public String toString() {
+@@ -157,9 +148,9 @@
+     }
+ 
+     /**
+-     * Require positive bound.
+-     * 
+-     * @param upperBoundExclusive the upper bound exclusive supplied to this operation
++     * Rejects a domain that cannot contain any legal integer.
++     * @param upperBoundExclusive proposed exclusive bound
++     * @throws IllegalArgumentException if bound is nonpositive
+      */
+     private static void requirePositiveBound(int upperBoundExclusive) {
+         if (upperBoundExclusive <= 0) {
+@@ -168,10 +159,9 @@
+     }
+ 
+     /**
+-     * Require non empty.
+-     * 
+-     * @param length the length supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Assignment must contain at least one value.
++     * Rejects a zero-length assignment before element validation.
++     * @param length array or list size
++     * @throws IllegalArgumentException if length is zero
+      */
+     private static void requireNonEmpty(int length) {
+         if (length == 0) {
+@@ -180,10 +170,10 @@
+     }
+ 
+     /**
+-     * Require in range.
+-     * 
+-     * @param value the value supplied to this operation
+-     * @param upperBoundExclusive the upper bound exclusive supplied to this operation
++     * Checks membership in the half-open integer domain.
++     * @param value proposed assigned integer
++     * @param upperBoundExclusive validated positive bound
++     * @throws IllegalArgumentException if value is negative or at least the bound
+      */
+     private static void requireInRange(int value, int upperBoundExclusive) {
+         if (value < 0 || value >= upperBoundExclusive) {
+--- a/src/main/java/com/rafaelgpq/jsga/representation/Permutation.java
++++ b/src/main/java/com/rafaelgpq/jsga/representation/Permutation.java
+@@ -6,24 +6,18 @@
+ import java.util.Set;
+ 
+ /**
+- * Immutable ordering of distinct integer identifiers.
+- *
+- * <p>Identifiers may be any distinct {@code int} values; they are not normalized, and their
+- * numeric values imply no distance, priority, or fitness. Empty and singleton permutations are
+- * valid. Domain-specific size or numbering rules belong to the problems that use this type.
+- * Construction copies the supplied array, and {@link #toArray()} returns a fresh copy on each call.
++ * Immutable ordered sequence of distinct integer identifiers, useful for encoding routes or orderings. Identifiers may be arbitrary integers, including negatives and extreme values; they have no inherent distance or priority. Empty and singleton sequences are legal. Consumer problems impose any additional numbering, length or feasibility requirements. Construction and array access copy the sequence.
+  */
+ public final class Permutation {
+     /**
+-     * Owned array of distinct identifiers in permutation order; never exposed directly.
++     * Owned array in permutation order; uniqueness is established during construction.
+      */
+     private final int[] values;
+ 
+     /**
+-     * Copies the identifier array and verifies uniqueness without changing the order.
+-     *
+-     * @param input non-null identifier sequence
+-     * @throws IllegalArgumentException if an identifier is repeated
++     * Copies the source and detects repeated identifiers using a set, without reordering or modifying the caller array.
++     * @param input nonnull sequence of identifiers
++     * @throws IllegalArgumentException if any identifier repeats
+      */
+     private Permutation(int[] input) {
+         this.values = input.clone();
+@@ -36,51 +30,48 @@
+     }
+ 
+     /**
+-     * Creates a permutation from the given identifiers in the given order.
+-     *
+-     * @param values identifiers in order; copied, not retained
+-     * @return a new immutable permutation
+-     * @throws NullPointerException if {@code values} is null
+-     * @throws IllegalArgumentException if any identifier occurs more than once
++     * Creates a permutation preserving the exact order and identifier values.
++     * @param values identifier array (may be empty), copied rather than retained
++     * @return independent immutable permutation
++     * @throws NullPointerException if values is null
++     * @throws IllegalArgumentException if any identifier repeats
+      */
+     public static Permutation of(int... values) {
+         Objects.requireNonNull(values, "Permutation values");
+         return new Permutation(values);
+     }
+ 
+-    /** Returns the number of identifiers. 
+-     * @return {@code values.length}
++    /**
++     * Returns the number of positions in the ordering.
++     * @return nonnegative permutation length
+      */
+     public int size() {
+         return values.length;
+     }
+ 
+     /**
+-     * Returns the identifier at the given position.
+-     *
+-     * @throws IndexOutOfBoundsException if {@code index} is outside {@code [0, size())}
+-     
+-     * @param index the index supplied to this operation
+-     * @return {@code values[index]}
++     * Reads the identifier at a particular position; the identifier itself is not an index.
++     * @param index zero-based position
++     * @return stored identifier
++     * @throws IndexOutOfBoundsException if index is outside {@code [0, size())}
+      */
+     public int get(int index) {
+         return values[index];
+     }
+ 
+-    /** Returns a fresh array copy of the identifiers in order. 
+-     * @return {@code values.clone()}
++    /**
++     * Exports a fresh copy of the ordering, which can be changed without affecting the permutation.
++     * @return independent primitive array
+      */
+     public int[] toArray() {
+         return values.clone();
+     }
+ 
+     /**
+-     * Returns whether {@code other} contains exactly the same identifiers, ignoring order.
+-     *
+-     * @throws NullPointerException if {@code other} is null
+-     
+-     * @param other other value to compare
+-     * @return true if the comparison succeeds; otherwise false
++     * Checks universe compatibility for permutation crossover. Since both sequences contain unique identifiers, equal sizes and membership imply equal sets even if order differs. Uses a temporary set and does not reorder either operand.
++     * @param other nonnull permutation to compare
++     * @return true exactly when the identifier sets coincide
++     * @throws NullPointerException if other is null
+      */
+     public boolean hasSameElementsAs(Permutation other) {
+         Objects.requireNonNull(other, "Other permutation");
+@@ -99,9 +90,10 @@
+         return true;
+     }
+ 
+-    /** Equal when both hold the same identifiers in the same order. 
+-     * @param other other value to compare
+-     * @return true if the comparison succeeds; otherwise false
++    /**
++     * Compares ordered value identity, not just the identifier universe.
++     * @param other candidate object, possibly null
++     * @return true exactly for a Permutation with the same ordered identifiers
+      */
+     @Override
+     public boolean equals(Object other) {
+@@ -115,17 +107,17 @@
+     }
+ 
+     /**
+-     * Hash code. The implementation returns {@code Arrays.hashCode(values)}.
+-     * 
+-     * @return {@code Arrays.hashCode(values)}
++     * Computes the ordered array hash, stable because the value is immutable.
++     * @return hash consistent with equality
+      */
+     @Override
+     public int hashCode() {
+         return Arrays.hashCode(values);
+     }
+ 
+-    /** Returns the identifiers in order, formatted as by {@link Arrays#toString(int[])}. 
+-     * @return {@code Arrays.toString(values)}
++    /**
++     * Formats the identifiers in order, including an empty sequence as {@code []}.
++     * @return diagnostic bracketed list
+      */
+     @Override
+     public String toString() {
+--- a/src/main/java/com/rafaelgpq/jsga/representation/RealVector.java
++++ b/src/main/java/com/rafaelgpq/jsga/representation/RealVector.java
+@@ -6,21 +6,17 @@
+ import java.util.Objects;
+ 
+ /**
+- * Immutable ordered finite coordinates, independent of objective, bounds and RNG.
+- * Empty vectors are valid values; consumer shape/domain rules are separate.
+- * Copies preserve signed-zero bits. Equality/hash use ordered double values,
+- * distinguishing opposite-sign zeros, while objective comparisons may tie them.
++ * Immutable ordered finite double coordinates, suitable for continuous optimization. The representation itself does not impose dimensionality, coordinate bounds or objective direction. Empty vectors are valid. Construction and exports preserve raw signed-zero bits; ordered equality distinguishes positive and negative zero even though objective comparisons may treat them as tied.
+  */
+ public final class RealVector {
+     /**
+-     * Owned array of finite coordinates in their original order, including signed-zero representation.
++     * Owned finite coordinate array in original order, not exposed directly.
+      */
+     private final double[] values;
+ 
+     /**
+-     * Copies the coordinate array, then rejects any nonfinite coordinate. Empty arrays are permitted.
+-     *
+-     * @param values non-null coordinate array; not retained
++     * Copies the input then checks every coordinate for finiteness.
++     * @param values nonnull array, including an empty array
+      * @throws NullPointerException if values is null
+      * @throws IllegalArgumentException if a coordinate is NaN or infinite
+      */
+@@ -33,15 +29,21 @@
+         }
+     }
+ 
+-    /** Copies finite coordinates; does not retain the caller's array. 
+-     * @param values the values supplied to this operation
+-     * @return {@code new RealVector(values)}
++    /**
++     * Creates a vector with independent primitive storage.
++     * @param values finite coordinates in order, possibly empty
++     * @return immutable vector
++     * @throws NullPointerException if array is null
++     * @throws IllegalArgumentException if any coordinate is nonfinite
+      */
+     public static RealVector of(double... values) { return new RealVector(values); }
+ 
+-    /** Copies a nonnull list of nonnull finite coordinates in list order. 
+-     * @param values the values supplied to this operation
+-     * @return {@code new RealVector(copy)}
++    /**
++     * Unboxes a list in order, then validates the copied coordinates for finiteness.
++     * @param values nonnull list of nonnull finite coordinates, possibly empty
++     * @return immutable vector independent of the list
++     * @throws NullPointerException if list or any element is null
++     * @throws IllegalArgumentException if any coordinate is nonfinite
+      */
+     public static RealVector copyOf(List<Double> values) {
+         Objects.requireNonNull(values, "Coordinates must not be null.");
+@@ -53,27 +55,27 @@
+     }
+ 
+     /**
+-     * Size. The implementation returns {@code values.length}.
+-     * 
+-     * @return {@code values.length}
++     * Returns intrinsic dimensionality without imposing a problem-specific shape.
++     * @return number of stored coordinates, possibly zero
+      */
+     public int size() { return values.length; }
+     /**
+-     * Reads one coordinate without exposing the backing array.
+-     *
++     * Reads one stored coordinate without exposing the array.
+      * @param index zero-based coordinate position
+-     * @return stored coordinate, including its sign if zero
+-     * @throws IndexOutOfBoundsException if index is outside [0, size())
++     * @return finite coordinate, including its sign if zero
++     * @throws IndexOutOfBoundsException if index is outside {@code [0, size())}
+      */
+     public double get(int index) { return values[index]; }
+ 
+-    /** Returns a defensive primitive-array copy, preserving each coordinate bit. 
+-     * @return {@code values.clone()}
++    /**
++     * Exports an independent primitive copy with unchanged coordinate bits.
++     * @return fresh coordinate array
+      */
+     public double[] toArray() { return values.clone(); }
+ 
+-    /** Returns an independent unmodifiable boxed copy for existing list consumers. 
+-     * @return {@code List.copyOf(copy)}
++    /**
++     * Boxes each coordinate in order, returning an independent unmodifiable list.
++     * @return read-only list of finite coordinates
+      */
+     public List<Double> toList() {
+         List<Double> copy = new ArrayList<>(values.length);
+@@ -82,24 +84,21 @@
+     }
+ 
+     /**
+-     * Equals. The implementation returns {@code this == other || other instanceof RealVector vector && Arrays.equals(values, vector.values)}.
+-     * 
+-     * @param other other value to compare
+-     * @return true if the comparison succeeds; otherwise false
++     * Compares length and coordinates in order using double-array equality, including distinct signed zeros.
++     * @param other candidate object, possibly null
++     * @return true exactly for an equal RealVector
+      */
+     @Override public boolean equals(Object other) {
+         return this == other || other instanceof RealVector vector && Arrays.equals(values, vector.values);
+     }
+     /**
+-     * Hash code. The implementation returns {@code Arrays.hashCode(values)}.
+-     * 
+-     * @return {@code Arrays.hashCode(values)}
++     * Computes the ordered double-array hash with signed-zero distinction.
++     * @return hash consistent with equality
+      */
+     @Override public int hashCode() { return Arrays.hashCode(values); }
+     /**
+-     * To string. The implementation returns {@code Arrays.toString(values)}.
+-     * 
+-     * @return {@code Arrays.toString(values)}
++     * Formats the stored coordinates in a bracketed diagnostic list; this is not a checkpoint format.
++     * @return readable coordinate sequence
+      */
+     @Override public String toString() { return Arrays.toString(values); }
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/operator/CrossoverOperator.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/operator/CrossoverOperator.java
+@@ -3,24 +3,17 @@
+ import java.util.Random;
+ 
+ /**
+- * Produces one child from two selected parents for the generic runner.
+- *
+- * <p>Parents and the returned child must be immutable: implementations must not modify
+- * {@code first} or {@code second}. Returning one of the parents by identity is allowed.
+- * Java generics cannot enforce this; the caller owns that obligation. Stochastic decisions must
+- * use the supplied run-owned {@code random}, and any mutable runtime state must belong to one run.
+- 
+- * @param <S> immutable solution representation type
++ * Produces one immutable child from two immutable parents in the generic optimizer. Implementations must not modify parents; returning either parent by identity is allowed. Java generics do not enforce immutability, so consumers and implementers must honor it. Stochastic choices use the run-owned random source, and any mutable operator state must be scoped to a run.
++ * @param <S> immutable solution representation
+  */
+ @FunctionalInterface
+ public interface CrossoverOperator<S> {
+     /**
+-     * Crossover.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * Combines two selected parents into a candidate; representation-specific compatibility and the number of random draws depend on the implementation. This contract does not evaluate the objective.
++     * @param first immutable first parent
++     * @param second immutable second parent
++     * @param random run-owned random source
++     * @return immutable child, possibly one of the original parents
+      */
+     S crossover(S first, S second, Random random);
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/operator/MutationOperator.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/operator/MutationOperator.java
+@@ -3,25 +3,17 @@
+ import java.util.Random;
+ 
+ /**
+- * Produces a mutant of one selected child for the generic runner.
+- *
+- * <p>The input must not be modified, and the returned solution must be immutable. Returning the
+- * input by identity is allowed as a no-op. Java generics cannot enforce immutability; the caller
+- * owns that obligation. The {@code mutationRate} is passed unchanged from the run configuration,
+- * and the operator defines how it applies within its representation. Stochastic decisions must use
+- * the supplied run-owned {@code random}.
+- 
+- * @param <S> immutable solution representation type
++ * Produces an immutable candidate from an immutable input in the generic optimizer. The input must not be modified; returning the input unchanged is valid. The configured rate is forwarded unchanged and its interpretation is representation-specific, for example a probability of one swap or a per-coordinate probability. Stochastic decisions use the supplied run-owned random source.
++ * @param <S> immutable solution representation
+  */
+ @FunctionalInterface
+ public interface MutationOperator<S> {
+     /**
+-     * Mutate.
+-     * 
+-     * @param solution the solution supplied to this operation
+-     * @param mutationRate the mutation rate supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * Applies representation-specific variation, without modifying the original solution.
++     * @param solution immutable input candidate
++     * @param mutationRate configured rate interpreted by the implementation
++     * @param random run-owned random source
++     * @return immutable resulting candidate, possibly the original value
+      */
+     S mutate(S solution, double mutationRate, Random random);
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/OrderedCrossover.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/OrderedCrossover.java
+@@ -9,33 +9,18 @@
+ import java.util.Set;
+ 
+ /**
+- * Cyclic order crossover (OX) for {@link Permutation} parents that share one identifier universe.
+- *
+- * <p>The child copies the parent {@code first} over a half-open interval
+- * {@code [fromInclusive, toExclusive)}. The remaining identifiers are taken from {@code second}
+- * in cyclic order, starting at position {@code toExclusive} and wrapping at the end, skipping
+- * identifiers already copied. They fill the outside positions in the same cyclic order, starting
+- * at {@code toExclusive} and skipping the copied interval. Identifiers are arbitrary distinct
+- * integers and are never used as indices or sentinels.
+- *
+- * <p>The randomized overload draws two bounded values for parents of size two or more, samples a
+- * nonempty interval, and never retries. Empty and singleton parents return an equal permutation
+- * without consuming randomness. The class holds no state and never retains the supplied
+- * {@link Random}.
++ * OX crossover for immutable permutations sharing an identifier universe. Copies the first parent segment, then scans the second parent cyclically starting at the right cut. Skips identifiers already copied and fills remaining slots in cyclic order. Empty parents return the second parent directly. Identifiers are arbitrary integers, not indices or sentinels. The operator is stateless and never retains its caller-owned random source.
+  */
+ public final class OrderedCrossover implements CrossoverOperator<Permutation> {
+ 
+     /**
+-     * Returns a child by sampling a nonempty cut interval with exactly two draws when the parents
+-     * have size two or more.
+-     *
+-     * @throws NullPointerException if a parent or {@code random} is null
+-     * @throws IllegalArgumentException if the parents differ in size or identifier universe
+-     
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * Validates both parents before checking the random source. For size at least two, draws one cut from size+1 possible boundaries and one from size, mapping the second draw around the first to select distinct cuts without retry. Sorts the cuts and produces one child. For empty or singleton parents, returns the second parent without draws.
++     * @param first parent donating the copied interval
++     * @param second parent supplying the remaining identifiers
++     * @param random nonnull caller-owned random source
++     * @return immutable child containing the same universe
++     * @throws NullPointerException if a parent or random is null
++     * @throws IllegalArgumentException if the parents have different identifier universes
+      */
+     @Override
+     public Permutation crossover(Permutation first, Permutation second, Random random) {
+@@ -54,18 +39,14 @@
+     }
+ 
+     /**
+-     * Returns the child for an explicit zero-based half-open interval. Empty intervals return a
+-     * child equal to {@code second}; the full interval returns a child equal to {@code first}.
+-     *
+-     * @throws NullPointerException if a parent is null
+-     * @throws IllegalArgumentException if the parents differ in size or identifier universe, or if
+-     *     {@code 0 <= fromInclusive <= toExclusive <= size} does not hold
+-     
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param fromInclusive the from inclusive supplied to this operation
+-     * @param toExclusive the to exclusive supplied to this operation
+-     * @return {@code build(first, second, fromInclusive, toExclusive)}
++     * Applies OX with explicit zero-based half-open cuts; consumes no randomness. Empty intervals yield a child equal to the second parent; a full interval yields a child equal to the first.
++     * @param first parent donating the copied interval
++     * @param second parent supplying remaining identifiers
++     * @param fromInclusive left cut, inclusive
++     * @param toExclusive right cut, exclusive
++     * @return immutable permutation over the common universe
++     * @throws NullPointerException if either parent is null
++     * @throws IllegalArgumentException if universes differ or cuts do not satisfy {@code 0 <= fromInclusive <= toExclusive <= size}
+      */
+     public Permutation crossover(Permutation first, Permutation second,
+                                  int fromInclusive, int toExclusive) {
+@@ -79,11 +60,11 @@
+     }
+ 
+     /**
+-     * Validate parents.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Parents must have the same size and identifier universe
++     * Checks nonnull parents and matching identifier sets, independently of their order.
++     * @param first first parent
++     * @param second second parent
++     * @throws NullPointerException if either parent is null
++     * @throws IllegalArgumentException if their identifier universes differ
+      */
+     private static void validateParents(Permutation first, Permutation second) {
+         Objects.requireNonNull(first, "First parent");
+@@ -95,13 +76,12 @@
+     }
+ 
+     /**
+-     * Build.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param fromInclusive the from inclusive supplied to this operation
+-     * @param toExclusive the to exclusive supplied to this operation
+-     * @return the result of this operation
++     * Copies the first parent segment, then scans the second parent cyclically starting at the right cut. Skips identifiers already copied and fills remaining slots in cyclic order. Empty parents return the second parent directly. Neither parent is mutated.
++     * @param first validated segment donor
++     * @param second validated other parent
++     * @param fromInclusive validated left cut
++     * @param toExclusive validated right cut
++     * @return immutable permutation containing each original identifier exactly once
+      */
+     private static Permutation build(Permutation first, Permutation second,
+                                      int fromInclusive, int toExclusive) {
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/PartiallyMappedCrossover.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/PartiallyMappedCrossover.java
+@@ -9,32 +9,18 @@
+ import java.util.Random;
+ 
+ /**
+- * Partially mapped crossover (PMX) for {@link Permutation} parents that share one identifier
+- * universe.
+- *
+- * <p>The child receives the parent {@code first} over a half-open interval
+- * {@code [fromInclusive, toExclusive)}. Each outside position starts with the identifier from
+- * {@code second} at that position, then follows the interval mapping {@code first[i] -> second[i]}
+- * until it reaches an identifier that is not mapped. Cuts are zero-based; identifiers are arbitrary
+- * distinct integers and are never used as indices or sentinels.
+- *
+- * <p>The randomized overload draws two bounded values for parents of size two or more, samples a
+- * nonempty interval, and never retries. Empty and singleton parents return {@code second} without
+- * consuming randomness. The class holds no state and never retains the supplied {@link Random}.
++ * PMX crossover for immutable permutations sharing an identifier universe. Copies the first parent segment and constructs a mapping from first-parent to second-parent identifiers at matching segment positions. Outside the segment, resolves conflicts by following mapping chains until an unused identifier is reached. Identifiers are arbitrary integers, not indices or sentinels. The operator is stateless and never retains its caller-owned random source.
+  */
+ public final class PartiallyMappedCrossover implements CrossoverOperator<Permutation> {
+ 
+     /**
+-     * Returns a child by sampling a nonempty cut interval with exactly two draws when the parents
+-     * have size two or more.
+-     *
+-     * @throws NullPointerException if a parent or {@code random} is null
+-     * @throws IllegalArgumentException if the parents differ in size or identifier universe
+-     
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * Validates both parents before checking the random source. For size at least two, draws one cut from size+1 possible boundaries and one from size, mapping the second draw around the first to select distinct cuts without retry. Sorts the cuts and produces one child. For empty or singleton parents, returns the second parent without draws.
++     * @param first parent donating the copied interval
++     * @param second parent supplying the remaining identifiers
++     * @param random nonnull caller-owned random source
++     * @return immutable child containing the same universe
++     * @throws NullPointerException if a parent or random is null
++     * @throws IllegalArgumentException if the parents have different identifier universes
+      */
+     @Override
+     public Permutation crossover(Permutation first, Permutation second, Random random) {
+@@ -53,18 +39,14 @@
+     }
+ 
+     /**
+-     * Returns the child for an explicit zero-based half-open interval. Empty intervals return a
+-     * child equal to {@code second}; the full interval returns a child equal to {@code first}.
+-     *
+-     * @throws NullPointerException if a parent is null
+-     * @throws IllegalArgumentException if the parents differ in size or identifier universe, or if
+-     *     {@code 0 <= fromInclusive <= toExclusive <= size} does not hold
+-     
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param fromInclusive the from inclusive supplied to this operation
+-     * @param toExclusive the to exclusive supplied to this operation
+-     * @return {@code build(first, second, fromInclusive, toExclusive)}
++     * Applies PMX with explicit zero-based half-open cuts; consumes no randomness. Empty intervals yield a child equal to the second parent; a full interval yields a child equal to the first.
++     * @param first parent donating the copied interval
++     * @param second parent supplying remaining identifiers
++     * @param fromInclusive left cut, inclusive
++     * @param toExclusive right cut, exclusive
++     * @return immutable permutation over the common universe
++     * @throws NullPointerException if either parent is null
++     * @throws IllegalArgumentException if universes differ or cuts do not satisfy {@code 0 <= fromInclusive <= toExclusive <= size}
+      */
+     public Permutation crossover(Permutation first, Permutation second,
+                                  int fromInclusive, int toExclusive) {
+@@ -78,11 +60,11 @@
+     }
+ 
+     /**
+-     * Validate parents.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Parents must have the same size and identifier universe
++     * Checks nonnull parents and matching identifier sets, independently of their order.
++     * @param first first parent
++     * @param second second parent
++     * @throws NullPointerException if either parent is null
++     * @throws IllegalArgumentException if their identifier universes differ
+      */
+     private static void validateParents(Permutation first, Permutation second) {
+         Objects.requireNonNull(first, "First parent");
+@@ -94,13 +76,12 @@
+     }
+ 
+     /**
+-     * Build. The implementation returns {@code Permutation.of(child)}.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param fromInclusive the from inclusive supplied to this operation
+-     * @param toExclusive the to exclusive supplied to this operation
+-     * @return {@code Permutation.of(child)}
++     * Copies the first parent segment and constructs a mapping from first-parent to second-parent identifiers at matching segment positions. Outside the segment, resolves conflicts by following mapping chains until an unused identifier is reached. Neither parent is mutated.
++     * @param first validated segment donor
++     * @param second validated other parent
++     * @param fromInclusive validated left cut
++     * @param toExclusive validated right cut
++     * @return immutable permutation containing each original identifier exactly once
+      */
+     private static Permutation build(Permutation first, Permutation second,
+                                      int fromInclusive, int toExclusive) {
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/SwapMutation.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/SwapMutation.java
+@@ -7,27 +7,16 @@
+ import java.util.Random;
+ 
+ /**
+- * Swap mutation for {@link Permutation} values.
+- *
+- * <p>The {@code mutationRate} is the probability of one swap per invocation. It must be finite and
+- * within {@code [0, 1]}; invalid rates are rejected before any randomness is consumed. A rate of
+- * zero, or a permutation of size zero or one, returns the input unchanged without drawing values.
+- * Otherwise one {@link Random#nextDouble()} gate is drawn, and the mutation applies when the gate
+- * is strictly less than the rate. A successful mutation exchanges two distinct positions using
+- * exactly two bounded integer draws. The result is a new immutable permutation with the same
+- * identifier universe, and the input is never modified.
+- *
+- * <p>The class holds no state and never retains the supplied {@link Random}.
++ * Stateless permutation mutation that preserves the identifier universe by exchanging two distinct positions. The rate is a per-invocation probability of one swap, not a per-position probability. The input is immutable; the random source belongs to the caller.
+  */
+ public final class SwapMutation implements MutationOperator<Permutation> {
+ 
+     /**
+-     * Applies at most one exchange of distinct positions; preserves the identifier universe and never modifies the input. Zero rate and lengths below two consume no random values. Otherwise consumes one probability draw and, on success, two bounded index draws.
+-     *
++     * Checks input and random source, then validates the rate. Zero rate and lengths below two return the input without draws. Otherwise draws a uniform gate and accepts only when it is strictly below the rate (even rate one draws a gate). On acceptance, draws an index from size and another from size-1, mapping the latter around the first to avoid retries. Swaps in a detached array.
+      * @param solution immutable permutation
+-     * @param mutationRate finite probability of one swap, from zero through one
+-     * @param random non-null caller-owned random source
+-     * @return the same value if no swap occurs, otherwise a new immutable permutation
++     * @param mutationRate finite probability in [0, 1]
++     * @param random nonnull caller-owned random source
++     * @return unchanged input on rejection or a fresh swapped permutation
+      * @throws NullPointerException if solution or random is null
+      * @throws IllegalArgumentException if the rate is nonfinite or outside [0, 1]
+      */
+@@ -56,9 +45,9 @@
+     }
+ 
+     /**
+-     * Validate rate.
+-     * 
+-     * @param mutationRate the mutation rate supplied to this operation
++     * Validates the per-invocation probability before any random draw.
++     * @param mutationRate proposed probability
++     * @throws IllegalArgumentException if rate is NaN, infinite, negative or greater than one
+      */
+     private static void validateRate(double mutationRate) {
+         if (!Double.isFinite(mutationRate) || mutationRate < 0.0 || mutationRate > 1.0) {
+--- a/src/test/java/com/rafaelgpq/jsga/representation/RealVectorTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/representation/RealVectorTest.java
+@@ -10,11 +10,11 @@
+ import org.junit.jupiter.api.Test;
+ 
+ /**
+- * Regression fixture for real vector. The test methods specify the expected behavior and failure cases.
++ * Regression oracles for real-coordinate value semantics, finite-domain validation, defensive ownership and signed-zero preservation. These tests do not measure continuous optimization effectiveness.
+  */
+ class RealVectorTest {
+     /**
+-     * Verifies that array input and output are independent defensive copies. The assertions below define the regression oracle.
++     * Changes the source array and an exported array after constructing a vector of [1, -2, 3]; both changes must leave the stored coordinates unchanged.
+      */
+     @Test
+     void arrayInputAndOutputAreIndependentDefensiveCopies() {
+@@ -25,7 +25,7 @@
+     }
+ 
+     /**
+-     * Verifies that list input and output preserve order and do not expose mutable state. The assertions below define the regression oracle.
++     * Clears the source list and attempts set and add on exports; the original ordered values must survive and both modification attempts must throw UnsupportedOperationException.
+      */
+     @Test
+     void listInputAndOutputPreserveOrderAndDoNotExposeMutableState() {
+@@ -38,7 +38,7 @@
+     }
+ 
+     /**
+-     * Verifies that empty and singleton are valid values without imposing consumer dimensions. The assertions below define the regression oracle.
++     * Checks empty arrays and lists produce equal zero-dimensional vectors, and a singleton containing seven retains its value and length.
+      */
+     @Test
+     void emptyAndSingletonAreValidValuesWithoutImposingConsumerDimensions() {
+@@ -48,7 +48,7 @@
+     }
+ 
+     /**
+-     * Verifies that null inputs and null list coordinates are rejected. The assertions below define the regression oracle.
++     * Requires NullPointerException for null arrays, null lists and a list containing a null coordinate.
+      */
+     @Test
+     void nullInputsAndNullListCoordinatesAreRejected() {
+@@ -58,7 +58,7 @@
+     }
+ 
+     /**
+-     * Verifies that every nonfinite coordinate is rejected through both factories. The assertions below define the regression oracle.
++     * Requires IllegalArgumentException for NaN and both infinities in either factory.
+      */
+     @Test
+     void everyNonfiniteCoordinateIsRejectedThroughBothFactories() {
+@@ -69,7 +69,7 @@
+     }
+ 
+     /**
+-     * Verifies that finite extremes subnormals and signed zero bits survive all conversions. The assertions below define the regression oracle.
++     * Checks raw double bits at every position after array-to-list-to-array round trips, including finite extremes, subnormals and both signed zeros.
+      */
+     @Test
+     void finiteExtremesSubnormalsAndSignedZeroBitsSurviveAllConversions() {
+@@ -83,7 +83,7 @@
+     }
+ 
+     /**
+-     * Verifies that equality and hash are ordered value semantics with distinct signed zero. The assertions below define the regression oracle.
++     * Checks reflexivity, symmetry, equal hashes, null and unrelated types, order and length differences, distinct signed zeros and two distinct values in a hash set.
+      */
+     @Test
+     void equalityAndHashAreOrderedValueSemanticsWithDistinctSignedZero() {
+@@ -97,7 +97,7 @@
+     }
+ 
+     /**
+-     * Verifies that indexed access rejects both outside bounds. The assertions below define the regression oracle.
++     * Requires IndexOutOfBoundsException for negative and upper-bound indexes and any access into an empty vector.
+      */
+     @Test
+     void indexedAccessRejectsBothOutsideBounds() {
+@@ -108,7 +108,7 @@
+     }
+ 
+     /**
+-     * Verifies that string form is aplain ordered coordinate list. The assertions below define the regression oracle.
++     * Checks exact diagnostic strings for empty and mixed-sign coordinates, including negative zero.
+      */
+     @Test
+     void stringFormIsAPlainOrderedCoordinateList() {
+--- a/src/test/java/com/rafaelgpq/jsga/representation/PermutationTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/representation/PermutationTest.java
+@@ -11,21 +11,21 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for permutation. The test methods specify the expected behavior and failure cases.
++ * Regression oracles for order-sensitive immutable permutations and universe compatibility, including arbitrary integer identifiers and defensive copies.
+  */
+ class PermutationTest {
+ 
+     /**
+-     * Stores seven city first, initialized to {@code (3, 5, 7, 2, 1, 4, 6)}.
++     * First seven-city order used as a fixed expected sequence.
+      */
+     private static final int[] SEVEN_CITY_FIRST = {3, 5, 7, 2, 1, 4, 6};
+     /**
+-     * Stores seven city second, initialized to {@code (1, 3, 2, 6, 7, 5, 4)}.
++     * Second seven-city order, sharing exactly the first fixture's identifier set.
+      */
+     private static final int[] SEVEN_CITY_SECOND = {1, 3, 2, 6, 7, 5, 4};
+ 
+     /**
+-     * Verifies that seven city examples keep exact order and share universe but not value. The assertions below define the regression oracle.
++     * Checks the exact stored order of both seven-city fixtures and that their universes agree although their values differ.
+      */
+     @Test
+     void sevenCityExamplesKeepExactOrderAndShareUniverseButNotValue() {
+@@ -46,7 +46,7 @@
+     }
+ 
+     /**
+-     * Verifies that constructor copies input so later mutation cannot change or duplicate stored value. The assertions below define the regression oracle.
++     * Mutates the input after construction, including introducing a repeated identifier, and verifies the original stored order remains valid.
+      */
+     @Test
+     void constructorCopiesInputSoLaterMutationCannotChangeOrDuplicateStoredValue() {
+@@ -65,7 +65,7 @@
+     }
+ 
+     /**
+-     * Verifies that exports are fresh arrays that cannot change the value. The assertions below define the regression oracle.
++     * Changes one exported array and checks fresh exports retain the original order without sharing mutable storage.
+      */
+     @Test
+     void exportsAreFreshArraysThatCannotChangeTheValue() {
+@@ -81,7 +81,7 @@
+     }
+ 
+     /**
+-     * Verifies that empty and singleton are valid with distinct values. The assertions below define the regression oracle.
++     * Checks valid empty and singleton permutations, distinct sizes and stored values.
+      */
+     @Test
+     void emptyAndSingletonAreValidWithDistinctValues() {
+@@ -103,7 +103,7 @@
+     }
+ 
+     /**
+-     * Verifies that negative and integer limit identifiers are retained exactly. The assertions below define the regression oracle.
++     * Checks exact retention of negative and extreme integer identifiers without normalization.
+      */
+     @Test
+     void negativeAndIntegerLimitIdentifiersAreRetainedExactly() {
+@@ -118,7 +118,7 @@
+     }
+ 
+     /**
+-     * Verifies that duplicate identifiers are rejected and input is not modified. The assertions below define the regression oracle.
++     * Requires repeated identifiers to be rejected, including adjacent and nonadjacent repeats, while leaving source arrays unchanged.
+      */
+     @Test
+     void duplicateIdentifiersAreRejectedAndInputIsNotModified() {
+@@ -143,7 +143,7 @@
+     }
+ 
+     /**
+-     * Verifies that null input and null comparison are rejected. The assertions below define the regression oracle.
++     * Requires NullPointerException for null factory input and null universe-comparison input.
+      */
+     @Test
+     void nullInputAndNullComparisonAreRejected() {
+@@ -156,7 +156,7 @@
+     }
+ 
+     /**
+-     * Verifies that index access rejects out of range indexes. The assertions below define the regression oracle.
++     * Checks negative and upper-bound accesses and access to an empty sequence throw IndexOutOfBoundsException.
+      */
+     @Test
+     void indexAccessRejectsOutOfRangeIndexes() {
+@@ -172,7 +172,7 @@
+     }
+ 
+     /**
+-     * Verifies that equality follows order sensitive value contract. The assertions below define the regression oracle.
++     * Checks reflexivity, symmetry, transitivity, and inequality for null, unrelated type, different order, length and membership.
+      */
+     @Test
+     void equalityFollowsOrderSensitiveValueContract() {
+@@ -194,7 +194,7 @@
+     }
+ 
+     /**
+-     * Verifies that hash lookup still finds equal value after attempted mutations. The assertions below define the regression oracle.
++     * Stores a permutation in a map and set, attempts mutations via the original and exported arrays, and verifies lookup by an equal fresh value still succeeds.
+      */
+     @Test
+     void hashLookupStillFindsEqualValueAfterAttemptedMutations() {
+@@ -214,7 +214,7 @@
+     }
+ 
+     /**
+-     * Verifies that same universe comparison ignores order and detects different membership. The assertions below define the regression oracle.
++     * Checks universe comparison in both directions for reorderings, unequal lengths and different membership, plus two empty permutations.
+      */
+     @Test
+     void sameUniverseComparisonIgnoresOrderAndDetectsDifferentMembership() {
+@@ -233,7 +233,7 @@
+     }
+ 
+     /**
+-     * Verifies that universe comparison leaves both operands unchanged. The assertions below define the regression oracle.
++     * Calls universe comparison in both directions and verifies neither operand changes its order.
+      */
+     @Test
+     void universeComparisonLeavesBothOperandsUnchanged() {
+@@ -248,7 +248,7 @@
+     }
+ 
+     /**
+-     * Verifies that text form is deterministic. The assertions below define the regression oracle.
++     * Checks exact diagnostic text for seven-city, empty and extreme-identifier permutations.
+      */
+     @Test
+     void textFormIsDeterministic() {
+--- a/src/test/java/com/rafaelgpq/jsga/representation/IntegerAssignmentTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/representation/IntegerAssignmentTest.java
+@@ -11,11 +11,11 @@
+ import org.junit.jupiter.api.Test;
+ 
+ /**
+- * Regression fixture for integer assignment. The test methods specify the expected behavior and failure cases.
++ * Regression oracles for immutable bounded integer assignments, including repeated values, validation order, defensive copies, value identity and representative consumer encodings.
+  */
+ class IntegerAssignmentTest {
+     /**
+-     * Verifies that array factory keeps order and duplicates. The assertions below define the regression oracle.
++     * Checks the array factory retains all five entries in order, including repeated values, with exclusive bound four and matching list export.
+      */
+     @Test
+     void arrayFactoryKeepsOrderAndDuplicates() {
+@@ -27,7 +27,7 @@
+     }
+ 
+     /**
+-     * Verifies that list factory keeps order and duplicates. The assertions below define the regression oracle.
++     * Checks list order and duplicates are preserved and the result equals the equivalent primitive-array assignment.
+      */
+     @Test
+     void listFactoryKeepsOrderAndDuplicates() {
+@@ -37,7 +37,7 @@
+     }
+ 
+     /**
+-     * Verifies that endpoints zero and bound minus one are accepted. The assertions below define the regression oracle.
++     * Checks both zero and bound minus one are legal, including repeated endpoints and equivalent list and array construction.
+      */
+     @Test
+     void endpointsZeroAndBoundMinusOneAreAccepted() {
+@@ -47,7 +47,7 @@
+     }
+ 
+     /**
+-     * Verifies that singleton bound one accepts only zero. The assertions below define the regression oracle.
++     * Checks bound one permits a repeated all-zero assignment and rejects a one at any position.
+      */
+     @Test
+     void singletonBoundOneAcceptsOnlyZero() {
+@@ -57,7 +57,7 @@
+     }
+ 
+     /**
+-     * Verifies that large bound accepts integer max value minus one. The assertions below define the regression oracle.
++     * Checks the maximum positive integer bound permits Integer.MAX_VALUE minus one but rejects the bound itself.
+      */
+     @Test
+     void largeBoundAcceptsIntegerMaxValueMinusOne() {
+@@ -70,7 +70,7 @@
+     }
+ 
+     /**
+-     * Verifies that negative and bound values are rejected in both factories. The assertions below define the regression oracle.
++     * Checks both factories reject negative values, Integer.MIN_VALUE, the exclusive bound and Integer.MAX_VALUE.
+      */
+     @Test
+     void negativeAndBoundValuesAreRejectedInBothFactories() {
+@@ -84,7 +84,7 @@
+     }
+ 
+     /**
+-     * Verifies that null array and null list are rejected. The assertions below define the regression oracle.
++     * Requires NullPointerException for null primitive array and null boxed list.
+      */
+     @Test
+     void nullArrayAndNullListAreRejected() {
+@@ -93,7 +93,7 @@
+     }
+ 
+     /**
+-     * Verifies that null element in list is rejected. The assertions below define the regression oracle.
++     * Requires NullPointerException when a list includes a null entry after a valid one.
+      */
+     @Test
+     void nullElementInListIsRejected() {
+@@ -104,7 +104,7 @@
+     }
+ 
+     /**
+-     * Verifies that empty values are rejected. The assertions below define the regression oracle.
++     * Requires IllegalArgumentException for empty varargs, explicit empty arrays and empty lists.
+      */
+     @Test
+     void emptyValuesAreRejected() {
+@@ -114,7 +114,7 @@
+     }
+ 
+     /**
+-     * Verifies that non positive bounds are rejected in both factories. The assertions below define the regression oracle.
++     * Checks zero, minus one and Integer.MIN_VALUE bounds are rejected by both factories.
+      */
+     @Test
+     void nonPositiveBoundsAreRejectedInBothFactories() {
+@@ -128,7 +128,7 @@
+     }
+ 
+     /**
+-     * Verifies that invalid bound is reported before null arguments. The assertions below define the regression oracle.
++     * Checks invalid bound takes precedence over null sequence in both factories.
+      */
+     @Test
+     void invalidBoundIsReportedBeforeNullArguments() {
+@@ -137,7 +137,7 @@
+     }
+ 
+     /**
+-     * Verifies that first invalid element determines the exception. The assertions below define the regression oracle.
++     * Checks that null followed by out-of-range produces NullPointerException, reversed order produces IllegalArgumentException, and an invalid first primitive value is rejected.
+      */
+     @Test
+     void firstInvalidElementDeterminesTheException() {
+@@ -158,7 +158,7 @@
+     }
+ 
+     /**
+-     * Verifies that long assignment keeps every value without length limit. The assertions below define the regression oracle.
++     * Round-trips a 10,000-entry repeating sequence through both factories, checking size, endpoints and every value without assuming a universal maximum supported length.
+      */
+     @Test
+     void longAssignmentKeepsEveryValueWithoutLengthLimit() {
+@@ -176,7 +176,7 @@
+     }
+ 
+     /**
+-     * Verifies that array input is copied and outputs are independent. The assertions below define the regression oracle.
++     * Mutates the input and exported array and checks the stored sequence and indexed value remain unchanged.
+      */
+     @Test
+     void arrayInputIsCopiedAndOutputsAreIndependent() {
+@@ -192,7 +192,7 @@
+     }
+ 
+     /**
+-     * Verifies that list input is copied and output is unmodifiable. The assertions below define the regression oracle.
++     * Mutates the source list and attempts set and add on its exported list; verifies unchanged ordered values and UnsupportedOperationException for both export modifications.
+      */
+     @Test
+     void listInputIsCopiedAndOutputIsUnmodifiable() {
+@@ -209,7 +209,7 @@
+     }
+ 
+     /**
+-     * Verifies that index access covers boundaries and rejects invalid indexes. The assertions below define the regression oracle.
++     * Checks first and last positions and rejection of negative, upper-bound and Integer.MIN_VALUE indexes.
+      */
+     @Test
+     void indexAccessCoversBoundariesAndRejectsInvalidIndexes() {
+@@ -222,7 +222,7 @@
+     }
+ 
+     /**
+-     * Verifies that equality is reflexive symmetric and transitive. The assertions below define the regression oracle.
++     * Checks the value equality relation for equivalent independently constructed assignments.
+      */
+     @Test
+     void equalityIsReflexiveSymmetricAndTransitive() {
+@@ -237,7 +237,7 @@
+     }
+ 
+     /**
+-     * Verifies that inequality is detected for bound order length value type and null. The assertions below define the regression oracle.
++     * Checks changes to bound, order, length, value or type and null produce inequality.
+      */
+     @Test
+     void inequalityIsDetectedForBoundOrderLengthValueTypeAndNull() {
+@@ -252,7 +252,7 @@
+     }
+ 
+     /**
+-     * Verifies that hash code is consistent with equality. The assertions below define the regression oracle.
++     * Checks equal independently constructed assignments have equal hashes and compatible hash-based lookup behavior.
+      */
+     @Test
+     void hashCodeIsConsistentWithEquality() {
+@@ -265,7 +265,7 @@
+     }
+ 
+     /**
+-     * Verifies that string form is deterministic and includes bound and ordered values. The assertions below define the regression oracle.
++     * Checks the exact formatted representation contains bound four and the ordered values [0, 3, 1].
+      */
+     @Test
+     void stringFormIsDeterministicAndIncludesBoundAndOrderedValues() {
+@@ -275,7 +275,7 @@
+     }
+ 
+     /**
+-     * Verifies that exhaustive small domain round trips and stays in range. The assertions below define the regression oracle.
++     * Enumerates the small bounded domain and checks that round-tripped assignments retain their values within range.
+      */
+     @Test
+     void exhaustiveSmallDomainRoundTripsAndStaysInRange() {
+@@ -295,7 +295,7 @@
+     }
+ 
+     /**
+-     * Verifies that every bound from one to eight rejects exactly the bound value. The assertions below define the regression oracle.
++     * Checks bounds one through eight accept the last legal value and reject the bound itself.
+      */
+     @Test
+     void everyBoundFromOneToEightRejectsExactlyTheBoundValue() {
+@@ -309,7 +309,7 @@
+     }
+ 
+     /**
+-     * Verifies that graph coloring style assignment uses four color bound. The assertions below define the regression oracle.
++     * Checks a representative vertex-color assignment retains the four-color domain and ordered repeated colors; does not establish graph feasibility.
+      */
+     @Test
+     void graphColoringStyleAssignmentUsesFourColorBound() {
+@@ -321,7 +321,7 @@
+     }
+ 
+     /**
+-     * Verifies that bin packing style assignment uses item count bound. The assertions below define the regression oracle.
++     * Checks a representative bin-assignment encoding uses the item count as domain bound and permits repeated bin identifiers; does not establish packing feasibility.
+      */
+     @Test
+     void binPackingStyleAssignmentUsesItemCountBound() {

@@ -5,8 +5,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression checks for packed allocation, input validation and copy isolation.
+ */
 class PopulationFactoryTest {
 
+    /**
+     * Creates three nine-bit members and checks the population size, two-byte packed storage, logical length and initial dirty flag for every member.
+     */
     @Test
     void createsRequestedPopulationAndGeneDimensions() {
         Population population = PopulationFactory.create(3, 9);
@@ -19,6 +25,9 @@ class PopulationFactoryTest {
         }
     }
 
+    /**
+     * Checks negative population size and zero or negative genome lengths are rejected with the relevant diagnostics.
+     */
     @Test
     void rejectsNegativePopulationSizeAndNonPositiveGeneLength() {
         assertThatThrownBy(() -> PopulationFactory.create(-1, 8))
@@ -32,6 +41,9 @@ class PopulationFactoryTest {
                 .hasMessageContaining("Gene length");
     }
 
+    /**
+     * Copies a two-member population, replaces the first clone's genome and fitness and confirms original values and dirty flag remain unchanged. Checks distinct population and member identities.
+     */
     @Test
     void copiesIndividualsWithoutSharingMutableGenomeState() {
         Population source = PopulationFactory.create(2, 9);

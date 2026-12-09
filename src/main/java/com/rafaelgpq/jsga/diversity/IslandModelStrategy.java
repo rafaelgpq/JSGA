@@ -9,15 +9,39 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Partitions a generation into islands and periodically migrates elites in a ring.
+ * Legacy transient island partition-and-migration hook. Each application clones and partitions one population by slot modulo island count, optionally migrates best cached-fitness members around a directed ring, and merges in island order. No separate persistent island populations, independent RNG streams or within-island evolution are established by this hook; use the persistent island runner for those capabilities.
  */
 public class IslandModelStrategy implements DiversityStrategy {
+    /**
+     * Number of transient partitions; partitions may be empty when this exceeds population size.
+     */
     private final int numIslands;
+    /**
+     * Positive interval in generations; generation zero is treated as the first completed generation for scheduling.
+     */
     private final int migrationInterval;
+    /**
+     * Maximum outgoing and incoming count per edge; actual count is limited by source and destination sizes.
+     */
     private final int migrationSize;
+    /**
+     * Positive logical genome length required for all members.
+     */
     private final int geneLength;
+    /**
+     * Exact total population size required on application.
+     */
     private final int populationSize;
 
+    /**
+     * Configures a transient ring migration policy.
+     * @param numIslands positive partition count
+     * @param migrationInterval positive migration interval
+     * @param migrationSize nonnegative requested count, no greater than total population size
+     * @param geneLength positive logical genome length
+     * @param popSize positive total population size
+     * @throws IllegalArgumentException for invalid settings
+     */
     public IslandModelStrategy(int numIslands, int migrationInterval, int migrationSize, int geneLength, int popSize) {
         if (numIslands <= 0 || migrationInterval <= 0 || migrationSize < 0
                 || geneLength <= 0 || popSize <= 0) {
@@ -33,6 +57,14 @@ public class IslandModelStrategy implements DiversityStrategy {
         this.populationSize = popSize;
     }
 
+    /**
+     * Validates the population and generation, clones members into round-robin partitions, optionally migrates when generation plus one is divisible by the interval, then flattens partitions in island order. This can reorder slots even when migration is disabled. Finite current fitness is required but no objective is called.
+     * @param nextGen population to replace with cloned, merged members
+     * @param generation nonnegative zero-based generation index
+     * @throws NullPointerException for null population
+     * @throws IllegalArgumentException for invalid generation, size or member state
+     * @throws IllegalStateException if the merge changes total size
+     */
     @Override
     public void apply(Population nextGen, int generation) {
         Objects.requireNonNull(nextGen, "Population must not be null.");
@@ -72,6 +104,10 @@ public class IslandModelStrategy implements DiversityStrategy {
         nextGen.setIndividuals(merged);
     }
 
+    /**
+     * Snapshots the best outgoing candidates of every partition before modifying destinations. Each source sends to the next island modulo island count; incoming clones replace worst cached-fitness destination slots, without requiring improvement. Sorting is stable for equal comparator scores. Empty partitions yield zero migration along affected edges.
+     * @param islands mutable transient partitions
+     */
     private void migrate(List<List<Individual>> islands) {
         List<List<Individual>> migrants = new ArrayList<>(numIslands);
         for (List<Individual> island : islands) {

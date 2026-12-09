@@ -1,0 +1,32 @@
+{
+  "scope": "Private Phase 12 documentation Step 1; no source/repository mutation",
+  "source_authority": "Frozen production baseline in final Phase 11 Step 1 archive; local checkpoint c8a581e7a0016b2e0aa30a5afa028ece8e92225a",
+  "core_manifest_entries": 245,
+  "core_normalized_matches": 245,
+  "production_java_files": 129,
+  "test_helper_java_files": 107,
+  "preserved_original_markdown": 33,
+  "original_reference_copy_check": "byte-identical to archived baseline",
+  "standalone_jar_sha256": "0d03742b615d7aaf44f6b18cb1e614c4ba731de3f4c2c9b46ec7c94435b13da8",
+  "example_checks": {
+    "BudgetAndObserver": "byte-identical",
+    "CustomIntegerProblem": "byte-identical",
+    "FirstOptimization": "byte-identical",
+    "IntegerAssignmentFamilyExample": "only printed locale label differs (en_US vs en); all substantive lines identical",
+    "RealVectorFamilyExample": "byte-identical",
+    "catalog-all": "byte-identical",
+    "packed-onemax": "matches preserved UTF-8 replay",
+    "persistent-islands": "byte-identical"
+  },
+  "catalog_problems": 15,
+  "standalone_java_examples": 5,
+  "packed_property_examples": 2,
+  "baseline_javadoc_warnings": 1156,
+  "baseline_javadoc_errors": 0,
+  "deferred_work_roadmaps": 9,
+  "pending": [
+    "Comprehensive member-level JavaDoc; full Maven verification; searchable site and generated anchor validation; exact post-checkpoint controlling documentation reconciliation; reference/rights audit before public release"
+  ],
+  "historical_archived_reference_links": "not validated as active documentation; preserved verbatim",
+  "active_markdown_relative_path_checks": 142
+}

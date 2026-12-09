@@ -24,9 +24,18 @@ import java.util.Random;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests the typed continuous-function adapter against literal arithmetic and the list-based implementation. Checks boundary validation, draw traces, immutability and exact seeded optimizer equivalence; not a performance comparison.
+ */
 class RealVectorContinuousProblemTest {
+    /**
+     * Sphere objective used by the bounded fixture helper.
+     */
     private static final ContinuousFunctionProblem.Function SPHERE = ContinuousFunctionProblem.Function.SPHERE;
 
+    /**
+     * Rejects zero dimensions, equal or reversed bounds, NaN or infinite endpoints, null function and finite endpoints whose span overflows; the latter diagnostic must mention span.
+     */
     @Test
     void constructorRetainsLegacySettingsValidationAndExplicitlyRejectsInfiniteSpan() {
         assertThatThrownBy(() -> new RealVectorContinuousProblem(0, -2, 2, SPHERE)).isInstanceOf(IllegalArgumentException.class);
@@ -39,6 +48,9 @@ class RealVectorContinuousProblemTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("span");
     }
 
+    /**
+     * For all three functions checks the delegated label, minimization direction, list-equivalent score and stopping predicate at zero, the Sphere threshold and its next representable successor. Independently checks Sphere at (1,-2) equals five, Rastrigin at (1,0) equals one and Rosenbrock at (0,0) equals one.
+     */
     @Test
     void metadataObjectivesAndSolvedRulesMatchTheExistingConsumer() {
         for (var function : ContinuousFunctionProblem.Function.values()) {
@@ -53,6 +65,9 @@ class RealVectorContinuousProblemTest {
         assertThat(new RealVectorContinuousProblem(2, -2, 2, ContinuousFunctionProblem.Function.ROSENBROCK).evaluate(RealVector.of(0, 0))).isEqualTo(1);
     }
 
+    /**
+     * Scripts uniform values zero, .25 and .75 over [-2,2], requiring coordinates -2, -1 and 1, exactly three uniform draws, and an array export that does not alias the vector.
+     */
     @Test
     void typedInitializationUsesLiteralCoordinatesAndExactlyOneDoublePerCoordinate() {
         Script r = new Script(new double[] {0, .25, .75});
@@ -62,6 +77,9 @@ class RealVectorContinuousProblemTest {
         double[] exposed = value.toArray(); exposed[0] = 99; assertThat(value.get(0)).isEqualTo(-2);
     }
 
+    /**
+     * Scripts three blend coefficients .25, .5 and .75 for two three-coordinate parents; requires child (1,1,1), unchanged parents and exactly three uniform draws.
+     */
     @Test
     void typedCrossoverPreservesLiteralAlphaOrderAndParentValues() {
         RealVector first = RealVector.of(-2, 0, 2), second = RealVector.of(2, 2, -2);
@@ -72,6 +90,9 @@ class RealVectorContinuousProblemTest {
         assertThat(r.events).containsExactly("D", "D", "D"); r.exhausted();
     }
 
+    /**
+     * At rate .5 uses gates 0, .5, .25 and Gaussian variates 10 and -10. Requires (2,-1.9,-2), unchanged parent and draw order D,G,D,D,G, establishing strict gates and bound clamping.
+     */
     @Test
     void typedMutationPreservesStrictGateConditionalGaussianScaleAndClamps() {
         RealVector parent = RealVector.of(1.9, -1.9, .25);
@@ -81,6 +102,9 @@ class RealVectorContinuousProblemTest {
         assertThat(r.events).containsExactly("D", "G", "D", "D", "G"); r.exhausted();
     }
 
+    /**
+     * For both signed zero rates requires unchanged values and three uniform draws without Gaussian draws. At rate one requires (.5,-.5,.25) with alternating uniform and Gaussian draws, exhausting both scripts.
+     */
     @Test
     void zeroSignedZeroAndOneRatesRetainTheLegacyGateBudget() {
         for (double rate : new double[] {0, -0.0}) {
@@ -93,6 +117,9 @@ class RealVectorContinuousProblemTest {
         assertThat(r.events).containsExactly("D", "G", "D", "G", "D", "G"); r.exhausted();
     }
 
+    /**
+     * Checks null, wrong-size and out-of-domain vectors at scoring, both crossover argument positions and mutation; requires the specified exception type and no random draws.
+     */
     @Test
     void nullShapeAndDomainErrorsHappenBeforeRandomDraws() {
         var p = problem(2); RealVector valid = RealVector.of(-2, 2);
@@ -108,6 +135,9 @@ class RealVectorContinuousProblemTest {
         }
     }
 
+    /**
+     * Requires null random sources to raise NullPointerException during initialization, crossover and mutation.
+     */
     @Test
     void suppliedRandomIsRequiredOnEveryRandomizedBoundary() {
         var p = problem(2); RealVector value = RealVector.of(0, 1);
@@ -116,6 +146,9 @@ class RealVectorContinuousProblemTest {
         assertThatThrownBy(() -> p.mutate(value, .5, null)).isInstanceOf(NullPointerException.class);
     }
 
+    /**
+     * Rejects negative subnormal, just-above-one, NaN and infinite mutation rates before consuming random draws.
+     */
     @Test
     void typedMutationRejectsInvalidRatesWithoutAnyDraw() {
         for (double rate : new double[] {-Double.MIN_VALUE, Math.nextUp(1.0), Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
@@ -125,6 +158,9 @@ class RealVectorContinuousProblemTest {
         }
     }
 
+    /**
+     * Checks 324 combinations of three functions, dimensions 1/3/7, 12 seeds and three rates for finite in-bound values, correct size, unchanged parents and finite objective on the ordinary [-2,2] domain.
+     */
     @Test
     void seededOrdinaryDomainGridPreservesFiniteBoundsShapeAndParents() {
         int cases = 0;
@@ -142,6 +178,9 @@ class RealVectorContinuousProblemTest {
         assertThat(cases).isEqualTo(324);
     }
 
+    /**
+     * For each function and seeds 42 and 773, compares typed and list initialization, crossover and mutation at three rates, raw objective bits and the next RNG long after the trace.
+     */
     @Test
     void directTypedAndListCallbacksRetainCoordinateBitsAndNextRngValue() {
         for (var function : ContinuousFunctionProblem.Function.values()) for (long seed : new long[] {42, 773}) {
@@ -160,6 +199,9 @@ class RealVectorContinuousProblemTest {
         }
     }
 
+    /**
+     * Checks 96 configurations across three functions, four selectors, four replacement modes and two seeds, comparing observed and unobserved typed runs with the list reference. Requires identical candidates, scores, counts, termination, RNG continuation and observed snapshot bits; verifies the evaluation formula and budget 13. This is compatibility evidence, not universal optimization superiority.
+     */
     @Test
     void typedObservedAndUnobservedRunsMatchLegacyAcrossFunctionsSelectionAndReplacement() {
         int cases = 0;
@@ -189,17 +231,45 @@ class RealVectorContinuousProblemTest {
         assertThat(cases).isEqualTo(96);
     }
 
+    /**
+     * Creates the typed Sphere fixture with inclusive bounds -2 and 2.
+     * @param n dimension count
+     * @return bounded Sphere problem
+     */
     private static RealVectorContinuousProblem problem(int n) { return new RealVectorContinuousProblem(n, -2, 2, SPHERE); }
+    /**
+     * Maps modes zero through three to tournament size three, roulette, stochastic universal sampling and linear rank.
+     * @param mode selector index
+     * @return selected policy
+     * @throws AssertionError for unsupported index
+     */
     private static ParentSelection selection(int mode) {
         return switch (mode) { case 0 -> new TournamentParentSelection(3); case 1 -> new RouletteParentSelection();
             case 2 -> new StochasticUniversalParentSelection(); case 3 -> new LinearRankParentSelection(); default -> throw new AssertionError(); };
     }
+    /**
+     * Maps mode three to steady state and other modes to generational replacement with the mode as elite count.
+     * @param <S> representation type
+     * @param mode replacement index
+     * @return replacement policy
+     */
     private static <S> ReplacementPolicy<S> replacement(int mode) { return mode == 3 ? new SteadyStateReplacement<>() : new GenerationalReplacement<>(mode); }
+    /**
+     * Compares best coordinates, objective, generations, evaluations and termination of list and typed runs.
+     * @param a list reference result
+     * @param b typed result
+     * @param values typed best coordinates
+     */
     private static void same(OptimizationResult<List<Double>> a, OptimizationResult<RealVector> b, List<Double> values) {
         assertThat(a.getBestSolution()).containsExactlyElementsOf(values); assertThat(a.getBestFitness()).isEqualTo(b.getBestFitness());
         assertThat(a.getGenerations()).isEqualTo(b.getGenerations()); assertThat(a.getEvaluations()).isEqualTo(b.getEvaluations());
         assertThat(a.getTerminationReason()).isEqualTo(b.getTerminationReason());
     }
+    /**
+     * Checks generation, evaluations, population size, direction and raw bits of best, worst, mean and sample standard deviation.
+     * @param a reference snapshot
+     * @param b comparison snapshot
+     */
     private static void sameSnapshot(ObjectiveStatistics a, ObjectiveStatistics b) {
         assertThat(a.getCompletedGenerations()).isEqualTo(b.getCompletedGenerations()); assertThat(a.getEvaluations()).isEqualTo(b.getEvaluations());
         assertThat(a.getPopulationSize()).isEqualTo(b.getPopulationSize()); assertThat(a.getObjectiveDirection()).isEqualTo(b.getObjectiveDirection());
@@ -208,25 +278,129 @@ class RealVectorContinuousProblemTest {
         assertThat(Double.doubleToRawLongBits(a.getMeanFitness())).isEqualTo(Double.doubleToRawLongBits(b.getMeanFitness()));
         assertThat(Double.doubleToRawLongBits(a.getSampleStandardDeviation())).isEqualTo(Double.doubleToRawLongBits(b.getSampleStandardDeviation()));
     }
+    /**
+     * Delegating fixture that captures evaluation coordinates and scores, counts direct calls and checks that each randomized callback uses the same RNG object.
+     * @param <S> representation type
+     */
     private static final class Tracked<S> implements OptimizationProblem<S> {
-        final OptimizationProblem<S> delegate; final Function<S,List<Double>> coordinates;
-        final List<List<Double>> values = new ArrayList<>(); final List<Double> scores = new ArrayList<>(); Random rng; long calls;
+        /**
+         * Underlying problem supplying actual objectives and variation.
+         */
+        final OptimizationProblem<S> delegate; /**
+  * Converts a representation to coordinates for trace comparison.
+  */
+    final Function<S,List<Double>> coordinates;
+        /**
+         * Evaluation-order coordinate snapshots, each copied into an immutable list.
+         */
+        final List<List<Double>> values = new ArrayList<>(); /**
+  * Raw objective scores in evaluation order.
+  */
+    final List<Double> scores = new ArrayList<>(); /**
+  * First random object observed; subsequent callbacks must use the same reference.
+  */
+    Random rng; /**
+  * Number of direct objective calls.
+  */
+    long calls;
+        /**
+         * Stores the underlying problem and coordinate conversion.
+         * @param delegate wrapped problem
+         * @param coordinates conversion function
+         */
         Tracked(OptimizationProblem<S> delegate, Function<S,List<Double>> coordinates) { this.delegate = delegate; this.coordinates = coordinates; }
+        /**
+         * Captures the first random object and asserts reference equality for later callbacks.
+         * @param r callback random source
+         */
         void random(Random r) { if (rng == null) rng = r; assertThat(r).isSameAs(rng); }
+        /**
+         * Delegates the problem label.
+         * @return underlying name
+         */
         public String name() { return delegate.name(); }
+        /**
+         * Delegates objective direction.
+         * @return underlying direction
+         */
         public ObjectiveDirection objectiveDirection() { return delegate.objectiveDirection(); }
+        /**
+         * Delegates the raw-score stopping predicate.
+         * @param value raw score
+         * @return underlying decision
+         */
         public boolean isSolved(double value) { return delegate.isSolved(value); }
+        /**
+         * Checks RNG identity then delegates initialization.
+         * @param r callback RNG
+         * @return generated candidate
+         */
         public S randomSolution(Random r) { random(r); return delegate.randomSolution(r); }
+        /**
+         * Counts the objective call, evaluates through the delegate, stores a copied coordinate list and score, and returns that score.
+         * @param v evaluated candidate
+         * @return delegated objective
+         */
         public double evaluate(S v) { calls++; double score = delegate.evaluate(v); values.add(List.copyOf(coordinates.apply(v))); scores.add(score); return score; }
+        /**
+         * Checks RNG identity then delegates crossover.
+         * @param a first parent
+         * @param b second parent
+         * @param r callback RNG
+         * @return delegated offspring
+         */
         public S crossover(S a, S b, Random r) { random(r); return delegate.crossover(a,b,r); }
+        /**
+         * Checks RNG identity then delegates mutation.
+         * @param v candidate
+         * @param rate mutation probability
+         * @param r callback RNG
+         * @return delegated mutant
+         */
         public S mutate(S v, double rate, Random r) { random(r); return delegate.mutate(v,rate,r); }
     }
+    /**
+     * Strict scripted RNG fixture with separate uniform and Gaussian arrays and an ordered event trace; inherited primitive draws are rejected.
+     */
     private static final class Script extends Random {
-        final double[] doubles, gaussians; final List<String> events = new ArrayList<>(); int di, gi;
+        /**
+         * Independent uniform and Gaussian scripts, copied from constructor arguments.
+         */
+        final double[] doubles, gaussians; /**
+  * Ordered successful draw trace using D for uniform and G for Gaussian.
+  */
+    final List<String> events = new ArrayList<>(); /**
+  * Indices of the next unconsumed uniform and Gaussian values.
+  */
+    int di, gi;
+        /**
+         * Defensively copies both draw sequences.
+         * @param doubles uniform script
+         * @param gaussians Gaussian script
+         */
         Script(double[] doubles, double... gaussians) { this.doubles=doubles.clone(); this.gaussians=gaussians.clone(); }
+        /**
+         * Returns the next uniform value and records D.
+         * @return scripted value
+         * @throws AssertionError when the uniform script is exhausted
+         */
         @Override public double nextDouble() { if (di==doubles.length) throw new AssertionError("unexpected double"); events.add("D"); return doubles[di++]; }
+        /**
+         * Returns the next Gaussian value and records G.
+         * @return scripted value
+         * @throws AssertionError when the Gaussian script is exhausted
+         */
         @Override public double nextGaussian() { if (gi==gaussians.length) throw new AssertionError("unexpected Gaussian"); events.add("G"); return gaussians[gi++]; }
+        /**
+         * Rejects inherited primitive draws, ensuring only explicitly scripted methods are used.
+         * @param bits requested bit count
+         * @return never returns normally
+         * @throws AssertionError unconditionally
+         */
         @Override protected int next(int bits) { throw new AssertionError("unexpected inherited RNG"); }
+        /**
+         * Checks that every supplied uniform and Gaussian value was consumed.
+         */
         void exhausted() { assertThat(di).isEqualTo(doubles.length); assertThat(gi).isEqualTo(gaussians.length); }
     }
 }

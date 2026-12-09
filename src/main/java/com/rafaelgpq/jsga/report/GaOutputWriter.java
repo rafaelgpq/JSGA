@@ -9,19 +9,20 @@ import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 
 /**
- * Appends per-generation performance rows to a GA output file, mirroring the
- * nine-column layout GAucsd's {@code measure.c} writes via the {@code OUT_F2}
- * format ({@code Gen Trials Lost Conv Bias Online Offline Best Average}).
- * The resulting file can be summarized with {@link ReportGenerator}.
+ * Writes the packed simulator's nine-column, whitespace-separated generation report in UTF-8 and root-locale numeric notation. This diagnostic file is not a restart checkpoint. Initialization truncates the destination; appending opens and closes it for each record.
  */
 public final class GaOutputWriter {
 
+    /**
+     * Prevents construction of the stateless writer.
+     */
     private GaOutputWriter() {
     }
 
     /**
-     * Creates (or truncates) the report file so a new run starts with a clean slate,
-     * matching how GAucsd recreates its Outfile at the start of each run.
+     * Creates parent directories as needed and creates or truncates the report to zero bytes.
+     * @param path output filename
+     * @throws IOException if directory creation or writing fails
      */
     public static void initialize(String path) throws IOException {
         Path file = requirePath(path);
@@ -32,7 +33,19 @@ public final class GaOutputWriter {
     }
 
     /**
-     * Appends one report row for the given generation.
+     * Appends one record in order: generation, trials, lost, converged, bias, online, offline, best, average. Checks nonnegative generation and trials and finite floating-point values; does not validate the two count columns. Uses five decimal digits in the specified fixed/scientific formats.
+     * @param path report filename
+     * @param generation generation index
+     * @param trials cumulative objective trials
+     * @param lost lost count
+     * @param converged converged count
+     * @param bias genotype bias
+     * @param online online performance
+     * @param offline offline performance
+     * @param best best score
+     * @param average average score
+     * @throws IOException on output failure
+     * @throws IllegalArgumentException for invalid path, counts or floating-point values
      */
     public static void appendGeneration(String path, int generation, long trials, int lost, int converged,
                                          double bias, double online, double offline, double best,
@@ -56,6 +69,13 @@ public final class GaOutputWriter {
         }
     }
 
+    /**
+     * Rejects absent or blank paths and creates parent directories, then returns the resolved Path object.
+     * @param path filename
+     * @return filesystem path
+     * @throws IOException on directory creation failure
+     * @throws IllegalArgumentException for absent or blank path
+     */
     private static Path requirePath(String path) throws IOException {
         if (path == null || path.isBlank()) {
             throw new IllegalArgumentException("Report output path must not be empty.");

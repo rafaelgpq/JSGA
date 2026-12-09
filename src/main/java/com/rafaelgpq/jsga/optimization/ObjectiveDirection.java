@@ -1,22 +1,24 @@
 package com.rafaelgpq.jsga.optimization;
 
 /**
- * Direction in which a finite objective score improves.
- *
- * <p>An improvement is a strictly better score. Equal scores are ties, so an incumbent is
- * never replaced by a tie. Signed zeros are equal under this rule: {@code +0.0} and {@code -0.0}
- * tie. Nonfinite arguments are rejected rather than ordered.
+ * Comparison direction for finite raw objective scores. A candidate improves an incumbent only when strictly better; equal values, including signed zeros, are ties. Direct comparison avoids overflow from subtracting extreme scores or negating an objective. Invalid nonfinite scores are rejected, not ranked.
  */
 public enum ObjectiveDirection {
-    /** Strictly smaller finite scores are better. */
+    /**
+     * Minimization: a strictly smaller raw score wins.
+     */
     MINIMIZE,
-    /** Strictly larger finite scores are better. */
+    /**
+     * Maximization: a strictly larger raw score wins.
+     */
     MAXIMIZE;
 
     /**
-     * Returns whether {@code candidate} strictly improves on {@code incumbent}.
-     *
-     * @throws IllegalArgumentException if either argument is NaN or infinite
+     * Validates candidate then incumbent and compares directly in this direction. No score transformation or tolerance is applied.
+     * @param candidate proposed finite raw objective
+     * @param incumbent finite reference objective
+     * @return true only for strict improvement
+     * @throws IllegalArgumentException if either score is NaN or infinite
      */
     public boolean isBetter(double candidate, double incumbent) {
         requireFinite(candidate, "candidate");
@@ -24,6 +26,12 @@ public enum ObjectiveDirection {
         return this == MINIMIZE ? candidate < incumbent : candidate > incumbent;
     }
 
+    /**
+     * Validates one operand before comparison, retaining its role in the diagnostic.
+     * @param value proposed objective score
+     * @param role operand label used in the exception
+     * @throws IllegalArgumentException if value is nonfinite
+     */
     private static void requireFinite(double value, String role) {
         if (!Double.isFinite(value)) {
             throw new IllegalArgumentException("Objective " + role + " score must be finite: " + value);

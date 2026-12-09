@@ -14,11 +14,21 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression checks for schema parsing, report generation, input preservation, match-count edge cases and validation.
+ */
 class SchemaAnalyzerTest {
 
+    /**
+     * JUnit-managed directory isolating input schemas and generated reports for each test.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Writes schema 1#0 and analyzes three three-bit individuals. Checks the schema input remains unchanged, the output has a header plus one data row and the row contains the expected generation and count text.
+     * @throws IOException if fixture files cannot be read or written
+     */
     @Test
     void analyzesSchemaCountsAndDoesNotOverwriteTheInputSchema() throws IOException {
         Path schemaFile = tempDir.resolve("schema.txt");
@@ -38,6 +48,10 @@ class SchemaAnalyzerTest {
         assertThat(lines.get(2)).contains("0").contains("2");
     }
 
+    /**
+     * Uses an explicit output file and two generations with no matches for schema 11##. Checks header and row count plus generation and zero-count text.
+     * @throws IOException if fixture I/O fails
+     */
     @Test
     void emitsZeroMatchRowsAndUsesTheExplicitOutputPath() throws IOException {
         Path schemaFile = tempDir.resolve("schema.txt");
@@ -54,6 +68,10 @@ class SchemaAnalyzerTest {
         assertThat(lines.get(3)).contains("1").contains("0");
     }
 
+    /**
+     * Exercises blank and invalid schemas, nonfinite fitness bounds, equal input/output paths, empty populations, fitness exceeding the bound, NaN fitness, mismatched lengths, null members and malformed storage. Checks exception categories and diagnostics.
+     * @throws IOException if fixture I/O fails
+     */
     @Test
     void rejectsInvalidSchemaFilesFitnessAndPopulationShapes() throws IOException {
         Path emptySchema = tempDir.resolve("empty.schema");
@@ -102,6 +120,10 @@ class SchemaAnalyzerTest {
                 .hasMessageContaining("schema length");
     }
 
+    /**
+     * Records generation one and checks duplicate generation one and negative generation minus one are rejected.
+     * @throws IOException if fixture I/O fails
+     */
     @Test
     void requiresStrictlyIncreasingGenerationNumbers() throws IOException {
         Path schemaFile = tempDir.resolve("schema.txt");
@@ -118,6 +140,10 @@ class SchemaAnalyzerTest {
                 .hasMessageContaining("strictly increasing");
     }
 
+    /**
+     * Records a zero-match generation followed by a matching generation and checks report text includes zero and unit increment values.
+     * @throws IOException if fixture I/O fails
+     */
     @Test
     void firstObservedSchemaCountHasUnitIncrementEvenAfterEmptyGenerations() throws IOException {
         Path schemaFile = tempDir.resolve("schema-first-count.txt");
@@ -131,6 +157,10 @@ class SchemaAnalyzerTest {
         assertThat(lines.get(3)).contains("1.000");
     }
 
+    /**
+     * Uses one matching and one nonmatching member whose fitness equals the worst reference, leaving total relative weight zero. Checks output text for count one and a unit-formatted value.
+     * @throws IOException if fixture I/O fails
+     */
     @Test
     void expectedCountFallsBackToObservedCountWhenAllFitnessMatchesWorstValue() throws IOException {
         Path schemaFile = tempDir.resolve("schema-all-worst.txt");
@@ -143,10 +173,21 @@ class SchemaAnalyzerTest {
         assertThat(result).contains("  1  ", "1.000");
     }
 
+    /**
+     * Builds an eight-bit fixture population from alternating byte arrays and double fitness values.
+     * @param genesAndFitnesses alternating packed arrays and cached selection fitness values
+     * @return allocated fixture population
+     */
     private static Population population(Object... genesAndFitnesses) {
         return populationOfLength(8, genesAndFitnesses);
     }
 
+    /**
+     * Allocates one member per array/fitness pair, installs its genome and selection fitness and marks it clean.
+     * @param geneLength common logical genome length
+     * @param genesAndFitnesses alternating packed arrays and double fitness values
+     * @return populated fixture
+     */
     private static Population populationOfLength(int geneLength, Object... genesAndFitnesses) {
         Population population = PopulationFactory.create(genesAndFitnesses.length / 2, geneLength);
         for (int i = 0; i < population.size(); i++) {

@@ -9,15 +9,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Initializes a population using predefined gene strings (e.g., for testing or controlled experiments).
+ * Initializes packed genomes from a cyclic list of binary strings. Useful for deterministic fixtures and controlled initial populations; no random numbers are consumed. All supplied string lengths are checked before any member is changed.
  */
 public class ManualInitializer implements PopulationInitializer {
 
+    /**
+     * Private copy of the supplied binary strings, in cycling order.
+     */
     private final List<String> geneStrings;
 
     /**
-     * Constructs a manual initializer with a list of binary strings.
-     * Each string must consist only of 0s and 1s.
+     * Copies and validates a nonempty list of binary strings. Length agreement with the population is checked during initialization.
+     * @param geneStrings binary strings used in order, repeating as necessary
+     * @throws IllegalArgumentException if the list is null or empty, or contains a null or malformed binary string
      */
     public ManualInitializer(List<String> geneStrings) {
         if (geneStrings == null || geneStrings.isEmpty()) {
@@ -31,6 +35,11 @@ public class ManualInitializer implements PopulationInitializer {
         }
     }
 
+    /**
+     * Packs each selected string into the destination member's genome and marks that member dirty. Uses the first member's logical length for all strings; assumes a consistently allocated population.
+     * @param population nonempty allocated population
+     * @throws IllegalArgumentException if the population is null or empty, its first logical length is not positive, or any configured string has a different length
+     */
     @Override
     public void initialize(Population population) {
         if (population == null) {

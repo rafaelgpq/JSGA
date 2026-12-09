@@ -8,15 +8,27 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 /**
- * Computes summary statistics for whitespace-separated GA report files.
+ * Summarizes the nine-column whitespace-separated packed simulator report using online means and sample variances. Input is UTF-8; this utility does not recover evolutionary state.
  */
 public final class ReportGenerator {
 
+    /**
+     * Number of numeric columns summarized; additional fields are ignored.
+     */
     private static final int COLUMNS = 9;
 
+    /**
+     * Prevents instantiation of this stateless utility.
+     */
     private ReportGenerator() {
     }
 
+    /**
+     * Reads the specified report or ga_output.txt, and prints per-column mean and variance. An empty report produces a diagnostic instead of statistics.
+     * @param args zero or one input filename
+     * @throws IOException on read or numeric-format failure
+     * @throws IllegalArgumentException if more than one argument is supplied
+     */
     public static void main(String[] args) throws IOException {
         if (args.length > 1) {
             throw new IllegalArgumentException("Usage: ReportGenerator [path/to/report.txt]");
@@ -38,8 +50,11 @@ public final class ReportGenerator {
     }
 
     /**
-     * Reads the first nine numeric fields from each data row and computes sample statistics.
-     * Blank lines, comments, and a non-numeric header before the first data row are ignored.
+     * Computes per-column mean and sample variance using Welford updates. Skips blank and comment lines and nonnumeric first fields before the first observation. Rejects malformed data rows; variance is zero for fewer than two observations.
+     * @param input UTF-8 report path
+     * @return immutable summary with defensive array copies
+     * @throws IOException on read failure, malformed data or nonfinite aggregate
+     * @throws IllegalArgumentException if input is null
      */
     public static Summary summarize(Path input) throws IOException {
         if (input == null) {
@@ -79,6 +94,14 @@ public final class ReportGenerator {
         return new Summary(rows, means, variances);
     }
 
+    /**
+     * Parses the first nine fields as finite doubles. A nonnumeric first field is ignored only before the first data row; numeric rows with too few fields are rejected.
+     * @param tokens whitespace-delimited fields
+     * @param rowsRead number of preceding accepted rows
+     * @param lineNumber physical line number for diagnostics
+     * @return nine numeric values or null for a pre-data header
+     * @throws IOException for malformed data
+     */
     private static double[] parseRow(String[] tokens, int rowsRead, int lineNumber) throws IOException {
         boolean firstFieldIsNumeric;
         try {
@@ -110,25 +133,55 @@ public final class ReportGenerator {
         return values;
     }
 
+    /**
+     * Immutable summary of accepted data rows and nine independent column statistics.
+     */
     public static final class Summary {
+        /**
+         * Number of accepted numeric observations.
+         */
         private final int rowCount;
+        /**
+         * Per-column arithmetic means in report order.
+         */
         private final double[] means;
+        /**
+         * Per-column sample variances in report order, zero for fewer than two rows.
+         */
         private final double[] sampleVariances;
 
+        /**
+         * Copies both statistic arrays to isolate the summary from its caller.
+         * @param rowCount accepted observation count
+         * @param means per-column means
+         * @param sampleVariances per-column sample variances
+         */
         private Summary(int rowCount, double[] means, double[] sampleVariances) {
             this.rowCount = rowCount;
             this.means = Arrays.copyOf(means, means.length);
             this.sampleVariances = Arrays.copyOf(sampleVariances, sampleVariances.length);
         }
 
+        /**
+         * Returns the number of accepted numeric rows, excluding headers and comments.
+         * @return observation count
+         */
         public int getRowCount() {
             return rowCount;
         }
 
+        /**
+         * Returns a defensive copy of the arithmetic means.
+         * @return independent array in report column order
+         */
         public double[] getMeans() {
             return Arrays.copyOf(means, means.length);
         }
 
+        /**
+         * Returns a defensive copy of the sample variances.
+         * @return independent array in report column order
+         */
         public double[] getSampleVariances() {
             return Arrays.copyOf(sampleVariances, sampleVariances.length);
         }

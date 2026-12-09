@@ -8,18 +8,36 @@ import java.util.Map;
 import java.util.Collections;
 import java.util.function.Supplier;
 
-/** Small deterministic instances that demonstrate each bundled optimization problem. */
+/**
+ * Registry of 15 fixed demonstration problem instances exposed through case-sensitive identifiers. Factories create fresh problem objects; the catalog is not an exhaustive benchmark suite or the full set of available representation-specific classes.
+ */
 public final class ProblemCatalog {
 
+    /**
+     * Unmodifiable insertion-ordered mapping from identifiers to fresh-instance suppliers.
+     */
     private static final Map<String, Supplier<? extends OptimizationProblem<?>>> PROBLEMS = createProblems();
 
+    /**
+     * Prevents instantiation of this static registry.
+     */
     private ProblemCatalog() {
     }
 
+    /**
+     * Returns an immutable snapshot of registered identifiers in insertion order.
+     * @return ordered catalog IDs
+     */
     public static List<String> ids() {
         return List.copyOf(PROBLEMS.keySet());
     }
 
+    /**
+     * Creates a fresh problem for an exact registered identifier, using the predefined small demonstration data. The generic type depends on the chosen problem.
+     * @param id case-sensitive catalog identifier
+     * @return newly constructed optimization problem
+     * @throws IllegalArgumentException for unknown identifier
+     */
     public static OptimizationProblem<?> create(String id) {
         Supplier<? extends OptimizationProblem<?>> factory = PROBLEMS.get(id);
         if (factory == null) {
@@ -29,6 +47,10 @@ public final class ProblemCatalog {
         return factory.get();
     }
 
+    /**
+     * Builds the fixed demonstration registry using constructor suppliers, then wraps the map as unmodifiable.
+     * @return insertion-ordered read-only registry
+     */
     private static Map<String, Supplier<? extends OptimizationProblem<?>>> createProblems() {
         Map<String, Supplier<? extends OptimizationProblem<?>>> problems = new LinkedHashMap<>();
         problems.put("onemax", () -> new OneMaxProblem(24));

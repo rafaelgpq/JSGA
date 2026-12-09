@@ -5,26 +5,74 @@ import com.rafaelgpq.jsga.model.Population;
 import java.util.Arrays;
 
 /**
- * Measures performance after each GA generation.
+ * Accumulates packed-population measurements under minimization. Online performance averages observed generation means; offline performance averages observed generation minima, not best-ever values. Worst reference depends on the configured window policy.
  */
 public class MeasureEngine {
 
+    /**
+     * Multiplier of sample standard deviation in negative-window mode.
+     */
     private final double sigFactor;
+    /**
+     * Worst-reference policy: -1 for mean plus sigma factor, zero for historical maximum, positive for rolling maximum.
+     */
     private final int windowSize;
+    /**
+     * Enables console diagnostics after accepted observations.
+     */
     private final boolean trace;
+    /**
+     * Controls printing of online performance, not its calculation.
+     */
     private final boolean trackOnline;
+    /**
+     * Controls printing of offline performance, not its calculation.
+     */
     private final boolean trackOffline;
+    /**
+     * Ring buffer of generation maxima for positive-window mode.
+     */
     private final double[] window;
 
+    /**
+     * Count of successfully recorded observations.
+     */
     private int generation = 0;
+    /**
+     * Number of populated entries in the rolling window.
+     */
     private int windowCount = 0;
+    /**
+     * Cumulative objective evaluation count supplied or inferred by the caller.
+     */
     private long trials = 0;
 
+    /**
+     * Worst reference for the configured policy; initially negative infinity.
+     */
     private double worst = Double.NEGATIVE_INFINITY;
+    /**
+     * Running arithmetic mean of generation means.
+     */
     private double online = 0;
+    /**
+     * Running arithmetic mean of generation minima.
+     */
     private double offline = 0;
+    /**
+     * Mean of the most recently accepted population.
+     */
     private double average = 0;
 
+    /**
+     * Configures measurement policies and allocates the worst-reference buffer.
+     * @param sigFactor finite multiplier for sigma mode
+     * @param windowSize -1, zero or positive window length
+     * @param trace enable console reporting
+     * @param trackOnline print online statistic when tracing
+     * @param trackOffline print offline statistic when tracing
+     * @throws IllegalArgumentException for nonfinite multiplier or invalid window
+     */
     public MeasureEngine(double sigFactor, int windowSize, boolean trace, boolean trackOnline, boolean trackOffline) {
         if (!Double.isFinite(sigFactor)) {
             throw new IllegalArgumentException("Sigma factor must be finite.");
@@ -40,6 +88,11 @@ public class MeasureEngine {
         this.window = new double[Math.max(windowSize, 1)];
     }
 
+    /**
+     * Records an observation assuming one additional evaluation per population member. Use the explicit-count overload for selective evaluation.
+     * @param population nonempty population with finite stored fitness
+     * @throws IllegalArgumentException for invalid population or resulting count
+     */
     public void update(Population population) {
         if (population == null) {
             throw new IllegalArgumentException("Population must not be null.");
@@ -48,7 +101,11 @@ public class MeasureEngine {
     }
 
     /**
-     * Records one population observation and the cumulative number of objective evaluations.
+     * Records a population observation with a caller-supplied cumulative trial count. Scales fitness by maximum magnitude for mean and sample variance calculations, computes the configured worst reference and validates finite aggregate results before committing state. Does not evaluate individuals.
+     * @param population nonempty population with finite stored fitness
+     * @param totalTrials cumulative count not less than previous count
+     * @throws IllegalArgumentException for invalid inputs or nonfinite statistics
+     * @throws IllegalStateException on observation-counter overflow
      */
     public void update(Population population, long totalTrials) {
         if (population == null) {
@@ -139,30 +196,50 @@ public class MeasureEngine {
 
     }
 
+    /**
+     * Returns the configured worst-reference statistic, not necessarily the current maximum.
+     * @return reference or negative infinity before the first observation
+     */
     public double getWorst() {
         return worst;
     }
 
+    /**
+     * Returns the running mean of generation-average stored fitness values.
+     * @return online performance, initially zero
+     */
     public double getOnline() {
         return online;
     }
 
+    /**
+     * Returns the running mean of generation-minimum stored fitness values.
+     * @return offline performance, initially zero
+     */
     public double getOffline() {
         return offline;
     }
 
     /**
-     * Returns the mean fitness of the most recently measured population
-     * (equivalent to GAucsd's {@code Ave_current_perf}).
+     * Returns the arithmetic mean of stored fitness in the most recently measured population.
+     * @return current mean, initially zero
      */
     public double getAverage() {
         return average;
     }
 
+    /**
+     * Returns the last recorded cumulative evaluation count.
+     * @return trial count
+     */
     public long getTrials() {
         return trials;
     }
 
+    /**
+     * Returns the number of accepted population observations; the printed generation index is one less.
+     * @return observation count
+     */
     public int getGeneration() {
         return generation;
     }

@@ -44,12 +44,26 @@ import java.util.function.BiConsumer;
 
 import static com.rafaelgpq.jsga.config.Constants.DEFAULT_MAX_GENERATIONS;
 
+/**
+ * Configuration-driven entry point for the packed-binary evolutionary engine. Dispatches persistent independent islands separately from ordinary generational evolution and deterministic crowding; the generic optimization catalog has its own entry point. Observations and checkpoint writes precede reproduction in the ordinary loop.
+ */
 public class MainSimulator {
+    /**
+     * Loads and validates the specified properties file, or jsga.properties when no argument is given, and runs the configured packed engine.
+     * @param args zero or one configuration filename
+     * @throws IOException if input, checkpoint or reporting I/O fails
+     * @throws IllegalArgumentException for unsupported or invalid configuration
+     */
     public static void main(String[] args) throws IOException {
         main(args, null);
     }
 
-    /** Allows package tests to read each packed population boundary and its RNG snapshot. */
+    /**
+     * Runs the packed simulator with an optional observation hook for ordinary generation boundaries. The hook receives the live population and a random-state snapshot; it must not mutate the population if observation-only behavior is desired. It is not called for persistent islands.
+     * @param args zero or one configuration filename
+     * @param observeBoundary optional synchronous callback
+     * @throws IOException for configuration or output I/O failure
+     */
     static void main(String[] args, BiConsumer<Population, long[]> observeBoundary) throws IOException {
         if (args.length > 1) {
             throw new IllegalArgumentException("Usage: MainSimulator [path/to/jsga.properties]");
@@ -64,6 +78,12 @@ public class MainSimulator {
         }
     }
 
+    /**
+     * Builds fixed-island settings, validates any restart through the versioned checkpoint codec before creating the output destination, and advances to the requested absolute epoch. Unlike the ordinary simulator, the target is a completed epoch and zero denotes the initialized state.
+     * @param config validated configuration
+     * @param configPath source properties path used in output alias checks
+     * @throws IOException for checkpoint or output failure
+     */
     private static void runPersistentIslands(FlagConfigurator config, Path configPath) throws IOException {
         PersistentIslandRunner.Settings settings = new PersistentIslandRunner.Settings(
                 config.getInt("population.size", Constants.DEFAULT_POPSIZE),
@@ -93,6 +113,12 @@ public class MainSimulator {
                 checkpointEnabled ? config.getInt("checkpoint.interval", 1) : 1, output);
     }
 
+    /**
+     * Runs the ordinary packed engine from initialization or a restored generation. Each observed generation measures stored fitness, updates the best archive and optionally emits a checkpoint and report, then evaluates enabled termination conditions. Reproduction uses selection, gap replacement, recombination, optional DPE, selective evaluation, optional diversity replacement and elitism; deterministic crowding instead performs its own evaluation and survivor competition. Evaluation limits are checked at boundaries, not enforced as hard per-call budgets. Ordinary restart does not reconstruct all observation or adaptive histories.
+     * @param config validated configuration
+     * @param observeBoundary optional callback receiving the live population and a random-state snapshot
+     * @throws IOException for checkpoint, schema, DPE or report I/O failure
+     */
     private static void run(FlagConfigurator config, BiConsumer<Population, long[]> observeBoundary) throws IOException {
         InputPrinter.printConfiguration(config);
 
@@ -352,6 +378,12 @@ public class MainSimulator {
         DebugUtils.printBestSet(bestSet);
     }
 
+    /**
+     * Finds the first slot with the minimum finite stored fitness; ties retain the earliest slot. Uses adjusted fitness, not raw fitness.
+     * @param population nonempty population with finite stored fitness
+     * @return zero-based best slot
+     * @throws IllegalArgumentException for null, empty or nonfinite input
+     */
     static int getBestIndex(Population population) {
         if (population == null) {
             throw new IllegalArgumentException("Population must not be null.");
@@ -377,6 +409,12 @@ public class MainSimulator {
         return bestIndex;
     }
 
+    /**
+     * Computes the negative count of one bits across every supplied byte, including any padding. This helper does not accept a logical gene length.
+     * @param gene nonnull packed bytes
+     * @return negated count as a double
+     * @throws IllegalArgumentException for null input
+     */
     static double countOnes(byte[] gene) {
         if (gene == null) {
             throw new IllegalArgumentException("Gene must not be null.");

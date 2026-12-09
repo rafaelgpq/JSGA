@@ -1,5 +1,13 @@
 # JSGA — A Modern Java Genetic Algorithm Framework
 
+**By Rafael Padron**
+
+**Private Phase 12 documentation checkpoint. Public redistribution remains blocked pending rights and attribution clearance.**
+
+[Documentation website](site/index.html) | [Getting started](documentation/guides/01-getting-started.md) | [Verification and research](site/guides/09-verification-research-center.html) | [Public API](api/public/index.html) | [Developer API](api/developer/index.html) | [Test API](api/test/index.html) | [Future projects](documentation/maintainer/MISSING-JSGA-FEATURES-PROJECTS-MANAGER.md) | [Acceptance record](documentation/maintainer/PHASE12-PRIVATE-ACCEPTANCE.md)
+
+Latest retained-baseline verification: 1,022 tests in 104 suites; zero failures, errors or skips; 98.49% line and 90.92% branch coverage. Older metrics below are historical.
+
 [![Build Status](https://github.com/rafaelgpq/JSGA/actions/workflows/ci.yml/badge.svg)](https://github.com/rafaelgpq/JSGA/actions/workflows/ci.yml)
 
 **JSGA** ("Java Simple Genetic Algorithm") provides a GAucsd-derived packed-binary engine alongside a separate, typed optimization runner. The project preserves characterized JSGA behavior while adding explicit objective directions, typed variation, prepared selection, objective statistics, and optional evaluation budgets.

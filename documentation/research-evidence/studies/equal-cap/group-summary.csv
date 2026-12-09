@@ -1,0 +1,11 @@
+length,mode,runs,min_best,median_best,max_best,hits_or_rejections
+128,crowding,5,-102,-100,-98,—
+128,island-1-5,5,-104,-103,-101,—
+128,island-2-2,5,-113,-111,-110,—
+128,island-none,5,-99,-96,-95,—
+128,single,5,-125,-120,-119,—
+32,crowding,5,-31,-31,-30,—
+32,island-1-5,5,-32,-32,-32,—
+32,island-2-2,5,-32,-32,-32,—
+32,island-none,5,-32,-32,-31,—
+32,single,5,-32,-32,-32,—

@@ -1,0 +1,1292 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Represents an individual in the genetic population.\r\n */",
+    "after": "/**\r\n * Mutable packed-binary candidate contract. Genome edits, objective values and evaluation validity are separate state; the caller must keep them consistent. The supplied implementation uses least-significant-bit-first packing and exposes mutable genome storage.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Returns gene.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Returns the packed genome. Do not assume a defensive copy: {@link SimpleIndividual} returns its backing array.\r\n     * @return packed genome bytes\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Updates gene.\r\n     * \r\n     * @param gene the gene supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Replaces the packed genome; callers must maintain the logical length and evaluation validity.\r\n     * @param gene replacement packed bytes\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Returns fitness.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Returns the selection-facing fitness, which can differ from the raw objective after diversity adjustment.\r\n     * @return cached selection-facing fitness (lower is better in the packed engine)\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Updates fitness.\r\n     * \r\n     * @param value the value supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Sets selection-facing fitness without changing the raw objective or dirty flag in the supplied implementation.\r\n     * @param value replacement selection fitness\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Returns raw fitness.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Returns the last cached objective value before diversity adjustment.\r\n     * @return raw objective value\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * Updates raw fitness.\r\n     * \r\n     * @param value the value supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Stores the raw objective independently of selection-facing fitness.\r\n     * @param value replacement raw objective value\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n     * Needs evaluation.\r\n     * \r\n     * @return true if the tested condition holds; otherwise false\r\n     */",
+    "after": "/**\r\n     * Reports whether the cached objective needs recomputation.\r\n     * @return true when evaluation is required\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n     * Updates needs evaluation.\r\n     * \r\n     * @param value the value supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Sets the objective-cache validity flag independently of the genome.\r\n     * @param value true to require evaluation, false to mark the cached value usable\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 10,
+    "before": "/**\r\n     * Returns gene length.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Returns the number of logical genome bits, not the capacity of the backing array.\r\n     * @return logical bit count\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 11,
+    "before": "/**\r\n     * Flip bit.\r\n     * \r\n     * @param bitIndex the bit index supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Toggles one logical bit in the genome. The supplied implementation does not mark the individual dirty automatically.\r\n     * @param bitIndex zero-based logical bit index\r\n     * @throws IndexOutOfBoundsException if the index lies outside the logical genome in the supplied implementation\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Individual.java",
+    "comment_ordinal": 12,
+    "before": "/**\r\n     * Clone.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Copies the candidate, including cached fitness and evaluation state. The supplied implementation also copies the genome array.\r\n     * @return candidate copy\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Population.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Represents a population of individuals in the genetic algorithm.\r\n */",
+    "after": "/**\r\n * Ordered collection of packed-binary individuals. The engine uses slot indices for selection and replacement; implementations may expose mutable storage. See {@link SimplePopulation} for ownership and swap semantics.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Population.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Size.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Reports the number of occupied slots.\r\n     * @return population size\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Population.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Get.\r\n     * \r\n     * @param index the index supplied to this operation\r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Accesses the individual occupying a slot.\r\n     * @param index zero-based slot index\r\n     * @return individual at that index\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Population.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Returns best individual.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Finds the individual with the lowest cached selection fitness in the supplied implementation; no objective evaluation is performed.\r\n     * @return best individual reference\r\n     * @throws IllegalStateException if the supplied implementation is empty\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Population.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Set.\r\n     * \r\n     * @param index the index supplied to this operation\r\n     * @param individual the individual supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Replaces the individual at a slot.\r\n     * @param index zero-based slot index\r\n     * @param individual replacement individual\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Population.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Mark all for evaluation.\r\n     */",
+    "after": "/**\r\n     * Marks every member as requiring objective evaluation without changing its genome.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Population.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * Swap with.\r\n     * \r\n     * @param other other value to compare\r\n     */",
+    "after": "/**\r\n     * Exchanges population contents with another compatible population.\r\n     * @param other population with which to exchange contents\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Population.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n     * Returns all.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Exposes the collection of members. The supplied implementation returns a mutable backing list.\r\n     * @return ordered member list\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/Population.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n     * Updates individuals.\r\n     * \r\n     * @param individuals the individuals supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Replaces the collection of members. The supplied implementation copies the list structure but retains member references.\r\n     * @param individuals replacement members in slot order\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Mutable collection of packed-binary individuals used by the generation engine.\r\n */",
+    "after": "/**\r\n * Mutable ordered population backed by an array list. The list structure is copied on construction and replacement, but individual objects are shared until explicitly cloned. The live list is exposed by {@link #getAll()}; this class does not enforce fitness validity or synchronization.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The individuals state used by {@code SimplePopulation}.\r\n     */",
+    "after": "/**\r\n     * Backing list containing the individual references in slot order.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Constructs {@code SimplePopulation} from {@code individuals}. Stores {@code individuals}.\r\n     * \r\n     * @param individuals the individuals supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Constructs a population with a shallow copy of the supplied list.\r\n     * @param individuals initial ordered member references\r\n     * @throws NullPointerException if the list is null\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Constructs {@code SimplePopulation}. Stores {@code individuals}.\r\n     */",
+    "after": "/**\r\n     * Constructs an empty population with its own mutable list.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Size. The implementation returns {@code individuals.size()}.\r\n     * \r\n     * @return {@code individuals.size()}\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Get. The implementation returns {@code individuals.get(index)}.\r\n     * \r\n     * @param index the index supplied to this operation\r\n     * @return {@code individuals.get(index)}\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     * @throws IndexOutOfBoundsException if the index is outside the current list\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * Set.\r\n     * \r\n     * @param index the index supplied to this operation\r\n     * @param individual the individual supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Replaces a slot with the supplied reference; does not clone it or update its evaluation flag.\r\n     * @param index zero-based slot index\r\n     * @param individual replacement member reference\r\n     * @throws IndexOutOfBoundsException if the index is outside the current list\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n     * Mark all for evaluation.\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n     * Swap with. Stores {@code individuals}.\r\n     * \r\n     * @param other other value to compare\r\n     * @throws IllegalArgumentException if the following check fails: Population type mismatch during swap.\r\n     */",
+    "after": "/**\r\n     * Exchanges backing lists in constant time, without cloning or evaluating the members.\r\n     * @param other another simple population\r\n     * @throws IllegalArgumentException if the other population is not a {@code SimplePopulation}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 10,
+    "before": "/**\r\n     * Returns all. The implementation returns {@code individuals}.\r\n     * \r\n     * @return {@code individuals}\r\n     */",
+    "after": "/**\r\n     * Returns the live mutable list; structural changes through it immediately affect the population.\r\n     * @return backing list, not a snapshot\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 11,
+    "before": "/**\r\n     * Updates individuals. Stores {@code individuals}.\r\n     * \r\n     * @param individuals the individuals supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Replaces the backing list with a shallow copy. Empty lists are allowed; members are not cloned.\r\n     * @param individuals replacement member references\r\n     * @throws NullPointerException if the list is null\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java",
+    "comment_ordinal": 12,
+    "before": "/**\r\n     * Returns best individual.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Selects the minimum cached selection fitness, returning the actual member reference. Does not check evaluation validity.\r\n     * @return member with minimum fitness\r\n     * @throws IllegalStateException if the population is empty\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Basic implementation of the Individual interface using a packed byte array for genes.\r\n */",
+    "after": "/**\r\n * Mutable packed-binary candidate. Logical bit zero occupies the least significant bit of byte zero. Genome access is by reference; changing a bit or replacing the array does not invalidate the cached objective automatically. Cloning detaches the genome and retains both cached fitness values and the dirty flag.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The gene state used by {@code SimpleIndividual}.\r\n     */",
+    "after": "/**\r\n     * Backing packed genome array; may include unused high bits in its last byte.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * The gene length state used by {@code SimpleIndividual}.\r\n     */",
+    "after": "/**\r\n     * Logical number of bits, independent of array capacity.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Stores fitness, initialized to {@code 0.0}.\r\n     */",
+    "after": "/**\r\n     * Cached selection-facing fitness, initially zero; meaningful only when the caller maintains validity.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Stores raw fitness, initialized to {@code 0.0}.\r\n     */",
+    "after": "/**\r\n     * Cached objective before diversity adjustment, initially zero.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Stores needs evaluation, initialized to {@code true}.\r\n     */",
+    "after": "/**\r\n     * Evaluation validity flag; initially true because the objective has not been evaluated.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * Constructs {@code SimpleIndividual} from {@code gene}, {@code geneLength}. Stores {@code gene}, {@code geneLength}.\r\n     * \r\n     * @param gene the gene supplied to this operation\r\n     * @param geneLength the gene length supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Constructs a candidate retaining the supplied genome reference and logical length. No length or padding validation occurs here.\r\n     * @param gene packed genome storage\r\n     * @param geneLength logical number of bits\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n     * Constructs {@code SimpleIndividual}.\r\n     */",
+    "after": "/**\r\n     * Constructs an empty genome of length zero, initially requiring evaluation.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n     * Returns gene. The implementation returns {@code gene}.\r\n     * \r\n     * @return {@code gene}\r\n     */",
+    "after": "/**\r\n     * Returns the live packed array; modifications are visible to this candidate.\r\n     * @return backing genome array\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 10,
+    "before": "/**\r\n     * Updates gene. Stores {@code gene}.\r\n     * \r\n     * @param gene the gene supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Replaces the array reference without copying, resizing the logical length, or marking fitness dirty.\r\n     * @param gene replacement packed storage\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 11,
+    "before": "/**\r\n     * Returns fitness. The implementation returns {@code fitness}.\r\n     * \r\n     * @return {@code fitness}\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 12,
+    "before": "/**\r\n     * Updates fitness. Stores {@code fitness}.\r\n     * \r\n     * @param value the value supplied to this operation\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 13,
+    "before": "/**\r\n     * Returns raw fitness. The implementation returns {@code rawFitness}.\r\n     * \r\n     * @return {@code rawFitness}\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 14,
+    "before": "/**\r\n     * Updates raw fitness. Stores {@code rawFitness}.\r\n     * \r\n     * @param value the value supplied to this operation\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 15,
+    "before": "/**\r\n     * Needs evaluation. The implementation returns {@code needsEvaluation}.\r\n     * \r\n     * @return {@code needsEvaluation}\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 16,
+    "before": "/**\r\n     * Updates needs evaluation. Stores {@code needsEvaluation}.\r\n     * \r\n     * @param value the value supplied to this operation\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 17,
+    "before": "/**\r\n     * Returns gene length. The implementation returns {@code geneLength}.\r\n     * \r\n     * @return {@code geneLength}\r\n     */",
+    "after": "/**\r\n     * {@inheritDoc}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 18,
+    "before": "/**\r\n     * Updates gene length. Stores {@code geneLength}.\r\n     * \r\n     * @param length the length supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Changes the logical length only; does not resize or validate the backing array.\r\n     * @param length new logical bit count\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 19,
+    "before": "/**\r\n     * Flip bit.\r\n     * \r\n     * @param index the index supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Toggles the bit at the supplied zero-based index using least-significant-bit-first packing. Cached fitness and the dirty flag are unchanged.\r\n     * @param index logical bit index\r\n     * @throws IndexOutOfBoundsException if the index is negative or at least the logical length, or the storage is too short\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 20,
+    "before": "/**\r\n     * Clone. The implementation returns {@code copy}.\r\n     * \r\n     * @return {@code copy}\r\n     */",
+    "after": "/**\r\n     * Creates a detached copy of the genome and copies both cached fitness values, logical length and dirty flag.\r\n     * @return independent candidate with equivalent state\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java",
+    "comment_ordinal": 21,
+    "before": "/**\r\n     * To string.\r\n     * \r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Formats the logical bits in increasing index order, excluding padding when the backing array is consistent with the length.\r\n     * @return diagnostic chromosome string and logical length\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/PopulationFactory.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Constructs packed-binary populations using the requested size and initialization strategy.\r\n */",
+    "after": "/**\r\n * Factory for zero-filled packed-binary populations and detached copies. Actual random or manual initialization is performed separately by the initialization subsystem.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/PopulationFactory.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Create. The implementation returns {@code new SimplePopulation(individuals)}.\r\n     * \r\n     * @param size the size supplied to this operation\r\n     * @param geneLength the gene length supplied to this operation\r\n     * @return {@code new SimplePopulation(individuals)}\r\n     * @throws IllegalArgumentException if the following check fails: Population size must not be negative.\r\n     */",
+    "after": "/**\r\n     * Allocates independently stored, zero-filled genomes of the requested logical length. Every new individual initially requires evaluation. Zero population size is allowed.\r\n     * @param size nonnegative number of individuals\r\n     * @param geneLength positive logical bits per genome\r\n     * @return new population with independently allocated arrays\r\n     * @throws IllegalArgumentException if size is negative or gene length is not positive\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/model/PopulationFactory.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Copy. The implementation returns {@code new SimplePopulation(clones)}.\r\n     * \r\n     * @param original the original supplied to this operation\r\n     * @return {@code new SimplePopulation(clones)}\r\n     */",
+    "after": "/**\r\n     * Clones each member in iteration order into a new simple population. With simple individuals this also detaches the genome arrays while preserving cached objective and dirty state.\r\n     * @param original source population\r\n     * @return new population containing member clones\r\n     * @throws NullPointerException if the source is null\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/PopulationInitializer.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Contract for filling a packed-binary population before evaluation.\r\n */",
+    "after": "/**\r\n * Contract for supplying initial genomes to an existing packed-binary population. The supplied implementations replace packed arrays and mark affected members for evaluation.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/PopulationInitializer.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Initialize.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Initializes genome contents in place according to the strategy.\r\n     * @param population allocated destination population\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/ManualInitializer.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Initializes a population using predefined gene strings (e.g., for testing or controlled experiments).\r\n */",
+    "after": "/**\r\n * Initializes packed genomes from a cyclic list of binary strings. Useful for deterministic fixtures and controlled initial populations; no random numbers are consumed. All supplied string lengths are checked before any member is changed.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/ManualInitializer.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The gene strings state used by {@code ManualInitializer}.\r\n     */",
+    "after": "/**\r\n     * Private copy of the supplied binary strings, in cycling order.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/ManualInitializer.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Constructs a manual initializer with a list of binary strings.\r\n     * Each string must consist only of 0s and 1s.\r\n     \r\n     * @param geneStrings the gene strings supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: At least one gene string is required.\r\n     */",
+    "after": "/**\r\n     * Copies and validates a nonempty list of binary strings. Length agreement with the population is checked during initialization.\r\n     * @param geneStrings binary strings used in order, repeating as necessary\r\n     * @throws IllegalArgumentException if the list is null or empty, or contains a null or malformed binary string\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/ManualInitializer.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Initialize.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Population must not be null.\r\n     */",
+    "after": "/**\r\n     * Packs each selected string into the destination member's genome and marks that member dirty. Uses the first member's logical length for all strings; assumes a consistently allocated population.\r\n     * @param population nonempty allocated population\r\n     * @throws IllegalArgumentException if the population is null or empty, its first logical length is not positive, or any configured string has a different length\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/RandomInitializer.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Initializes a population with random genes.\r\n */",
+    "after": "/**\r\n * Fills each packed genome from a {@link Random} stream, clearing unused high bits in the final byte and marking each individual dirty. Repeatability requires the same starting RNG state, population sizes and logical lengths.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/RandomInitializer.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The random state used by {@code RandomInitializer}.\r\n     */",
+    "after": "/**\r\n     * Random stream retained across initialization calls.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/RandomInitializer.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Constructs {@code RandomInitializer} from {@code seed}.\r\n     * \r\n     * @param seed seed used to initialize the random stream\r\n     */",
+    "after": "/**\r\n     * Constructs an initializer with a new random stream seeded by the supplied value.\r\n     * @param seed initial seed for {@link Random}\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/RandomInitializer.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Constructs {@code RandomInitializer} from {@code random}. Stores {@code random}.\r\n     * \r\n     * @param random random source supplied by the caller\r\n     * @throws IllegalArgumentException if the following check fails: Random generator must not be null.\r\n     */",
+    "after": "/**\r\n     * Constructs an initializer sharing the caller's random stream; its state advances during initialization.\r\n     * @param random nonnull random source\r\n     * @throws IllegalArgumentException if the source is null\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/RandomInitializer.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Randomizes each individual's gene in the population.\r\n     \r\n     * @param population the population supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Population must not be null.\r\n     */",
+    "after": "/**\r\n     * Allocates and fills a fresh packed array for each member using {@link Random#nextBytes(byte[])}. Clears unused padding bits and marks the member dirty. Empty populations are a no-op; a later invalid member may leave earlier members initialized.\r\n     * @param population destination population\r\n     * @throws IllegalArgumentException if the population is null or a member has nonpositive logical length\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/init/RandomInitializer.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Returns random. The implementation returns {@code random}.\r\n     * \r\n     * @return {@code random}\r\n     */",
+    "after": "/**\r\n     * Exposes the actual random stream, not a copy; external draws affect later initialization.\r\n     * @return retained random generator\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Checks if the genetic algorithm run should be terminated.\r\n */",
+    "after": "/**\r\n * Tracks packed-engine termination from successive finite minimization best values, cumulative objective trials and an explicit stop flag. This is a boundary check, not a mechanism that prevents objective calls mid-generation. Once done, it remains done.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The plateau limit state used by {@code DoneChecker}.\r\n     */",
+    "after": "/**\r\n     * Maximum consecutive non-improving updates; zero disables the plateau condition.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * The trial limit state used by {@code DoneChecker}.\r\n     */",
+    "after": "/**\r\n     * Cumulative trial threshold; zero disables this condition.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * The last flag state used by {@code DoneChecker}.\r\n     */",
+    "after": "/**\r\n     * Explicit stop flag checked on each update.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Stores plateau counter, initialized to {@code 0}.\r\n     */",
+    "after": "/**\r\n     * Consecutive updates without a strict improvement since the last recorded best.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * The previous best state used by {@code DoneChecker}.\r\n     */",
+    "after": "/**\r\n     * Lowest finite best value observed so far; initially the Java default zero before the first observation.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * The has previous best state used by {@code DoneChecker}.\r\n     */",
+    "after": "/**\r\n     * Whether the first best value has been observed.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n     * Stores done, initialized to {@code false}.\r\n     */",
+    "after": "/**\r\n     * Latched termination state.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n     * Constructs {@code DoneChecker} from {@code plateauLimit}, {@code trialLimit}, {@code lastFlag}. Stores {@code plateauLimit}, {@code trialLimit}, {@code lastFlag}.\r\n     * \r\n     * @param plateauLimit the plateau limit supplied to this operation\r\n     * @param trialLimit the trial limit supplied to this operation\r\n     * @param lastFlag the last flag supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Plateau limit must not be negative.\r\n     */",
+    "after": "/**\r\n     * Configures the stopping conditions. Zero thresholds disable their respective conditions.\r\n     * @param plateauLimit nonnegative non-improving update threshold\r\n     * @param trialLimit nonnegative cumulative trial threshold\r\n     * @param lastFlag stop on the first valid update when true\r\n     * @throws IllegalArgumentException if either threshold is negative\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 10,
+    "before": "/**\r\n     * Call this method after each generation with the best fitness found.\r\n     \r\n     * @param currentBest the current best supplied to this operation\r\n     * @param totalTrials the total trials supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Best fitness must be finite.\r\n     */",
+    "after": "/**\r\n     * Records a generation-boundary observation. The first value or a strict decrease resets the plateau count; equal or worse values increment it. Any enabled threshold reached, or the stop flag, latches completion.\r\n     * @param currentBest finite minimization best value\r\n     * @param totalTrials nonnegative cumulative objective trials\r\n     * @throws IllegalArgumentException if the best is nonfinite or trials are negative\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 11,
+    "before": "/**\r\n     * Is done. The implementation returns {@code done}.\r\n     * \r\n     * @return {@code done}\r\n     */",
+    "after": "/**\r\n     * Reports whether a previous valid update has triggered a stopping condition.\r\n     * @return latched completion flag\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 12,
+    "before": "/**\r\n     * Returns plateau counter. The implementation returns {@code plateauCounter}.\r\n     * \r\n     * @return {@code plateauCounter}\r\n     */",
+    "after": "/**\r\n     * Returns consecutive non-improving updates since the first observation or latest improvement.\r\n     * @return plateau count\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java",
+    "comment_ordinal": 13,
+    "before": "/**\r\n     * Returns previous best. The implementation returns {@code previousBest}.\r\n     * \r\n     * @return {@code previousBest}\r\n     */",
+    "after": "/**\r\n     * Returns the lowest best value observed; zero before any observation.\r\n     * @return tracked minimization best\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n     * Evaluates fitness of individuals using a user-defined fitness function,\r\n     * with optional Fitness Sharing for diversity preservation.\r\n     */",
+    "after": "/**\r\n     * Evaluates dirty packed-binary candidates and maintains their cached objective and selection fitness. Optionally reports successful evaluations to a statistics tracker or applies Hamming-distance fitness sharing. These two public construction paths are separate.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n         * The fitness function state used by {@code FitnessEvaluator}.\r\n         */",
+    "after": "/**\r\n         * Objective callback accepting the packed genome array.\r\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n         * The stats state used by {@code FitnessEvaluator}.\r\n         */",
+    "after": "/**\r\n         * Optional observer of successful objective calls; null disables callbacks.\r\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n         * The sharing enabled state used by {@code FitnessEvaluator}.\r\n         */",
+    "after": "/**\r\n         * Whether to recompute selection-facing fitness using niche sharing after evaluation.\r\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n         * The niche radius state used by {@code FitnessEvaluator}.\r\n         */",
+    "after": "/**\r\n         * Positive finite Hamming-distance radius when sharing is enabled.\r\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n         * Constructs {@code FitnessEvaluator} from {@code fitnessFunction}, {@code stats}. Stores {@code fitnessFunction}, {@code stats}, {@code sharingEnabled}, {@code nicheRadius}.\r\n         * \r\n         * @param fitnessFunction the fitness function supplied to this operation\r\n         * @param stats the stats supplied to this operation\r\n         */",
+    "after": "/**\r\n         * Creates an evaluator with optional statistics reporting and no fitness sharing.\r\n         * @param fitnessFunction nonnull objective callback\r\n         * @param stats statistics observer or null\r\n         * @throws NullPointerException if the callback is null\r\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n         * Constructs {@code FitnessEvaluator} from {@code fitnessFunction}, {@code sharingEnabled}, {@code nicheRadius}. Stores {@code fitnessFunction}, {@code stats}, {@code sharingEnabled}, {@code nicheRadius}.\r\n         * \r\n         * @param fitnessFunction the fitness function supplied to this operation\r\n         * @param sharingEnabled the sharing enabled supplied to this operation\r\n         * @param nicheRadius the niche radius supplied to this operation\r\n         * @throws IllegalArgumentException if the following check fails: Niche radius must be a finite value greater than zero.\r\n         */",
+    "after": "/**\r\n         * Creates an evaluator with optional fitness sharing and no statistics observer.\r\n         * @param fitnessFunction nonnull boxed objective callback; must return a nonnull finite value\r\n         * @param sharingEnabled whether to apply fitness sharing\r\n         * @param nicheRadius Hamming-distance radius, positive and finite when sharing is enabled\r\n         * @throws NullPointerException if the callback is null\r\n         * @throws IllegalArgumentException if sharing is enabled with an invalid radius\r\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n         * Evaluates all dirty individuals and returns the number of objective calls made.\r\n         \r\n         * @param population the population supplied to this operation\r\n         * @return the result of this operation\r\n         * @throws IllegalArgumentException if the following check fails: Gene length must be greater than zero.\r\n         */",
+    "after": "/**\r\n         * Validates common positive logical length and packed-array sizes before invoking the objective. Evaluates only dirty individuals, stores the finite result in both fitness fields, clears the dirty flag and optionally updates statistics. Sharing, if enabled, adjusts selection fitness after the loop without additional objective calls. An empty population returns zero. A later objective failure may leave earlier individuals evaluated; the batch does not return a count in that case.\r\n         * @param population allocated packed population\r\n         * @return number of successful objective evaluations in this completed call\r\n         * @throws NullPointerException if the population, a member, or a boxed objective result is null\r\n         * @throws IllegalArgumentException if a genome shape is invalid or an objective value is nonfinite\r\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n         * Functional interface for evaluating individuals.\r\n         */",
+    "after": "/**\r\n         * Primitive objective callback for packed-binary candidates.\r\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java",
+    "comment_ordinal": 10,
+    "before": "/**\r\n             * Evaluate.\r\n             * \r\n             * @param gene the gene supplied to this operation\r\n             * @return the result of this operation\r\n             */",
+    "after": "/**\r\n             * Computes the objective from packed genome storage supplied by the evaluator.\r\n             * @param gene packed genome bytes, not a defensive copy\r\n             * @return finite raw objective value (minimized by the packed engine)\r\n             */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/FitnessSharingStrategy.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Adjusts minimization fitness using Hamming-distance niche sharing.\r\n */",
+    "after": "/**\r\n * Adjusts cached selection fitness to discourage crowded niches in the packed minimization engine. Uses linear Hamming-distance sharing over logical bits and scales fitness to reduce overflow risk. Raw objective values and dirty flags are preserved; this operation performs no objective evaluations.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/FitnessSharingStrategy.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The niche radius state used by {@code FitnessSharingStrategy}.\r\n     */",
+    "after": "/**\r\n     * Positive finite niche radius measured in differing logical bits.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/FitnessSharingStrategy.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Constructs {@code FitnessSharingStrategy} from {@code nicheRadius}. Stores {@code nicheRadius}.\r\n     * \r\n     * @param nicheRadius the niche radius supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Niche radius must be finite and greater than zero.\r\n     */",
+    "after": "/**\r\n     * Constructs the sharing strategy with a positive finite radius.\r\n     * @param nicheRadius distance at which sharing contribution falls to zero\r\n     * @throws IllegalArgumentException if radius is nonpositive or nonfinite\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/FitnessSharingStrategy.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Apply.\r\n     * \r\n     * @param nextGen the next gen supplied to this operation\r\n     * @param generation the generation supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Fitness sharing requires a non-empty population.\r\n     */",
+    "after": "/**\r\n     * Computes each individual's sharing sum over the population, including itself. A neighbor at distance d contributes 1 - d/radius when d is smaller than the radius. In scaled fitness space, adjusts each value toward the maximum by dividing its improvement over the maximum by the sharing sum, then clamps within the original range. Commits adjusted selection fitness only after all values are calculated.\r\n     * @param nextGen nonempty packed population with consistent positive lengths and finite raw objectives\r\n     * @param generation generation index (unused by this strategy)\r\n     * @throws NullPointerException if the population or its first member is null\r\n     * @throws IllegalArgumentException if the population shape or objective values are invalid, or an adjusted value is nonfinite\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/FitnessSharingStrategy.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Hamming distance. The implementation returns {@code distance}.\r\n     * \r\n     * @param first the first supplied to this operation\r\n     * @param second the second supplied to this operation\r\n     * @param geneLength the gene length supplied to this operation\r\n     * @return {@code distance}\r\n     */",
+    "after": "/**\r\n     * Counts differing logical bits without including unused padding.\r\n     * @param first first packed individual\r\n     * @param second second packed individual\r\n     * @param geneLength common logical length\r\n     * @return number of differing bits\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimplePopulationTest.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Regression fixture for simple population. The test methods specify the expected behavior and failure cases.\r\n */",
+    "after": "/**\r\n * Regression checks for ordering, ownership and mutable-list behavior in the packed population implementation.\r\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimplePopulationTest.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Verifies that best individual is the minimum fitness regardless of population order. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Assigns fitness values 2, -6 and -1 and checks that the exact second member is selected, establishing minimization and reference identity rather than ordering assumptions.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimplePopulationTest.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Verifies that best individual rejects an empty population. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks that requesting the best member of an empty population raises an illegal-state error mentioning emptiness.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimplePopulationTest.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Verifies that mutates and exposes the backing individuals list and marks them dirty. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Clears two dirty flags, marks all members dirty, then replaces a slot and removes a member through the exposed list. Checks reference identity and the resulting size.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimplePopulationTest.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Verifies that swaps backing storage with another simple population and rejects other implementations. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Swaps populations of sizes one and two; asserts exchanged sizes and original member identities, then checks that a mocked incompatible population is rejected.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimplePopulationTest.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Verifies that set individuals copies the supplied list and allows empty population. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Replaces the member list, clears the caller's list and checks that the population retains its entry. Also checks that an empty replacement is accepted.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimpleIndividualTest.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Regression fixture for simple individual. The test methods specify the expected behavior and failure cases.\r\n */",
+    "after": "/**\r\n * Regression checks for packed bit order, logical bounds, mutable state and clone isolation.\r\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimpleIndividualTest.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Verifies that stores fields flips logical bits and clones all state. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Flips bits 1 and 8 of a nine-bit candidate and checks the resulting bytes and logical string. Confirms that cloning copies cached fitness, raw objective and dirty state but detaches the array by mutating the clone.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimpleIndividualTest.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Verifies that empty individual has empty genome and setters update state. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks that the default constructor starts with no bits and requires evaluation, then verifies independent genome, length and dirty-flag setters.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/SimpleIndividualTest.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Verifies that rejects negative and out of range logical bit indices. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks negative indices, an index equal to an eight-bit length and an index in padding of a seven-bit genome all throw index errors.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/PopulationFactoryTest.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Regression fixture for population factory. The test methods specify the expected behavior and failure cases.\r\n */",
+    "after": "/**\r\n * Regression checks for packed allocation, input validation and copy isolation.\r\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/PopulationFactoryTest.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Verifies that creates requested population and gene dimensions. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Creates three nine-bit members and checks the population size, two-byte packed storage, logical length and initial dirty flag for every member.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/PopulationFactoryTest.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Verifies that rejects negative population size and non positive gene length. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks negative population size and zero or negative genome lengths are rejected with the relevant diagnostics.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/model/PopulationFactoryTest.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Verifies that copies individuals without sharing mutable genome state. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Copies a two-member population, replaces the first clone's genome and fitness and confirms original values and dirty flag remain unchanged. Checks distinct population and member identities.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/init/ManualInitializerTest.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Regression fixture for manual initializer. The test methods specify the expected behavior and failure cases.\r\n */",
+    "after": "/**\r\n * Regression checks for cyclic manual initialization, validation and protection against partial updates on string-length failure.\r\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/init/ManualInitializerTest.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Verifies that initializes configured genes. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Initializes three five-bit members with two alternating strings and checks the exact cyclic result and first member's dirty flag.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/init/ManualInitializerTest.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Verifies that rejects an empty gene list and mismatched population length. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks that an empty string list is rejected and a three-bit string cannot initialize a five-bit population.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/init/ManualInitializerTest.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Verifies that rejects null and malformed genes and does not partially modify population. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks null lists and nonbinary strings are rejected. Supplies one valid-length and one short string and checks that failure leaves the first member's original genome unchanged.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/init/ManualInitializerTest.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Verifies that rejects null and empty populations. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks null and zero-member destinations are rejected with diagnostic messages.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/init/RandomInitializerTest.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Regression fixture for random initializer. The test methods specify the expected behavior and failure cases.\r\n */",
+    "after": "/**\r\n * Regression checks for seeded initialization, packed-array dimensions and zeroed padding.\r\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/init/RandomInitializerTest.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Verifies that initialization is repeatable and clears unused padding bits. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Initializes two eight-member ten-bit populations with seed 17, checks each logical genome matches its counterpart, checks high padding bits of the second byte are zero and confirms dirty flags.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/init/RandomInitializerTest.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Verifies that produces exactly the requested number of bits for aligned and unaligned lengths. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Exercises lengths 1, 7, 8, 9, 16 and 17; checks rounded-up byte counts, exact logical string length and zero padding wherever applicable.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/init/RandomInitializerTest.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Verifies that rejects null inputs and invalid individual gene length. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks null population and null RNG are rejected, then forces a zero logical length in a member and checks initialization rejects it.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/core/DoneCheckerTest.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Regression fixture for done checker. The test methods specify the expected behavior and failure cases.\r\n */",
+    "after": "/**\r\n * Regression checks for boundary termination under minimization, trial limits and invalid inputs.\r\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/core/DoneCheckerTest.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Verifies that plateau counts from first observed best and resets on minimizing improvement. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks that the first best initializes the tracker, equal fitness increments the plateau, a decrease from -4 to -5 resets it, and two further equal observations stop the run.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/core/DoneCheckerTest.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Verifies that trial limit terminates at or above limit and zero disables it. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks that a trial threshold of three stops at three but not two; verifies that zero disables the threshold even at Long.MAX_VALUE.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/core/DoneCheckerTest.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Verifies that last flag stops and invalid inputs are rejected. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks that the explicit stop flag triggers completion and that negative thresholds, a NaN best and negative trial count are rejected.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/GeneticOperatorSupport.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Shared validation and offspring handling for binary genetic operators.\r\n */",
+    "after": "/**\r\n * Shared packed-genome validation and copy helpers for crossover, mutation and recombination. Uses logical bit lengths and clears unused high bits in copied storage.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/GeneticOperatorSupport.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Constructs {@code GeneticOperatorSupport}.\r\n     */",
+    "after": "/**\r\n     * Prevents instantiation of this stateless utility.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/GeneticOperatorSupport.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Require gene length. The implementation returns {@code geneLength}.\r\n     * \r\n     * @param geneLength the gene length supplied to this operation\r\n     * @return {@code geneLength}\r\n     * @throws IllegalArgumentException if the following check fails: Gene length must be greater than zero.\r\n     */",
+    "after": "/**\r\n     * Validates the logical bit count used by packed genetic operators.\r\n     * @param geneLength logical bits per genome\r\n     * @return the validated length\r\n     * @throws IllegalArgumentException if length is not positive\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/GeneticOperatorSupport.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Require probability. The implementation returns {@code probability}.\r\n     * \r\n     * @param name the name supplied to this operation\r\n     * @param probability the probability supplied to this operation\r\n     * @return {@code probability}\r\n     */",
+    "after": "/**\r\n     * Validates a finite probability in the closed interval from zero to one.\r\n     * @param name parameter label used in error messages\r\n     * @param probability proposed probability\r\n     * @return the validated probability\r\n     * @throws IllegalArgumentException if probability is nonfinite or outside the interval\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/GeneticOperatorSupport.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Copy gene. The implementation returns {@code copy}.\r\n     * \r\n     * @param individual the individual supplied to this operation\r\n     * @param expectedGeneLength the expected gene length supplied to this operation\r\n     * @return {@code copy}\r\n     * @throws IllegalArgumentException if the following check fails: Individual gene must not be null.\r\n     */",
+    "after": "/**\r\n     * Validates the expected logical length, the individual's declared length and exact packed-array size. Returns a detached copy with zeroed padding.\r\n     * @param individual source candidate\r\n     * @param expectedGeneLength required positive logical length\r\n     * @return canonical packed copy\r\n     * @throws NullPointerException if the individual is null\r\n     * @throws IllegalArgumentException if the length or packed storage is invalid\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/GeneticOperatorSupport.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Offspring. The implementation returns {@code child}.\r\n     * \r\n     * @param parent the parent supplied to this operation\r\n     * @param gene the gene supplied to this operation\r\n     * @return {@code child}\r\n     */",
+    "after": "/**\r\n     * Clones the parent and copies the proposed genome into the child. The child needs evaluation if the parent was dirty or the full packed bytes differ. This helper assumes the caller has already validated the genome.\r\n     * @param parent source candidate and cached state\r\n     * @param gene proposed packed genome\r\n     * @return offspring with detached genome storage\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/GeneticOperatorSupport.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * Clear padding bits.\r\n     * \r\n     * @param gene the gene supplied to this operation\r\n     * @param geneLength the gene length supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Clears unused high bits of the last byte for a non-byte-aligned logical length. The supplied array is modified in place; the caller is responsible for a consistent positive length and array size.\r\n     * @param gene packed storage to canonicalize\r\n     * @param geneLength logical bit length\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Coordinates packed-binary parent selection and variation while honoring the configured crossover and mutation operators.\r\n */",
+    "after": "/**\r\n * Applies crossover and mutation to an already selected prefix of a packed-binary population. Parent selection is performed elsewhere. Pairing and mutation order are separately shuffled; the remaining suffix is not replaced. Genetic operators receive clones and the stage tracks genome changes to invalidate cached objectives.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The random source state used by {@code Recombination}.\r\n     */",
+    "after": "/**\r\n     * Supplies the random generator for this stage's pairing shuffles and crossover gates.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * The crossover state used by {@code Recombination}.\r\n     */",
+    "after": "/**\r\n     * Configured pairwise crossover implementation.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * The mutation state used by {@code Recombination}.\r\n     */",
+    "after": "/**\r\n     * Configured mutation implementation, which owns its own mutation probability and random draws.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * The crossover rate state used by {@code Recombination}.\r\n     */",
+    "after": "/**\r\n     * Probability of applying crossover to each shuffled pair.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * The configured state used by {@code Recombination}.\r\n     */",
+    "after": "/**\r\n     * Whether all required operator settings have been successfully installed.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * Creates a stage whose pairing shuffles and crossover gates use the global {@link RandomUtils} generator,\r\n     * resolved on each apply call.\r\n     */",
+    "after": "/**\r\n     * Creates a stage whose pairing shuffles and crossover gates use the global {@link RandomUtils} generator, resolved on each apply call.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n     * Creates a stage whose pairing shuffles and crossover gates use the supplied generator exclusively.\r\n     * Configured operators own their own randomness; a pipeline built from legacy global-backed operators\r\n     * is therefore not independent of global state.\r\n     *\r\n     * @param random generator for this stage's own draws; must not be null\r\n     * @throws NullPointerException if random is null\r\n     */",
+    "after": "/**\r\n     * Creates a stage using the supplied generator for its own shuffles and crossover gates. Configured operators own their own random streams; legacy global-backed operators may still depend on global state.\r\n     * @param random nonnull generator for this stage\r\n     * @throws NullPointerException if random is null\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n     * Configure. Stores {@code crossover}, {@code crossoverRate}, {@code mutation}.\r\n     * \r\n     * @param crossover the crossover supplied to this operation\r\n     * @param crossoverRate the crossover rate supplied to this operation\r\n     * @param mutation the mutation supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Validates both operators and the crossover probability before installing the configuration. A failed validation leaves the prior configuration unchanged.\r\n     * @param crossover nonnull pairwise crossover\r\n     * @param crossoverRate finite probability in the closed interval from zero to one\r\n     * @param mutation nonnull mutation operator\r\n     * @throws NullPointerException if either operator is null\r\n     * @throws IllegalArgumentException if crossoverRate is nonfinite or outside the interval\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 10,
+    "before": "/**\r\n     * Validate population.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Population individuals must have matching gene lengths.\r\n     */",
+    "after": "/**\r\n     * Checks every member, including the untouched suffix, for a common logical length and valid packed storage. The validation copies are discarded; empty populations are accepted.\r\n     * @param population destination population\r\n     * @throws NullPointerException if any member is null\r\n     * @throws IllegalArgumentException if a member has inconsistent length or invalid storage\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 11,
+    "before": "/**\r\n     * Shuffled indices. The implementation returns {@code indices}.\r\n     * \r\n     * @param size the size supplied to this operation\r\n     * @param random random source supplied by the caller\r\n     * @return {@code indices}\r\n     */",
+    "after": "/**\r\n     * Creates a Fisher-Yates permutation of the indices from zero through size minus one, making one bounded integer draw for each position except the first.\r\n     * @param size number of indices\r\n     * @param random generator for shuffle draws\r\n     * @return independently allocated shuffled list\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 12,
+    "before": "/**\r\n     * Apply crossover.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @param offspringCount the offspring count supplied to this operation\r\n     * @param random random source supplied by the caller\r\n     * @throws IllegalArgumentException if the following check fails: Crossover parents must have matching gene lengths.\r\n     * @throws IllegalStateException if the following check fails: Crossover must return exactly two offspring.\r\n     */",
+    "after": "/**\r\n     * Shuffles the offspring prefix, then tests one crossover gate per complete pair. An unpaired last member is not crossed. Passes clones to the operator, validates exactly two nonnull children, copies their canonical packed genomes, and retains dirty status or marks changed genomes dirty. Earlier pairs may already have been replaced if a later operator fails.\r\n     * @param population population to modify\r\n     * @param offspringCount size of the replaceable prefix\r\n     * @param random generator for shuffles and pair gates\r\n     * @throws IllegalArgumentException if parent or child genome validation fails\r\n     * @throws IllegalStateException if the operator does not return exactly two nonnull children\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 13,
+    "before": "/**\r\n     * Apply mutation.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @param offspringCount the offspring count supplied to this operation\r\n     * @param random random source supplied by the caller\r\n     * @throws IllegalStateException if the following check fails: Mutation offspring must not be null.\r\n     */",
+    "after": "/**\r\n     * Shuffles the offspring prefix independently of crossover, invokes mutation once on a clone of each member, and replaces the slot with the returned individual after copying its canonical genome. Preserves dirty status or marks changed genomes dirty. Earlier slots may be replaced before a later failure.\r\n     * @param population destination population\r\n     * @param offspringCount size of the replaceable prefix\r\n     * @param random generator for the mutation-order shuffle\r\n     * @throws IllegalStateException if the mutation returns null\r\n     * @throws IllegalArgumentException if genome validation fails\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 14,
+    "before": "/**\r\n     * Apply.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @param generation the generation supplied to this operation\r\n     * @param maxGenerations maximum number of completed reproduction cycles (nonnegative)\r\n     */",
+    "after": "/**\r\n     * Runs crossover then mutation over the entire population.\r\n     * @param population destination population\r\n     * @param generation generation index (currently unused)\r\n     * @param maxGenerations generation limit (currently unused)\r\n     * @throws NullPointerException if population is null\r\n     * @throws IllegalStateException if the stage is not configured or an operator returns invalid offspring\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/core/Recombination.java",
+    "comment_ordinal": 15,
+    "before": "/**\r\n     * Apply.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @param generation the generation supplied to this operation\r\n     * @param maxGenerations maximum number of completed reproduction cycles (nonnegative)\r\n     * @param offspringCount the offspring count supplied to this operation\r\n     * @throws IllegalStateException if the following check fails: Recombination must be configured before use.\r\n     * @throws IllegalArgumentException if the following check fails: Offspring count must be between zero and population size.\r\n     */",
+    "after": "/**\r\n     * Validates the population and applies crossover followed by mutation to the requested prefix. Even when the prefix is empty, configuration and population validation still occur. The stage does not evaluate fitness or guarantee transactional rollback.\r\n     * @param population destination population\r\n     * @param generation generation index (currently unused)\r\n     * @param maxGenerations generation limit (currently unused)\r\n     * @param offspringCount number of replaceable slots, from zero through population size\r\n     * @throws NullPointerException if population is null or contains a null member\r\n     * @throws IllegalStateException if not configured or an operator returns invalid offspring\r\n     * @throws IllegalArgumentException if offspringCount is outside the allowed range or genome validation fails\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/Problem.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * A minimization objective evaluated from a packed logical-bit genome.\r\n */",
+    "after": "/**\r\n * Objective function for the packed-binary minimization path. Unlike the typed optimization API, this interface does not carry an independent objective direction. Implementations should interpret only the logical genome bits.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/Problem.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Evaluate.\r\n     * \r\n     * @param gene the gene supplied to this operation\r\n     * @param geneLength the gene length supplied to this operation\r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Evaluates the packed candidate's objective.\r\n     * @param gene packed genome bytes\r\n     * @param geneLength logical number of bits to interpret\r\n     * @return raw objective value, with smaller values preferred by the packed engine\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/ProblemFactory.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Creates objective implementations named in the runtime configuration.\r\n */",
+    "after": "/**\r\n * Reflectively constructs packed-engine objective implementations identified by fully qualified class name. Classes must implement {@link Problem} and provide an accessible no-argument constructor. Configuration should name trusted implementations.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/ProblemFactory.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The default problem constant used by {@code ProblemFactory}.\r\n     */",
+    "after": "/**\r\n     * Fully qualified class name of the default negative-one-count objective.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/ProblemFactory.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Constructs {@code ProblemFactory}.\r\n     */",
+    "after": "/**\r\n     * Prevents instantiation of this static factory.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/ProblemFactory.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Create. The implementation returns {@code (Problem)instance}.\r\n     * \r\n     * @param className the class name supplied to this operation\r\n     * @return {@code (Problem)instance}\r\n     * @throws IllegalArgumentException if the following check fails: Problem class name must not be empty.\r\n     */",
+    "after": "/**\r\n     * Trims the configured class name, loads the class, checks assignability to {@link Problem}, and invokes its declared no-argument constructor.\r\n     * @param className fully qualified name of a trusted problem implementation\r\n     * @return newly constructed objective instance\r\n     * @throws IllegalArgumentException if the name is blank, type is incompatible, or reflective construction fails\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/MaxOnesProblem.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Minimization objective that returns the negative number of logical one bits.\r\n */",
+    "after": "/**\r\n * Packed-binary OneMax expressed as a minimization objective: negative count of logical one bits. The all-ones genome is optimal with objective equal to the negative logical length. Padding bits do not contribute.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/MaxOnesProblem.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Evaluate. The implementation returns {@code -ones}.\r\n     * \r\n     * @param gene the gene supplied to this operation\r\n     * @param geneLength the gene length supplied to this operation\r\n     * @return {@code -ones}\r\n     * @throws IllegalArgumentException if the following check fails: Genome must be non-null and have positive length.\r\n     */",
+    "after": "/**\r\n     * Unpacks the logical bits, counts ones and negates the count.\r\n     * @param gene packed genome storage\r\n     * @param geneLength positive logical bit count\r\n     * @return negative number of one bits\r\n     * @throws IllegalArgumentException if the genome is null or logical length is nonpositive\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/SphereProblem.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Continuous minimization benchmark: sum of squared parameter values.\r\n */",
+    "after": "/**\r\n * Continuous Sphere benchmark with objective equal to the sum of squared coordinates. The unconstrained real-valued optimum is zero at the origin; attainability in a packed run depends on the decoder and bounds.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/SphereProblem.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Evaluate parameters. The implementation returns {@code sum}.\r\n     * \r\n     * @param parameters the parameters supplied to this operation\r\n     * @return {@code sum}\r\n     * @throws IllegalArgumentException if the following check fails: At least one parameter is required.\r\n     */",
+    "after": "/**\r\n     * Computes the squared Euclidean norm of the supplied decoded vector. Rejects nonfinite coordinates and overflow rather than returning an invalid objective.\r\n     * @param parameters nonempty vector of finite decoded values\r\n     * @return nonnegative sum of squares\r\n     * @throws IllegalArgumentException if the vector is null, empty, contains nonfinite coordinates, or the sum overflows\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/ParameterizedProblem.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * An objective whose phenotype is a vector of decoded real-valued parameters.\r\n */",
+    "after": "/**\r\n * Packed-engine objective whose phenotype is a decoded real-valued parameter vector. The engine must use the parameter-decoding path rather than call the raw packed-genome overload.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/ParameterizedProblem.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Evaluate parameters.\r\n     * \r\n     * @param parameters the parameters supplied to this operation\r\n     * @return the result of this operation\r\n     */",
+    "after": "/**\r\n     * Evaluates the decoded parameter vector.\r\n     * @param parameters decoded real-valued phenotype\r\n     * @return raw minimization objective\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/problem/ParameterizedProblem.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Evaluate.\r\n     * \r\n     * @param gene the gene supplied to this operation\r\n     * @param geneLength the gene length supplied to this operation\r\n     * @return the result of this operation\r\n     * @throws IllegalStateException if the following check fails: A parameterized problem requires DPE parameter decoding.\r\n     */",
+    "after": "/**\r\n     * Rejects direct packed-genome evaluation by default because parameter decoding is required.\r\n     * @param gene packed genome (unused)\r\n     * @param geneLength logical length (unused)\r\n     * @return no value; the default implementation always throws\r\n     * @throws IllegalStateException because parameter decoding is required\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Analyzes how many individuals match a predefined schema.\r\n */",
+    "after": "/**\r\n * Tracks an observed packed-binary schema across increasing generation indices. A schema uses fixed zero/one loci and # wildcards. The report contains observed matches, a ratio to the previous nonzero match count, a proportional-selection expectation and fitness summaries. These observations do not establish a schema theorem guarantee or predict crossover and mutation effects.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The schema state used by {@code SchemaAnalyzer}.\r\n     */",
+    "after": "/**\r\n     * Fixed schema loci and wildcards loaded from the first input line.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * The worst fitness state used by {@code SchemaAnalyzer}.\r\n     */",
+    "after": "/**\r\n     * Finite minimization fitness reference used to compute relative weights as worst minus observed fitness.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * The output file state used by {@code SchemaAnalyzer}.\r\n     */",
+    "after": "/**\r\n     * Normalized absolute path of the report file, initialized when the analyzer is constructed.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * The last count state used by {@code SchemaAnalyzer}.\r\n     */",
+    "after": "/**\r\n     * Most recent strictly positive match count, used as the denominator for the next increment.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Stores last generation, initialized to {@code -1}.\r\n     */",
+    "after": "/**\r\n     * Most recently recorded generation index; initially minus one.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * The has prior match count state used by {@code SchemaAnalyzer}.\r\n     */",
+    "after": "/**\r\n     * Whether a nonzero match count has previously been observed.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n     * Constructs {@code SchemaAnalyzer} from {@code schemaFile}, {@code worstFitness}.\r\n     * \r\n     * @param schemaFile the schema file supplied to this operation\r\n     * @param worstFitness the worst fitness supplied to this operation\r\n     * @throws IOException if the operation fails with this exception\r\n     */",
+    "after": "/**\r\n     * Creates an analyzer writing to the schema filename followed by .analysis.\r\n     * @param schemaFile path to the UTF-8 schema input\r\n     * @param worstFitness finite upper bound for observed selection fitness\r\n     * @throws IOException if reading the schema or initializing the output fails\r\n     * @throws IllegalArgumentException if the schema or fitness bound is invalid\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n     * Constructs {@code SchemaAnalyzer} from {@code schemaFile}, {@code outputFile}, {@code worstFitness}. Stores {@code outputFile}, {@code worstFitness}, {@code schema}.\r\n     * \r\n     * @param schemaFile the schema file supplied to this operation\r\n     * @param outputFile the output file supplied to this operation\r\n     * @param worstFitness the worst fitness supplied to this operation\r\n     * @throws IOException if the operation fails with this exception\r\n     * @throws IllegalArgumentException if the following check fails: Worst fitness must be finite.\r\n     */",
+    "after": "/**\r\n     * Loads the schema and initializes the separate report file, creating parent directories and truncating existing output. Rejects identical normalized input/output paths; callers must also avoid aliases such as symlinks.\r\n     * @param schemaFile input filename\r\n     * @param outputFile report filename, distinct from input\r\n     * @param worstFitness finite upper bound for selection fitness\r\n     * @throws IOException if input or output I/O fails\r\n     * @throws NullPointerException if either filename is null\r\n     * @throws IllegalArgumentException if paths coincide or the schema or fitness bound is invalid\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 10,
+    "before": "/**\r\n     * Load schema. The implementation returns {@code parsed}.\r\n     * \r\n     * @param path the path supplied to this operation\r\n     * @return {@code parsed}\r\n     * @throws IOException if the operation fails with this exception\r\n     * @throws IllegalArgumentException if the following check fails: Schema file must contain a non-empty schema.\r\n     */",
+    "after": "/**\r\n     * Reads and trims only the first UTF-8 line, validating that it contains at least one character and uses only zero, one and #.\r\n     * @param path schema input path\r\n     * @return parsed locus array\r\n     * @throws IOException if the input cannot be read\r\n     * @throws IllegalArgumentException if the schema is empty or malformed\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 11,
+    "before": "/**\r\n     * Initialize output.\r\n     * \r\n     * @throws IOException if the operation fails with this exception\r\n     */",
+    "after": "/**\r\n     * Creates output parents if necessary and writes the schema and column headings, truncating previous contents.\r\n     * @throws IOException if directories or report cannot be created or written\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 12,
+    "before": "/**\r\n     * Analyze.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @param generation the generation supplied to this operation\r\n     * @throws IOException if the operation fails with this exception\r\n     * @throws IllegalArgumentException if the following check fails: Generation must be non-negative and strictly increasing.\r\n     */",
+    "after": "/**\r\n     * Appends a row for a nonempty population at a strictly increasing nonnegative generation. Computes count by matching fixed loci, relative weights as worstFitness minus cached selection fitness, expected count as population size times schema relative weight divided by total relative weight (or observed count if total weight is zero), and average matched selection fitness (NaN if no matches). PopAve is the mean relative weight, not the mean raw objective. Incr is the ratio to the most recent positive count, or one for the first positive count and zero before any positive count. State is advanced before the row is written, so I/O failure is not transactional.\r\n     * @param population packed members with matching logical length and finite selection fitness no greater than the bound\r\n     * @param generation nonnegative strictly increasing observation index\r\n     * @throws NullPointerException if population or a member is null\r\n     * @throws IllegalArgumentException if generation, population shape or fitness is invalid\r\n     * @throws IOException if appending the report fails\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java",
+    "comment_ordinal": 13,
+    "before": "/**\r\n     * Returns output file. The implementation returns {@code outputFile}.\r\n     * \r\n     * @return {@code outputFile}\r\n     */",
+    "after": "/**\r\n     * Returns the normalized absolute report path.\r\n     * @return output file path\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Evaluates the configured convergence condition for a packed population using its measured statistics.\r\n */",
+    "after": "/**\r\n * Measures fixed and near-fixed binary loci and tracks best-fitness stagnation for the packed minimization path. Genotypic convergence statistics and the fitness-stagnation stopping condition are distinct; neither establishes discovery of a global optimum.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The gene length state used by {@code ConvergenceChecker}.\r\n     */",
+    "after": "/**\r\n     * Configured logical bits per individual.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * The few threshold state used by {@code ConvergenceChecker}.\r\n     */",
+    "after": "/**\r\n     * Maximum count of the rarer allele for a locus to qualify as near-fixed.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * The enabled state used by {@code ConvergenceChecker}.\r\n     */",
+    "after": "/**\r\n     * Enables population analysis and stagnation checking.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * The min generations before check state used by {@code ConvergenceChecker}.\r\n     */",
+    "after": "/**\r\n     * Earliest generation index eligible for stagnation checks.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * The convergence threshold state used by {@code ConvergenceChecker}.\r\n     */",
+    "after": "/**\r\n     * Absolute fitness-difference tolerance for stagnation.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * The max consecutive stagnant generations state used by {@code ConvergenceChecker}.\r\n     */",
+    "after": "/**\r\n     * Number of consecutive qualifying stagnant checks required to report convergence; zero disables this stop.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n     * The lost bits state used by {@code ConvergenceChecker}.\r\n     */",
+    "after": "/**\r\n     * Number of loci with only one observed allele in the last analysis.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n     * The converged bits state used by {@code ConvergenceChecker}.\r\n     */",
+    "after": "/**\r\n     * Number of loci whose minor allele count is at most the configured threshold.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 10,
+    "before": "/**\r\n     * The bias state used by {@code ConvergenceChecker}.\r\n     */",
+    "after": "/**\r\n     * Mean majority-allele frequency across logical loci; zero when analysis is disabled or empty.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 11,
+    "before": "/**\r\n     * Stores last best fitness, initialized to {@code Double.NEGATIVE_INFINITY}.\r\n     */",
+    "after": "/**\r\n     * Reference best value for the stagnation comparison, initialized to negative infinity so the first finite eligible check sets it.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 12,
+    "before": "/**\r\n     * Stores stagnant generations, initialized to {@code 0}.\r\n     */",
+    "after": "/**\r\n     * Consecutive eligible checks within tolerance of the reference best fitness.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 13,
+    "before": "/**\r\n     * Constructs {@code ConvergenceChecker} from {@code geneLength}, {@code fewThreshold}, {@code enabled}, {@code minGenerationsBeforeCheck}.\r\n     * \r\n     * @param geneLength the gene length supplied to this operation\r\n     * @param fewThreshold the few threshold supplied to this operation\r\n     * @param enabled the enabled supplied to this operation\r\n     * @param minGenerationsBeforeCheck the min generations before check supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Constructs a checker using the constants for default fitness tolerance and maximum stagnant checks.\r\n     * @param geneLength positive logical genome length\r\n     * @param fewThreshold nonnegative minor-allele count threshold\r\n     * @param enabled whether to enable analysis and stopping\r\n     * @param minGenerationsBeforeCheck nonnegative earliest eligible generation\r\n     * @throws IllegalArgumentException if lengths or thresholds are invalid\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 14,
+    "before": "/**\r\n     * Constructs {@code ConvergenceChecker} from {@code geneLength}, {@code fewThreshold}, {@code enabled}, {@code minGenerationsBeforeCheck}, {@code convergenceThreshold}, {@code maxConsecutiveStagnantGenerations}. Stores {@code geneLength}, {@code fewThreshold}, {@code enabled}, {@code minGenerationsBeforeCheck}, {@code convergenceThreshold}, {@code maxConsecutiveStagnantGenerations}.\r\n     * \r\n     * @param geneLength the gene length supplied to this operation\r\n     * @param fewThreshold the few threshold supplied to this operation\r\n     * @param enabled the enabled supplied to this operation\r\n     * @param minGenerationsBeforeCheck the min generations before check supplied to this operation\r\n     * @param convergenceThreshold the convergence threshold supplied to this operation\r\n     * @param maxConsecutiveStagnantGenerations the max consecutive stagnant generations supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Gene length must be greater than zero.\r\n     */",
+    "after": "/**\r\n     * Constructs a checker with explicit genotype and fitness-stagnation settings.\r\n     * @param geneLength positive logical genome length\r\n     * @param fewThreshold nonnegative minor-allele count threshold\r\n     * @param enabled whether to enable analysis and stopping\r\n     * @param minGenerationsBeforeCheck nonnegative earliest eligible generation\r\n     * @param convergenceThreshold finite nonnegative absolute fitness tolerance\r\n     * @param maxConsecutiveStagnantGenerations nonnegative consecutive-check threshold (zero disables stop)\r\n     * @throws IllegalArgumentException if any numeric argument is outside its allowed domain\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 15,
+    "before": "/**\r\n     * Analyze.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Population must not be null.\r\n     */",
+    "after": "/**\r\n     * Resets and recomputes locus statistics from the current population without invoking the objective. Counts fixed loci, loci with minor-allele count at most fewThreshold, and mean majority-allele frequency. Disabled analysis and empty populations leave all three statistics zero.\r\n     * @param population packed members with the configured logical length\r\n     * @throws IllegalArgumentException if population is null or an analyzed member has invalid genome shape\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 16,
+    "before": "/**\r\n     * Has converged.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @param generation the generation supplied to this operation\r\n     * @return true if the tested condition holds; otherwise false\r\n     * @throws IllegalArgumentException if the following check fails: Generation must not be negative.\r\n     */",
+    "after": "/**\r\n     * Checks fitness stagnation only when enabled, at or after the minimum generation, with a nonzero consecutive-check threshold and nonempty population. Recomputes locus statistics, validates finite cached selection fitness and compares minimum fitness to the stored reference. A difference within tolerance increments the counter without moving the reference; a larger difference resets the counter and reference. The return value depends on the counter, not on the locus counts.\r\n     * @param population packed population at the observation boundary\r\n     * @param generation nonnegative generation index\r\n     * @return true when the stagnant-check threshold is reached\r\n     * @throws IllegalArgumentException if generation is negative or an eligible population is null or invalid\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 17,
+    "before": "/**\r\n     * Returns lost bits. The implementation returns {@code lostBits}.\r\n     * \r\n     * @return {@code lostBits}\r\n     */",
+    "after": "/**\r\n     * Returns the last number of fully fixed loci.\r\n     * @return count of lost loci\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 18,
+    "before": "/**\r\n     * Returns converged bits. The implementation returns {@code convergedBits}.\r\n     * \r\n     * @return {@code convergedBits}\r\n     */",
+    "after": "/**\r\n     * Returns the last number of loci at or beyond the configured near-fixation threshold.\r\n     * @return count of near-fixed loci\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 19,
+    "before": "/**\r\n     * Returns bias. The implementation returns {@code bias}.\r\n     * \r\n     * @return {@code bias}\r\n     */",
+    "after": "/**\r\n     * Returns the last mean majority-allele frequency; zero before active nonempty analysis.\r\n     * @return mean locus bias\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 20,
+    "before": "/**\r\n     * Is bias exceeded. The implementation returns {@code Constants.BIAS_CHECK_ENABLED && calculateGeneticBias(population) > Constants.DEFAULT_MAXBIAS}.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @return true if the tested condition holds; otherwise false\r\n     */",
+    "after": "/**\r\n     * Checks the separate global bias flag and threshold using MeasureUtils, not this object's stagnation configuration.\r\n     * @param population population to measure if the global flag is enabled\r\n     * @return true when the global check is enabled and calculated genetic bias exceeds its threshold\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java",
+    "comment_ordinal": 21,
+    "before": "/**\r\n     * Is sigma too low. The implementation returns {@code Constants.SIGMA_CHECK_ENABLED && calculateSigma(population) < Constants.DEFAULT_SIGMA_FACTOR}.\r\n     * \r\n     * @param population the population supplied to this operation\r\n     * @return true if the tested condition holds; otherwise false\r\n     */",
+    "after": "/**\r\n     * Checks the separate global sigma flag and threshold using MeasureUtils.\r\n     * @param population population to measure if the global flag is enabled\r\n     * @return true when the global check is enabled and calculated sigma is below its threshold\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/elitism/ElitismHandler.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Ensures the best individual survives into the new generation.\r\n */",
+    "after": "/**\r\n * Preserves a previous generation's minimum-fitness elite in the next packed population. Uses cached selection-facing fitness and full packed-genome equality. Assumes supplied fitness values are valid; this handler does not reevaluate the elite.\r\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/elitism/ElitismHandler.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The enabled state used by {@code ElitismHandler}.\r\n     */",
+    "after": "/**\r\n     * Whether elite preservation is enabled.\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/elitism/ElitismHandler.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Constructs {@code ElitismHandler} from {@code enabled}. Stores {@code enabled}.\r\n     * \r\n     * @param enabled the enabled supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Constructs a handler with the chosen policy flag.\r\n     * @param enabled true to preserve the previous elite\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/elitism/ElitismHandler.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Is enabled. The implementation returns {@code enabled}.\r\n     * \r\n     * @return {@code enabled}\r\n     */",
+    "after": "/**\r\n     * Reports whether the handler is active.\r\n     * @return configured policy flag\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/elitism/ElitismHandler.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Apply.\r\n     * \r\n     * @param oldPopulation the old population supplied to this operation\r\n     * @param newPopulation the new population supplied to this operation\r\n     * @throws IllegalArgumentException if the following check fails: Elitism requires non-empty old and new populations.\r\n     */",
+    "after": "/**\r\n     * When enabled, locates the previous minimum-fitness member. If the first matching packed genome is already present, replaces it only if its cached selection fitness is worse. Otherwise inserts an elite copy in a maximum-fitness slot. Disabled calls return immediately even for null populations.\r\n     * @param oldPopulation previous nonempty population\r\n     * @param newPopulation next nonempty population, modified in place when necessary\r\n     * @throws NullPointerException if an enabled call receives a null population\r\n     * @throws IllegalArgumentException if an enabled call receives an empty population\r\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/elitism/ElitismHandler.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Copy elite. The implementation returns {@code eliteCopy}.\r\n     * \r\n     * @param elite the elite supplied to this operation\r\n     * @return {@code eliteCopy}\r\n     */",
+    "after": "/**\r\n     * Copies the elite and detaches its packed genome; explicitly marks the copy as already evaluated.\r\n     * @param elite previous member with valid cached fitness\r\n     * @return elite copy for insertion into the next population\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/elitism/ElitismHandlerTest.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Regression fixture for elitism handler. The test methods specify the expected behavior and failure cases.\r\n */",
+    "after": "/**\r\n * Regression checks for minimization-based elite preservation, duplicate-genome handling and disabled behavior.\r\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/elitism/ElitismHandlerTest.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * Verifies that preserves lowest fitness individual regardless of its position and replaces worst child. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Uses parent fitnesses 10 and -3 and child fitnesses -1 and 7. Checks that the worst child receives the genome and fitness of the second parent as a distinct, clean individual.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/elitism/ElitismHandlerTest.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Verifies that does not replace existing elite or modify population when disabled. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks a matching elite with equal fitness retains the expected fitness and that a disabled handler leaves an unrelated child's genome and fitness unchanged.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/elitism/ElitismHandlerTest.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Verifies that restores elite fitness when matching genome has worse adjusted fitness. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Supplies the elite genome with worse cached fitness in the child and checks that the old elite value is restored using a distinct individual.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/elitism/ElitismHandlerTest.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Verifies that rejects null and empty populations when enabled. The assertions below define the regression oracle.\r\n     */",
+    "after": "/**\r\n     * Checks that enabled handling rejects null old and empty old or new populations; verifies disabled handling accepts null arguments without error.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/elitism/ElitismHandlerTest.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Updates individual.\r\n     * \r\n     * @param individual the individual supplied to this operation\r\n     * @param gene the gene supplied to this operation\r\n     * @param fitness the fitness supplied to this operation\r\n     */",
+    "after": "/**\r\n     * Configures a fixture member with one packed byte, cached selection fitness, and a clean evaluation flag.\r\n     * @param individual fixture member\r\n     * @param gene byte value\r\n     * @param fitness cached selection fitness\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 1,
+    "before": "/**\r\n * Regression fixture for schema analyzer. The test methods specify the expected behavior and failure cases.\r\n */",
+    "after": "/**\r\n * Regression checks for schema parsing, report generation, input preservation, match-count edge cases and validation.\r\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 2,
+    "before": "/**\r\n     * The temp dir state used by {@code SchemaAnalyzerTest}.\r\n     */",
+    "after": "/**\r\n     * JUnit-managed directory isolating input schemas and generated reports for each test.\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 3,
+    "before": "/**\r\n     * Verifies that analyzes schema counts and does not overwrite the input schema. The assertions below define the regression oracle.\r\n     * \r\n     * @throws IOException if the operation fails with this exception\r\n     */",
+    "after": "/**\r\n     * Writes schema 1#0 and analyzes three three-bit individuals. Checks the schema input remains unchanged, the output has a header plus one data row and the row contains the expected generation and count text.\r\n     * @throws IOException if fixture files cannot be read or written\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 4,
+    "before": "/**\r\n     * Verifies that emits zero match rows and uses the explicit output path. The assertions below define the regression oracle.\r\n     * \r\n     * @throws IOException if the operation fails with this exception\r\n     */",
+    "after": "/**\r\n     * Uses an explicit output file and two generations with no matches for schema 11##. Checks header and row count plus generation and zero-count text.\r\n     * @throws IOException if fixture I/O fails\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 5,
+    "before": "/**\r\n     * Verifies that rejects invalid schema files fitness and population shapes. The assertions below define the regression oracle.\r\n     * \r\n     * @throws IOException if the operation fails with this exception\r\n     */",
+    "after": "/**\r\n     * Exercises blank and invalid schemas, nonfinite fitness bounds, equal input/output paths, empty populations, fitness exceeding the bound, NaN fitness, mismatched lengths, null members and malformed storage. Checks exception categories and diagnostics.\r\n     * @throws IOException if fixture I/O fails\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 6,
+    "before": "/**\r\n     * Verifies that requires strictly increasing generation numbers. The assertions below define the regression oracle.\r\n     * \r\n     * @throws IOException if the operation fails with this exception\r\n     */",
+    "after": "/**\r\n     * Records generation one and checks duplicate generation one and negative generation minus one are rejected.\r\n     * @throws IOException if fixture I/O fails\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 7,
+    "before": "/**\r\n     * Verifies that first observed schema count has unit increment even after empty generations. The assertions below define the regression oracle.\r\n     * \r\n     * @throws IOException if the operation fails with this exception\r\n     */",
+    "after": "/**\r\n     * Records a zero-match generation followed by a matching generation and checks report text includes zero and unit increment values.\r\n     * @throws IOException if fixture I/O fails\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 8,
+    "before": "/**\r\n     * Verifies that expected count falls back to observed count when all fitness matches worst value. The assertions below define the regression oracle.\r\n     * \r\n     * @throws IOException if the operation fails with this exception\r\n     */",
+    "after": "/**\r\n     * Uses one matching and one nonmatching member whose fitness equals the worst reference, leaving total relative weight zero. Checks output text for count one and a unit-formatted value.\r\n     * @throws IOException if fixture I/O fails\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 9,
+    "before": "/**\r\n     * Population. The implementation returns {@code populationOfLength(8, genesAndFitnesses)}.\r\n     * \r\n     * @param genesAndFitnesses the genes and fitnesses supplied to this operation\r\n     * @return {@code populationOfLength(8, genesAndFitnesses)}\r\n     */",
+    "after": "/**\r\n     * Builds an eight-bit fixture population from alternating byte arrays and double fitness values.\r\n     * @param genesAndFitnesses alternating packed arrays and cached selection fitness values\r\n     * @return allocated fixture population\r\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java",
+    "comment_ordinal": 10,
+    "before": "/**\r\n     * Population of length. The implementation returns {@code population}.\r\n     * \r\n     * @param geneLength the gene length supplied to this operation\r\n     * @param genesAndFitnesses the genes and fitnesses supplied to this operation\r\n     * @return {@code population}\r\n     */",
+    "after": "/**\r\n     * Allocates one member per array/fitness pair, installs its genome and selection fitness and marks it clean.\r\n     * @param geneLength common logical genome length\r\n     * @param genesAndFitnesses alternating packed arrays and double fitness values\r\n     * @return populated fixture\r\n     */"
+  }
+]

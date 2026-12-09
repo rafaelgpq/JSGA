@@ -7,8 +7,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression tests for bounded minimization archives. Covers duplicate suppression, ranking, strict admission capacity, recorded metadata, structural immutability of the returned list and input rejection.
+ */
 class BestSetManagerTest {
 
+    /**
+     * Offers scores 5, -3 and 1 to a two-slot unique archive, also offering a duplicate of the first genome. Requires the retained scores in exact ascending order [-3, 1], discovery generation 2 for the best entry and rejection of clear on the returned list.
+     */
     @Test
     void retainsBestUniqueGenotypesInAscendingFitnessOrder() {
         BestSetManager manager = new BestSetManager(2, false);
@@ -29,6 +35,9 @@ class BestSetManagerTest {
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
+    /**
+     * With duplicates enabled, requires two entries with identical genomes to be retained. Separately checks rejection of zero capacity, null candidate, NaN fitness and negative generation.
+     */
     @Test
     void supportsDuplicatesOnlyWhenRequestedAndValidatesInputs() {
         BestSetManager duplicates = new BestSetManager(2, true);
@@ -46,6 +55,12 @@ class BestSetManagerTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Creates a clean eight-bit fixture individual with the prescribed single storage byte and cached score.
+     * @param gene integer cast to the packed byte
+     * @param fitness cached test fitness
+     * @return initialized individual
+     */
     private static Individual individual(int gene, double fitness) {
         Individual individual = PopulationFactory.create(1, 8).get(0);
         individual.setGene(new byte[]{(byte) gene});

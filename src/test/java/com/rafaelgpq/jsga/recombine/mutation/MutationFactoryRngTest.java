@@ -14,26 +14,85 @@ import java.util.random.RandomGenerator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Verifies random-generator forwarding by mutation factories and direct constructors, including exact scripted draws, legacy reseeding, state restoration and injected-stream isolation. Shared global RNG tests restore prior state.
+ */
 class MutationFactoryRngTest {
 
+    /**
+     * Common mutation rate for the route-comparison matrix.
+     */
     private static final double RATE = 0.4;
+    /**
+     * Logical width of the comparison fixture.
+     */
     private static final int LENGTH = 13;
+    /**
+     * Fixed valid 13-bit packed parent.
+     */
     private static final byte[] PARENT_GENE = {0x55, 0x05};
+    /**
+     * Seed for the injected reference stream.
+     */
     private static final long REFERENCE_SEED = 1001L;
+    /**
+     * Target seed for global reseeding.
+     */
     private static final long RESEED_TARGET = 2002L;
+    /**
+     * Seed used to construct a replacement global snapshot.
+     */
     private static final long REPLACEMENT_SOURCE_SEED = 3003L;
+    /**
+     * Number of uniform draws before taking the replacement snapshot.
+     */
     private static final int ADVANCE_DRAWS = 25;
+    /**
+     * First seed for legacy replay comparisons.
+     */
     private static final long LEGACY_SEED_A = 4004L;
+    /**
+     * Second seed for legacy replay comparisons.
+     */
     private static final long LEGACY_SEED_B = 5005L;
+    /**
+     * Seed used to produce a checkpoint with a pending Gaussian partner.
+     */
     private static final long CHECKPOINT_SEED = 6006L;
 
-    private enum Route { DIRECT, FACTORY }
+    /**
+     * Construction route for testing equivalent random ownership.
+     */
+    private enum Route { /**
+  * Construct the mutation implementation directly.
+  */
+    DIRECT, /**
+  * Construct through the mutation factory.
+  */
+    FACTORY }
 
-    private enum Replacement { RESEED, RESTORE }
+    /**
+     * Ways to replace the global random stream after construction.
+     */
+    private enum Replacement { /**
+  * Replace with a freshly seeded stream.
+  */
+    RESEED, /**
+  * Restore an already advanced stream state.
+  */
+    RESTORE }
 
+    /**
+     * Operator type and adaptive-enable flag used by the fixture matrix.
+     * @param type configured mutation operator name
+     * @param adaptive whether adaptive mutation is enabled
+     */
     private record Variant(String type, boolean adaptive) {
     }
 
+    /**
+     * Five variants covering ordinary bit flip, enabled and disabled adaptive bit flip, swap and Gaussian mutation.
+     */
     private static final List<Variant> VARIANTS = List.of(
             new Variant("bitflip", false),
             new Variant("adaptivebitflip", true),
@@ -41,6 +100,9 @@ class MutationFactoryRngTest {
             new Variant("swap", false),
             new Variant("gaussian", false));
 
+    /**
+     * Checks normalized bit-flip factory name, exact 13 scripted uniforms and packed result 55 15 at rate 0.5.
+     */
     @Test
     void bitFlipForwardsSuppliedGeneratorAndDrawsPerBit() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[]{
@@ -55,6 +117,9 @@ class MutationFactoryRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * Compares enabled adaptive behavior with ordinary bit flip; requires the extra rate-amplification draw only for the enabled case and checks the literal output.
+     */
     @Test
     void adaptiveFlagSelectsAdaptiveAndPlainBitFlipBehavior() {
         ScriptedRandomGenerator adaptive = new ScriptedRandomGenerator(
@@ -72,6 +137,9 @@ class MutationFactoryRngTest {
         plain.assertDoubleConsumption(4);
     }
 
+    /**
+     * Requires swap to consume one gate and two bounded integer draws and move the set bit to the final logical locus.
+     */
     @Test
     void swapForwardsSuppliedGeneratorToIntegerDraws() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[]{0.1}, new int[]{0, 11});
@@ -84,6 +152,9 @@ class MutationFactoryRngTest {
         random.assertIntConsumption(2);
     }
 
+    /**
+     * Requires Gaussian draws in the specified order, with conditional uniforms only for eligible magnitudes, producing packed byte 08.
+     */
     @Test
     void gaussianForwardsSuppliedGeneratorToGaussianDraws() {
         GaussianMutationRngTest.RecordingGaussianRandom random = new GaussianMutationRngTest.RecordingGaussianRandom(
@@ -96,6 +167,9 @@ class MutationFactoryRngTest {
         assertThat(random.events()).containsExactly("G", "G", "G", "G", "D", "G", "D");
     }
 
+    /**
+     * Requires invalid factory arguments to be rejected without consuming the supplied stream.
+     */
     @Test
     void invalidArgumentsRejectWithoutDrawingFromSuppliedGenerator() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0], new int[0]);
@@ -117,6 +191,9 @@ class MutationFactoryRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * Across five variants, both routes and both global replacement modes, compares injected operators with independent reference streams while preserving global state.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void injectedInstancesIgnoreLaterGlobalReplacement() {
@@ -153,6 +230,9 @@ class MutationFactoryRngTest {
         }
     }
 
+    /**
+     * Checks previously constructed legacy operators follow subsequent global reseeding and restored state, including pending Gaussian variates.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void legacyInstancesFollowReseedsAndUseRestoredStateWithoutReinitializing() {
@@ -192,6 +272,14 @@ class MutationFactoryRngTest {
         }
     }
 
+    /**
+     * Compares a legacy mutation with a newly seeded injected reference, including genome, dirty flag and resulting RNG state.
+     * @param variant operator settings
+     * @param route construction path
+     * @param legacy operator under test
+     * @param seed reference seed
+     * @param diagnostic assertion context
+     */
     private static void assertLegacyMatchesSeed(Variant variant, Route route, Mutation legacy,
                                                 long seed, String diagnostic) {
         StatefulRandom referenceRandom = new StatefulRandom(seed);
@@ -203,6 +291,10 @@ class MutationFactoryRngTest {
         assertThat(RandomUtils.snapshot()).as(diagnostic).containsExactly(referenceRandom.snapshot());
     }
 
+    /**
+     * Reseeds the global stream or restores a reference stream advanced by 25 uniforms.
+     * @param replacement chosen global replacement mode
+     */
     private static void replaceGlobal(Replacement replacement) {
         if (replacement == Replacement.RESEED) {
             RandomUtils.initialize(RESEED_TARGET);
@@ -215,7 +307,10 @@ class MutationFactoryRngTest {
         RandomUtils.restore(advanced.snapshot());
     }
 
-    /** Snapshot with a pending Gaussian partner, so restoring it exercises cache continuation. */
+    /**
+     * Constructs a checkpoint after a Gaussian and a uniform draw, asserting a pending Gaussian partner.
+     * @return four-word RNG state snapshot
+     */
     private static long[] checkpointSnapshot() {
         StatefulRandom checkpoint = new StatefulRandom(CHECKPOINT_SEED);
         checkpoint.nextGaussian();
@@ -225,7 +320,13 @@ class MutationFactoryRngTest {
         return state;
     }
 
-    /** Builds a mutation; a null random selects the legacy global-source constructor. */
+    /**
+     * Constructs the requested mutation via factory or direct constructor, with null selecting the legacy global-stream overload.
+     * @param variant operator settings
+     * @param route construction path
+     * @param random optional injected source
+     * @return configured mutation
+     */
     private static Mutation build(Variant variant, Route route, RandomGenerator random) {
         if (route == Route.FACTORY) {
             return random == null
@@ -249,20 +350,44 @@ class MutationFactoryRngTest {
         };
     }
 
+    /**
+     * Formats the operator, adaptive flag, route and mode for assertions.
+     * @param variant operator settings
+     * @param route construction path
+     * @param mode comparison mode
+     * @return diagnostic label
+     */
     private static String describe(Variant variant, Route route, String mode) {
         return String.format("type=%s adaptive=%s path=%s mode=%s",
                 variant.type(), variant.adaptive(), route, mode);
     }
 
+    /**
+     * Checks the parent genome and clean evaluation flag.
+     * @param parent source individual
+     * @param gene expected packed bytes
+     * @param diagnostic assertion context
+     */
     private static void assertParentUnchanged(Individual parent, byte[] gene, String diagnostic) {
         assertThat(parent.getGene()).as(diagnostic).containsExactly(gene);
         assertThat(parent.needsEvaluation()).as(diagnostic).isFalse();
     }
 
+    /**
+     * Builds a clean 13-bit individual from supplied packed bytes.
+     * @param gene packed bytes
+     * @return fixture individual
+     */
     private static Individual individual(byte[] gene) {
         return individual(LENGTH, gene);
     }
 
+    /**
+     * Creates a one-member population and installs a cloned genome, cached fitness -2 and clean flag.
+     * @param geneLength logical width
+     * @param gene packed bytes
+     * @return fixture individual
+     */
     private static Individual individual(int geneLength, byte[] gene) {
         Individual individual = PopulationFactory.create(1, geneLength).get(0);
         individual.setGene(gene.clone());

@@ -6,19 +6,18 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * With-replacement tournaments over untransformed finite objective scores.
- *
- * <p>Preparation copies the scores in list order, so later changes to the caller's list do not affect
- * prepared samplers. Each successful pick draws {@code tournamentSize} bounded indices with replacement.
- * A later candidate replaces the winner only when it is strictly better, so ties keep the first sampled
- * winner. Each prepared sampler owns an independent budget.
+ * Generic tournament selection over raw finite objective scores. Each pick draws a fixed number of indices with replacement, and strict improvement replaces the current winner; ties preserve the first sampled winner. Unlike packed tournaments, candidate indices may repeat within a tournament. The policy is immutable and each sampler has an independent budget.
  */
 public final class TournamentParentSelection implements ParentSelection {
+    /**
+     * Number of bounded index draws made per successful pick.
+     */
     private final int tournamentSize;
 
     /**
-     * @param tournamentSize number of candidates drawn per pick (positive)
-     * @throws IllegalArgumentException if {@code tournamentSize} is less than 1
+     * Creates a tournament policy. The population-size upper bound is validated when preparing a round.
+     * @param tournamentSize positive number of candidate draws per pick
+     * @throws IllegalArgumentException if tournament size is less than one
      */
     public TournamentParentSelection(int tournamentSize) {
         if (tournamentSize < 1) {
@@ -27,6 +26,15 @@ public final class TournamentParentSelection implements ParentSelection {
         this.tournamentSize = tournamentSize;
     }
 
+    /**
+     * Snapshots finite scores in original order and creates a sampler that draws exactly tournamentSize bounded indices per successful pick, choosing the strictly better objective value in the configured direction. Ties retain the first winning index. Exhausted picks fail before consuming randomness; preparation draws nothing and does not retain the caller's list.
+     * @param fitness nonempty finite objective scores
+     * @param direction objective improvement direction
+     * @param parentCount nonnegative long pick budget
+     * @return independent thread-confined index sampler
+     * @throws NullPointerException if the list, direction or an element is null
+     * @throws IllegalArgumentException if the list is empty, tournament size exceeds its size, the count is negative or a score is nonfinite
+     */
     @Override
     public ParentSampler prepare(List<Double> fitness, ObjectiveDirection direction, long parentCount) {
         Objects.requireNonNull(fitness, "Fitness values must not be null.");

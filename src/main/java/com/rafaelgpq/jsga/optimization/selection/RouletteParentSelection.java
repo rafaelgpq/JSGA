@@ -7,17 +7,19 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Roulette sampling with replacement using the shared direction-aware fitness weights.
- *
- * <p>This policy uses FitnessWeights' scaled, range-mapped probabilities, rather than raw scores
- * as probabilities. Preparation snapshots scores and weights in list order without randomness;
- * each successful sample consumes exactly one nextDouble, including singleton populations.
- * Subtract weights in order and select the first negative remainder; if rounding leaves no
- * negative remainder, select the last index. Prepared samplers own independent long budgets and
- * are thread-confined. The policy itself has no mutable state and retains no RNG or caller list.
+ * Generic roulette parent selection with replacement using shared direction-aware normalized objective weights. Prepared samplers own their snapshots and independent long budgets, retain no caller list or RNG, and are thread-confined. Preparation consumes no randomness; each successful pick consumes one nextDouble, including singleton populations.
  */
 public final class RouletteParentSelection implements ParentSelection {
 
+    /**
+     * Copies the objective scores and builds normalized probabilities in original index order. A pick draws a uniform pointer and subtracts weights until the remainder is strictly negative, with the last index as rounding fallback. The sampler enforces its budget before drawing and does not evaluate the objective.
+     * @param fitness nonempty finite objective scores in population order
+     * @param direction objective improvement direction
+     * @param parentCount nonnegative long pick budget
+     * @return independent thread-confined index sampler
+     * @throws NullPointerException if the list, direction or an element is null
+     * @throws IllegalArgumentException if the count is negative, list empty or a score nonfinite
+     */
     @Override
     public ParentSampler prepare(List<Double> fitness, ObjectiveDirection direction, long parentCount) {
         Objects.requireNonNull(fitness, "Fitness values must not be null.");

@@ -13,30 +13,48 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Capacitated vehicle routing over a typed {@link Permutation} of customer IDs.
- *
- * <p>Customer ID {@code id} is location index {@code id + 1}; location 0 is the fixed depot.
- * A chromosome is a customer order containing exactly the IDs {@code 0..customerCount-1}.
- * Scoring uses the greedy capacity-splitting objective of {@link VehicleRoutingProblem}, including
- * its soft excess-fleet penalty. Fitness is not a hard feasibility rejection.
- *
- * <p>Solution values are immutable. Configuration is copied at construction. Custom operators retain
- * their own ownership and thread-safety obligations; this class does not make them stateless.
+ * Typed immutable permutation adapter for VehicleRoutingProblem. The customer order is greedily partitioned into capacity-limited routes; no explicit route separators are encoded. Scoring and initialization delegate to the list-based implementation; configured typed operators drive variation. Operator inputs and returned domains are validated; operator state and thread safety remain caller responsibilities. The four-argument GeneticAlgorithm.solve overload may replace these callbacks.
  */
 public final class PermutationVehicleRoutingProblem implements OptimizationProblem<Permutation> {
 
+    /**
+     * List-based VehicleRoutingProblem scoring and initialization delegate.
+     */
     private final VehicleRoutingProblem delegate;
+    /**
+     * Required permutation length (customerCount).
+     */
     private final int customerCount;
+    /**
+     * Caller-supplied typed crossover reference.
+     */
     private final CrossoverOperator<Permutation> crossoverOperator;
+    /**
+     * Caller-supplied typed mutation reference.
+     */
     private final MutationOperator<Permutation> mutationOperator;
 
-    /** Creates a problem with typed OX crossover and typed swap mutation. */
+    /**
+     * Creates a routing problem with typed OX and swap mutation.
+     * @param locations depot and customer coordinates
+     * @param demands customer demands
+     * @param capacity vehicle capacity
+     * @param maxVehicles fleet-size limit
+     */
     public PermutationVehicleRoutingProblem(List<TspProblem.City> locations, int[] demands,
                                             int capacity, int maxVehicles) {
         this(locations, demands, capacity, maxVehicles, new OrderedCrossover(), new SwapMutation());
     }
 
-    /** Creates a problem with exactly the supplied typed operators. */
+    /**
+     * Creates a routing problem with supplied nonnull operators.
+     * @param locations depot and customer coordinates
+     * @param demands customer demands
+     * @param capacity vehicle capacity
+     * @param maxVehicles fleet-size limit
+     * @param crossover typed crossover
+     * @param mutation typed mutation
+     */
     public PermutationVehicleRoutingProblem(List<TspProblem.City> locations, int[] demands,
                                             int capacity, int maxVehicles,
                                             CrossoverOperator<Permutation> crossover,
@@ -47,32 +65,62 @@ public final class PermutationVehicleRoutingProblem implements OptimizationProbl
         this.mutationOperator = Objects.requireNonNull(mutation, "Mutation operator must not be null.");
     }
 
+    /**
+     * Returns the delegate's catalog label.
+     * @return display name
+     */
     @Override
     public String name() {
         return delegate.name();
     }
 
+    /**
+     * Declares minimization.
+     * @return minimization direction
+     */
     @Override
     public ObjectiveDirection objectiveDirection() {
         return delegate.objectiveDirection();
     }
 
+    /**
+     * The delegate uses the default stopping predicate, which never reports solved.
+     * @param fitness raw objective
+     * @return stopping decision
+     */
     @Override
     public boolean isSolved(double fitness) {
         return delegate.isSolved(fitness);
     }
 
+    /**
+     * Delegates random permutation generation and converts to the immutable typed representation.
+     * @param random nonnull caller-owned random source
+     * @return initial permutation
+     */
     @Override
     public Permutation randomSolution(Random random) {
         Objects.requireNonNull(random, "Random must not be null.");
         return toPermutation(delegate.randomSolution(random));
     }
 
+    /**
+     * Validates the complete customer permutation and delegates scoring.
+     * @param solution valid typed permutation
+     * @return greedily decoded route length plus excess-vehicle penalty
+     */
     @Override
     public double evaluate(Permutation solution) {
         return delegate.evaluate(toList(requireOrder(solution, "Solution")));
     }
 
+    /**
+     * Checks both parents and the stream, calls the configured crossover, rejects null or out-of-domain output.
+     * @param first first valid customer permutation
+     * @param second second valid permutation
+     * @param random nonnull caller-owned random source
+     * @return validated immutable operator result
+     */
     @Override
     public Permutation crossover(Permutation first, Permutation second, Random random) {
         requireOrder(first, "First parent");
@@ -83,6 +131,13 @@ public final class PermutationVehicleRoutingProblem implements OptimizationProbl
         return requireOrder(child, "Crossover result");
     }
 
+    /**
+     * Checks the candidate and stream and finite rate in [0, 1], calls configured mutation, and validates nonnull result.
+     * @param solution valid customer permutation
+     * @param mutationRate operator-specific probability
+     * @param random nonnull caller-owned random source
+     * @return validated immutable operator result
+     */
     @Override
     public Permutation mutate(Permutation solution, double mutationRate, Random random) {
         requireOrder(solution, "Solution");
@@ -95,6 +150,14 @@ public final class PermutationVehicleRoutingProblem implements OptimizationProbl
         return requireOrder(mutant, "Mutation result");
     }
 
+    /**
+     * Checks nonnull permutation with length customerCount and all identifiers in [0, customerCount); uniqueness is guaranteed by Permutation.
+     * @param order candidate
+     * @param role label for diagnostics
+     * @return the validated input reference
+     * @throws NullPointerException for null
+     * @throws IllegalArgumentException for invalid size or range
+     */
     private Permutation requireOrder(Permutation order, String role) {
         Objects.requireNonNull(order, role + " must not be null.");
         if (order.size() != customerCount) {
@@ -110,10 +173,20 @@ public final class PermutationVehicleRoutingProblem implements OptimizationProbl
         return order;
     }
 
+    /**
+     * Boxes a detached permutation array into an unmodifiable list for the delegate.
+     * @param order typed permutation
+     * @return boxed order
+     */
     private static List<Integer> toList(Permutation order) {
         return Arrays.stream(order.toArray()).boxed().toList();
     }
 
+    /**
+     * Converts an ordered list of identifiers into an immutable typed permutation.
+     * @param order list order
+     * @return typed permutation
+     */
     private static Permutation toPermutation(List<Integer> order) {
         return Permutation.of(order.stream().mapToInt(Integer::intValue).toArray());
     }

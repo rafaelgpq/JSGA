@@ -1,0 +1,108 @@
+{
+  "islands": {
+    "configurations_per_tree": 50,
+    "observations_per_tree": 2596,
+    "history_sha256": "f097b84c034fba716face73cfdd2d1eb6df0acc53a219d711daf8f853474fc60",
+    "byte_identical": true
+  },
+  "trap": {
+    "configurations_per_tree": 180,
+    "observations_per_tree": 17280,
+    "history_sha256": "2245c973c39d7a0e9e87555f5dc2502b4c593a5dd577c8baac9a0627964a0d88",
+    "byte_identical": true,
+    "objective_calls_per_tree": 737280,
+    "descriptive_final": [
+      {
+        "length": "20",
+        "mode": "single2",
+        "runs": 20,
+        "success": 1,
+        "median_best": 2.0,
+        "median_hamming": 0.0237475195
+      },
+      {
+        "length": "20",
+        "mode": "single8",
+        "runs": 20,
+        "success": 0,
+        "median_best": 2.0,
+        "median_hamming": 0.020845734
+      },
+      {
+        "length": "20",
+        "mode": "crowding",
+        "runs": 20,
+        "success": 9,
+        "median_best": 1.0,
+        "median_hamming": 0.2510200655
+      },
+      {
+        "length": "40",
+        "mode": "single2",
+        "runs": 20,
+        "success": 0,
+        "median_best": 5.0,
+        "median_hamming": 0.033302331500000004
+      },
+      {
+        "length": "40",
+        "mode": "single8",
+        "runs": 20,
+        "success": 0,
+        "median_best": 6.0,
+        "median_hamming": 0.021674987
+      },
+      {
+        "length": "40",
+        "mode": "crowding",
+        "runs": 20,
+        "success": 2,
+        "median_best": 2.0,
+        "median_hamming": 0.209766025
+      },
+      {
+        "length": "80",
+        "mode": "single2",
+        "runs": 20,
+        "success": 0,
+        "median_best": 12.0,
+        "median_hamming": 0.09188368050000001
+      },
+      {
+        "length": "80",
+        "mode": "single8",
+        "runs": 20,
+        "success": 0,
+        "median_best": 13.0,
+        "median_hamming": 0.020043883
+      },
+      {
+        "length": "80",
+        "mode": "crowding",
+        "runs": 20,
+        "success": 0,
+        "median_best": 9.0,
+        "median_hamming": 0.242770637
+      }
+    ]
+  },
+  "compilation": {
+    "baseline": {
+      "source_files": 129,
+      "exit": 0
+    },
+    "candidate_regression": {
+      "source_files": 132,
+      "exit": 0
+    },
+    "compiler": "JDK 21, --release 17",
+    "maven_verify": "blocked: wrapper distribution fetch failed; exit 1"
+  },
+  "inputs": {
+    "R10.zip": "15303f96867380d944fcb95fcb5908aab313ceedbce357e3c5326926f8033ae1",
+    "candidate-java.zip": "8567658bf4a580d131f5afffe39c22d87b32a3f211398d9fe7bcf7d465dbe1cb",
+    "historical-etw.zip": "48485506aa4464471686a4705c96e89da8270f4a09dc7e323c8423ae3776e584",
+    "baseline-java.zip": "c211f312abf362edb3c6d90f9fb95a3490ab23033a9b2439f420e7424f7450af"
+  },
+  "qualification_authorized": false
+}

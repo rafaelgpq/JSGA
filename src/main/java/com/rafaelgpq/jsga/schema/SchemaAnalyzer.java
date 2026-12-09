@@ -13,21 +13,55 @@ import java.nio.file.StandardOpenOption;
 import java.util.Objects;
 
 /**
- * Analyzes how many individuals match a predefined schema.
+ * Tracks an observed packed-binary schema across increasing generation indices. A schema uses fixed zero/one loci and # wildcards. The report contains observed matches, a ratio to the previous nonzero match count, a proportional-selection expectation and fitness summaries. These observations do not establish a schema theorem guarantee or predict crossover and mutation effects.
  */
 public class SchemaAnalyzer {
 
+    /**
+     * Fixed schema loci and wildcards loaded from the first input line.
+     */
     private final char[] schema;
+    /**
+     * Finite minimization fitness reference used to compute relative weights as worst minus observed fitness.
+     */
     private final double worstFitness;
+    /**
+     * Normalized absolute path of the report file, initialized when the analyzer is constructed.
+     */
     private final Path outputFile;
+    /**
+     * Most recent strictly positive match count, used as the denominator for the next increment.
+     */
     private int lastCount;
+    /**
+     * Most recently recorded generation index; initially minus one.
+     */
     private int lastGeneration = -1;
+    /**
+     * Whether a nonzero match count has previously been observed.
+     */
     private boolean hasPriorMatchCount;
 
+    /**
+     * Creates an analyzer writing to the schema filename followed by .analysis.
+     * @param schemaFile path to the UTF-8 schema input
+     * @param worstFitness finite upper bound for observed selection fitness
+     * @throws IOException if reading the schema or initializing the output fails
+     * @throws IllegalArgumentException if the schema or fitness bound is invalid
+     */
     public SchemaAnalyzer(String schemaFile, double worstFitness) throws IOException {
         this(schemaFile, schemaFile + ".analysis", worstFitness);
     }
 
+    /**
+     * Loads the schema and initializes the separate report file, creating parent directories and truncating existing output. Rejects identical normalized input/output paths; callers must also avoid aliases such as symlinks.
+     * @param schemaFile input filename
+     * @param outputFile report filename, distinct from input
+     * @param worstFitness finite upper bound for selection fitness
+     * @throws IOException if input or output I/O fails
+     * @throws NullPointerException if either filename is null
+     * @throws IllegalArgumentException if paths coincide or the schema or fitness bound is invalid
+     */
     public SchemaAnalyzer(String schemaFile, String outputFile, double worstFitness) throws IOException {
         Objects.requireNonNull(schemaFile, "Schema file must not be null.");
         Objects.requireNonNull(outputFile, "Schema output file must not be null.");
@@ -44,6 +78,13 @@ public class SchemaAnalyzer {
         initializeOutput();
     }
 
+    /**
+     * Reads and trims only the first UTF-8 line, validating that it contains at least one character and uses only zero, one and #.
+     * @param path schema input path
+     * @return parsed locus array
+     * @throws IOException if the input cannot be read
+     * @throws IllegalArgumentException if the schema is empty or malformed
+     */
     private char[] loadSchema(Path path) throws IOException {
         try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             String line = reader.readLine();
@@ -60,6 +101,10 @@ public class SchemaAnalyzer {
         }
     }
 
+    /**
+     * Creates output parents if necessary and writes the schema and column headings, truncating previous contents.
+     * @throws IOException if directories or report cannot be created or written
+     */
     private void initializeOutput() throws IOException {
         Path parent = outputFile.getParent();
         if (parent != null) {
@@ -74,6 +119,14 @@ public class SchemaAnalyzer {
         }
     }
 
+    /**
+     * Appends a row for a nonempty population at a strictly increasing nonnegative generation. Computes count by matching fixed loci, relative weights as worstFitness minus cached selection fitness, expected count as population size times schema relative weight divided by total relative weight (or observed count if total weight is zero), and average matched selection fitness (NaN if no matches). PopAve is the mean relative weight, not the mean raw objective. Incr is the ratio to the most recent positive count, or one for the first positive count and zero before any positive count. State is advanced before the row is written, so I/O failure is not transactional.
+     * @param population packed members with matching logical length and finite selection fitness no greater than the bound
+     * @param generation nonnegative strictly increasing observation index
+     * @throws NullPointerException if population or a member is null
+     * @throws IllegalArgumentException if generation, population shape or fitness is invalid
+     * @throws IOException if appending the report fails
+     */
     public void analyze(Population population, int generation) throws IOException {
         Objects.requireNonNull(population, "Population must not be null.");
         if (generation < 0 || generation <= lastGeneration) {
@@ -135,6 +188,10 @@ public class SchemaAnalyzer {
         }
     }
 
+    /**
+     * Returns the normalized absolute report path.
+     * @return output file path
+     */
     public Path getOutputFile() {
         return outputFile;
     }

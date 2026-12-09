@@ -14,28 +14,41 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * N-Queens over immutable {@link Permutation} values. Position {@code i} is column {@code i} and
- * its value is that queen's row, so a valid solution is a permutation of rows {@code 0..size-1}.
- * Scoring, random initialization, and the solved predicate are delegated to {@link NQueensProblem}.
- * Variation uses the typed operators supplied to the constructor; the defaults are
- * {@link OrderedCrossover} and {@link SwapMutation}.
- *
- * <p>The supplied operators must follow their ownership contracts. This class does not verify
- * their thread safety or reset their state between runs.
+ * Typed immutable permutation adapter for NQueensProblem. Each column is assigned a unique row; scoring counts diagonal conflicts. Scoring and initialization delegate to the list-based implementation; configured typed operators drive variation. Operator inputs and returned domains are validated; operator state and thread safety remain caller responsibilities. The four-argument GeneticAlgorithm.solve overload may replace these callbacks.
  */
 public final class PermutationNQueensProblem implements OptimizationProblem<Permutation> {
 
+    /**
+     * List-based NQueensProblem scoring and initialization delegate.
+     */
     private final NQueensProblem delegate;
+    /**
+     * Required permutation length (size).
+     */
     private final int size;
+    /**
+     * Caller-supplied typed crossover reference.
+     */
     private final CrossoverOperator<Permutation> crossoverOperator;
+    /**
+     * Caller-supplied typed mutation reference.
+     */
     private final MutationOperator<Permutation> mutationOperator;
 
-    /** Creates a problem with typed OX crossover and typed swap mutation. */
+    /**
+     * Creates a board with typed OX and swap mutation.
+     * @param size board side length, at least four
+     */
     public PermutationNQueensProblem(int size) {
         this(size, new OrderedCrossover(), new SwapMutation());
     }
 
-    /** Creates a problem with exactly the supplied typed operators. */
+    /**
+     * Creates a board with supplied nonnull operators.
+     * @param size board side length
+     * @param crossover typed crossover
+     * @param mutation typed mutation
+     */
     public PermutationNQueensProblem(int size,
                                      CrossoverOperator<Permutation> crossover,
                                      MutationOperator<Permutation> mutation) {
@@ -45,32 +58,62 @@ public final class PermutationNQueensProblem implements OptimizationProblem<Perm
         this.mutationOperator = Objects.requireNonNull(mutation, "Mutation operator must not be null.");
     }
 
+    /**
+     * Returns the delegate's catalog label.
+     * @return display name
+     */
     @Override
     public String name() {
         return delegate.name();
     }
 
+    /**
+     * Delegates random permutation generation and converts to the immutable typed representation.
+     * @param random nonnull caller-owned random source
+     * @return initial permutation
+     */
     @Override
     public Permutation randomSolution(Random random) {
         Objects.requireNonNull(random, "Random must not be null.");
         return toPermutation(delegate.randomSolution(random));
     }
 
+    /**
+     * Validates the complete row permutation and delegates scoring.
+     * @param solution valid typed permutation
+     * @return diagonal-conflict count
+     */
     @Override
     public double evaluate(Permutation solution) {
         return delegate.evaluate(toList(requireRows(solution, "Solution")));
     }
 
+    /**
+     * Declares minimization.
+     * @return minimization direction
+     */
     @Override
     public ObjectiveDirection objectiveDirection() {
         return ObjectiveDirection.MINIMIZE;
     }
 
+    /**
+     * Delegates the zero-conflict stopping criterion.
+     * @param fitness raw objective
+     * @return stopping decision
+     */
     @Override
     public boolean isSolved(double fitness) {
         return delegate.isSolved(fitness);
     }
 
+    /**
+     * Checks both parents and the stream, calls the configured crossover, rejects null or out-of-domain output.
+     * @param first first valid row permutation
+     * @param second second valid permutation
+     * @param random nonnull caller-owned random source
+     * @return validated immutable operator result
+     */
     @Override
     public Permutation crossover(Permutation first, Permutation second, Random random) {
         requireRows(first, "First parent");
@@ -81,6 +124,13 @@ public final class PermutationNQueensProblem implements OptimizationProblem<Perm
         return requireRows(child, "Crossover result");
     }
 
+    /**
+     * Checks the candidate and stream and finite rate in [0, 1], calls configured mutation, and validates nonnull result.
+     * @param solution valid row permutation
+     * @param mutationRate operator-specific probability
+     * @param random nonnull caller-owned random source
+     * @return validated immutable operator result
+     */
     @Override
     public Permutation mutate(Permutation solution, double mutationRate, Random random) {
         requireRows(solution, "Solution");
@@ -93,6 +143,14 @@ public final class PermutationNQueensProblem implements OptimizationProblem<Perm
         return requireRows(mutant, "Mutation result");
     }
 
+    /**
+     * Checks nonnull permutation with length size and all identifiers in [0, size); uniqueness is guaranteed by Permutation.
+     * @param rows candidate
+     * @param role label for diagnostics
+     * @return the validated input reference
+     * @throws NullPointerException for null
+     * @throws IllegalArgumentException for invalid size or range
+     */
     private Permutation requireRows(Permutation rows, String role) {
         Objects.requireNonNull(rows, role + " must not be null.");
         if (rows.size() != size) {
@@ -108,10 +166,20 @@ public final class PermutationNQueensProblem implements OptimizationProblem<Perm
         return rows;
     }
 
+    /**
+     * Boxes a detached permutation array into an unmodifiable list for the delegate.
+     * @param rows typed permutation
+     * @return boxed order
+     */
     private static List<Integer> toList(Permutation rows) {
         return Arrays.stream(rows.toArray()).boxed().toList();
     }
 
+    /**
+     * Converts an ordered list of identifiers into an immutable typed permutation.
+     * @param rows list order
+     * @return typed permutation
+     */
     private static Permutation toPermutation(List<Integer> rows) {
         return Permutation.of(rows.stream().mapToInt(Integer::intValue).toArray());
     }

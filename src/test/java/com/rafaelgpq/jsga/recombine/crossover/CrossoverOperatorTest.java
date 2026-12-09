@@ -13,14 +13,23 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Seeded packed crossover contracts across logical and byte boundaries, parental ownership, dirty flags and invalid inputs.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class CrossoverOperatorTest {
 
+    /**
+     * Resets shared random source to seed 19 before each test.
+     */
     @BeforeEach
     void seedRandomGenerator() {
         RandomUtils.initialize(19L);
     }
 
+    /**
+     * For complementary 13-bit parents and all three operators checks two detached, dirty children, two-byte width, cleared padding and complementary bits at each logical locus; original parents and clean flags unchanged.
+     */
     @Test
     void crossoverTypesExchangeOnlyLogicalLociAndDoNotModifyParents() {
         int geneLength = 13;
@@ -56,6 +65,9 @@ class CrossoverOperatorTest {
         assertThat(parents.get(1).needsEvaluation()).isFalse();
     }
 
+    /**
+     * For complementary 13-bit genomes at seed 54 verifies first one-point child has one interior zero-to-one transition; two-point child has a nonempty contiguous one interval followed only by zeros.
+     */
     @Test
     void onePointAndTwoPointCrossoverPreserveTheirExpectedSegmentShapes() {
         int geneLength = 13;
@@ -93,6 +105,9 @@ class CrossoverOperatorTest {
         }
     }
 
+    /**
+     * Checks single-bit one-point no-op returns distinct clean clones with original byte one.
+     */
     @Test
     void noOpOnePointCrossoverReturnsIndependentCleanClonesForSingleBitGenes() {
         Population parents = PopulationFactory.create(2, 1);
@@ -110,6 +125,9 @@ class CrossoverOperatorTest {
         assertThat(children[1].needsEvaluation()).isFalse();
     }
 
+    /**
+     * Uses nine-bit all-zero logical genomes with nonzero unused bits; requires zeroed bytes in both children and dirty flags after normalization.
+     */
     @Test
     void operatorsClearUnusedParentPaddingAndInvalidateFitnessWhenNormalizationChangesBytes() {
         Population parents = PopulationFactory.create(2, 9);
@@ -125,6 +143,9 @@ class CrossoverOperatorTest {
         assertThat(children[1].needsEvaluation()).isTrue();
     }
 
+    /**
+     * Across widths 1 through 17 and three operators checks packed byte count, complementarity at each logical locus and cleared padding for partial last bytes.
+     */
     @Test
     void crossoverTypesHandleByteAndCutBoundariesAcrossGenomeLengths() {
         for (int geneLength = 1; geneLength <= 17; geneLength++) {
@@ -157,6 +178,9 @@ class CrossoverOperatorTest {
         }
     }
 
+    /**
+     * Rejects nonpositive width, unsupported packed PMX name, mismatched logical widths, null parent and too-short or too-long packed arrays.
+     */
     @Test
     void crossoverRejectsInvalidLengthsNullParentsAndUnsupportedTypes() {
         assertThatThrownBy(() -> new OnePointCrossover(0))
@@ -193,10 +217,21 @@ class CrossoverOperatorTest {
                 .hasMessageContaining("requires 1 bytes");
     }
 
+    /**
+     * Extracts a logical bit in least-significant-bit-first packed order.
+     * @param individual packed member
+     * @param bit zero-based bit index
+     * @return zero or one
+     */
     private static int bitValue(Individual individual, int bit) {
         return (individual.getGene()[bit / 8] >>> (bit % 8)) & 1;
     }
 
+    /**
+     * Assigns the supplied packed genome, zero adjusted fitness and clean evaluation flag.
+     * @param individual test member
+     * @param gene fixture bytes
+     */
     private static void setIndividual(Individual individual, byte[] gene) {
         individual.setGene(gene);
         individual.setFitness(0.0);

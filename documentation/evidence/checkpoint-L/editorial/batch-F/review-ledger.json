@@ -1,0 +1,74 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/track/BestSetManager.java",
+    "comments_reviewed": 13,
+    "before_sha256": "67fcb295fe51479c25215aa111b872098aa1ec8fd7d102641073bd5bee65f5c7",
+    "after_sha256": "2077e16df59f637d186a3438afb0f86172ffc13a49664befae509029d93be6c3"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/track/StatisticsTracker.java",
+    "comments_reviewed": 10,
+    "before_sha256": "8a78080bfc64020c05baf63f02309ad634c543df2f41b3efd64d713acc498215",
+    "after_sha256": "c13ea2c8cf8d763802bf98e0033ed0a224206dc294300f09d7b15ac6de23beb5"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/track/impl/BasicStatsTracker.java",
+    "comments_reviewed": 17,
+    "before_sha256": "d5270d25dcc790a41af734bcedb538c2ca7222306069780115d5583be7a2bc1d",
+    "after_sha256": "0d2d6e1c010dfcc40e544a51bb1fb4026228a8abf50eceb4841990a4244a51dc"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/track/impl/DummyStats.java",
+    "comments_reviewed": 10,
+    "before_sha256": "b0c7cdf96d38f59545b9cef30c17bb833a82a6778f2e16600172ff7980d57711",
+    "after_sha256": "8cd08f5e0a8f481453fb454fe973e433fa733e6238cf27e7bda22e13c5770897"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/util/RandomUtils.java",
+    "comments_reviewed": 10,
+    "before_sha256": "e551a70eeae497d80a155d6f16f9f5f928499a1c4bd0ae36ef9b92f43ec919ae",
+    "after_sha256": "85140cb8a0b7afd3309108738fde2cea86c8ef0afd3cfb68b701809b43f10cf0"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/util/MeasureUtils.java",
+    "comments_reviewed": 3,
+    "before_sha256": "063bb2c243b612abb7d918fd6c96962c9d34439c82fa620dbab97a1aaccb6fbc",
+    "after_sha256": "5c1a61013bc528f834feb3b7ec316534eba685f2858c8094729e7c80bb79f2a5"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/util/GeneStringParser.java",
+    "comments_reviewed": 3,
+    "before_sha256": "2736b44f434dbaa1f4d8422e9d31b544d4812d979b20d9f8ac37befb28b9ffad",
+    "after_sha256": "b205473e6873408eb4e7153e18a2c648a01b2e977c95fdc5a38a67decd3b3801"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/ParentSampler.java",
+    "comments_reviewed": 2,
+    "before_sha256": "d056da9ac5007c2e4532b00d180d17cc375d2b25532a1308949e7fb32a354b95",
+    "after_sha256": "0a688ef2c785c108e0b45b9b986c083da2365c9c7f1286b479e0ac2ea283952e"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/ParentSelection.java",
+    "comments_reviewed": 2,
+    "before_sha256": "e8cbcff695dd0134cec9d04ad769cc2353a47a2d00c8389174ec1e020f89e0b8",
+    "after_sha256": "e80ab487d9439c8d7a81f815974fe9b21f928b6bdf153c23a191524506d041a7"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/track/BestSetManagerTest.java",
+    "comments_reviewed": 4,
+    "before_sha256": "bcf75b52f5acb20cbb1ab3da0f349f36ebfd542a3d2e4805ebb4712e3d6fbb08",
+    "after_sha256": "69000e08186e05a552e5a22946c1f994bc3248eeee5c1590279385ee3cd60f0d"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/track/impl/BasicStatsTrackerTest.java",
+    "comments_reviewed": 5,
+    "before_sha256": "8b8196f3b747d62bec1aeddf2af9f073426c48a4b19088017c2d92e56a2e4dca",
+    "after_sha256": "b7bd7643c180f6dc4b3f43eb036ce809f8f588d50896122460bdb99cdc994f29"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/track/impl/DummyStatsTest.java",
+    "comments_reviewed": 2,
+    "before_sha256": "6267fb31391421227887128ec2aa7d1ce62b05a287fb864f193d9c80dce2b10b",
+    "after_sha256": "573b9b26d79320379dba996829494762e60d703a72e7e648b913bb497c6cfde2"
+  }
+]

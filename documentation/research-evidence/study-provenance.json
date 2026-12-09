@@ -1,0 +1,189 @@
+[
+  {
+    "study": "onemax",
+    "source_path": "s1/evidence/fresh-java/base-Exploratory.csv",
+    "raw_sha256": "f91637bebd1da4a38b9240e8ad806d6ca1626d2250ca4ea2df1afa1e4ad245ee",
+    "harness_path": "r16/java/JSGA/examples/Phase11Exploratory.java",
+    "harness_sha256": "476d27039dc0bbb131320868c99f6045b28c7df83d17d5210b527b18a462f06f",
+    "configurations": 30,
+    "rows": 30,
+    "group_by": [
+      "length",
+      "population"
+    ],
+    "configuration_key": [
+      "length",
+      "population",
+      "seed"
+    ],
+    "metric": "final_ones"
+  },
+  {
+    "study": "families",
+    "source_path": "s1/evidence/fresh-java/base-Families.csv",
+    "raw_sha256": "6396bc9293c58360a735e026f1b5d113081545c9dae0ef6150ac9165c1331efb",
+    "harness_path": "r16/java/JSGA/examples/Phase11Families.java",
+    "harness_sha256": "14f5a3473087749fca0f74fc9b8177349d02c380cbfa9b06454d87fb3c907b5f",
+    "configurations": 90,
+    "rows": 90,
+    "group_by": [
+      "family",
+      "size",
+      "population"
+    ],
+    "configuration_key": [
+      "family",
+      "size",
+      "population",
+      "seed"
+    ],
+    "metric": "final"
+  },
+  {
+    "study": "diversity",
+    "source_path": "s1/evidence/fresh-java/base-Diversity.csv",
+    "raw_sha256": "9fde17c92506b29e3bec14f3e98f3f23ceef16b41e340a75c12fd1255d2fc2c3",
+    "harness_path": "r16/java/JSGA/examples/Phase11Diversity.java",
+    "harness_sha256": "816f396aab212190c3504c393ace78391103b903765f0a74615eff2833217ac9",
+    "configurations": 60,
+    "rows": 2096,
+    "group_by": [
+      "size",
+      "population",
+      "elites"
+    ],
+    "configuration_key": [
+      "problem",
+      "size",
+      "population",
+      "seed",
+      "elites"
+    ],
+    "metric": "unique"
+  },
+  {
+    "study": "distances",
+    "source_path": "s1/evidence/fresh-java/base-Distances.csv",
+    "raw_sha256": "334473a5ae908cc95a8cf5afe23e507eee86c97d119102dfdde116ecfcaad07d",
+    "harness_path": "r16/java/JSGA/examples/Phase11Distances.java",
+    "harness_sha256": "19cefd7b412499295b6b6932a191426e2df201968ccbf1e5bb1dca86f05cae54",
+    "configurations": 80,
+    "rows": 19609,
+    "group_by": [
+      "size",
+      "population",
+      "elites"
+    ],
+    "configuration_key": [
+      "problem",
+      "size",
+      "population",
+      "seed",
+      "elites"
+    ],
+    "metric": "hamming"
+  },
+  {
+    "study": "packed",
+    "source_path": "s1/evidence/fresh-java/base-Packed.csv",
+    "raw_sha256": "b8d35a0fbde8effd48f1755409340bdef515365896fd91e658b7482048424d2f",
+    "harness_path": "r16/java/JSGA/examples/Phase11Packed.java",
+    "harness_sha256": "f54e229816574f1a8dffca4dc21acbff54fadb9af41eef7a1c8826bfe676906b",
+    "configurations": 60,
+    "rows": 3000,
+    "group_by": [
+      "mode",
+      "bits"
+    ],
+    "configuration_key": [
+      "mode",
+      "bits",
+      "seed"
+    ],
+    "metric": "hamming"
+  },
+  {
+    "study": "equal-cap",
+    "source_path": "s1/private-research/r12-bridges/java-audit/base-islands.csv",
+    "raw_sha256": "f097b84c034fba716face73cfdd2d1eb6df0acc53a219d711daf8f853474fc60",
+    "harness_path": "s1/private-research/r12-bridges/java-audit/EqualAudit.java",
+    "harness_sha256": "860e27ef4eb5609ad40d28f64c65af07864765acf201b2500221135b80d6ee7a",
+    "configurations": 50,
+    "rows": 2596,
+    "group_by": [
+      "length",
+      "mode"
+    ],
+    "configuration_key": [
+      "length",
+      "seed",
+      "mode"
+    ],
+    "metric": "best"
+  },
+  {
+    "study": "trap",
+    "source_path": "s2/evidence/trap.csv",
+    "raw_sha256": "2245c973c39d7a0e9e87555f5dc2502b4c593a5dd577c8baac9a0627964a0d88",
+    "harness_path": "s2/evidence/TrapAudit.java",
+    "harness_sha256": "4e48736b87f786ab4f8fbe352734f04048ee8df0cdf77edf6ec536156704d385",
+    "configurations": 180,
+    "rows": 17280,
+    "group_by": [
+      "length",
+      "population",
+      "mode"
+    ],
+    "configuration_key": [
+      "length",
+      "population",
+      "seed",
+      "mode"
+    ],
+    "metric": "best_ever"
+  },
+  {
+    "study": "selection",
+    "source_path": "s2/evidence/selection.csv",
+    "raw_sha256": "8c0aafc20c21059fa461df14803e34aa125cd697228f17f6af28c4381cfe6564",
+    "harness_path": "s2/evidence/SelectionAudit.java",
+    "harness_sha256": "12ae8bcb2ad6a87a121faef6829d9bfbf59e5b40b0f4f700ad39c18681055da2",
+    "configurations": 240,
+    "rows": 19200,
+    "group_by": [
+      "length",
+      "population",
+      "mode"
+    ],
+    "configuration_key": [
+      "length",
+      "population",
+      "seed",
+      "mode"
+    ],
+    "metric": "best_ever"
+  },
+  {
+    "study": "restart",
+    "source_path": "s2/evidence/restart.csv",
+    "raw_sha256": "4fb87ff1b137284ea37f0d960853108c683e86d0f531b161a3a007084e94fdd4",
+    "harness_path": "s2/evidence/IslandRestartAudit.java",
+    "harness_sha256": "637c00ab16530b4d06bd553e878383bb44d98cdbe20e372f0da105bc6598f4d1",
+    "configurations": 36,
+    "rows": 36,
+    "group_by": [
+      "population",
+      "length",
+      "islands",
+      "migration"
+    ],
+    "configuration_key": [
+      "population",
+      "length",
+      "islands",
+      "seed",
+      "migration"
+    ],
+    "metric": "evaluations"
+  }
+]

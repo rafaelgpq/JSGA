@@ -16,13 +16,28 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression tests for ordered crossover using literal offspring, a finite exhaustive grid, ownership checks and scripted cut sampling. The grid verifies cyclic donor order rather than just permutation validity.
+ */
 class OrderedCrossoverTest {
 
+    /**
+     * First seven-identifier parent fixture.
+     */
     private static final int[] SEVEN_A = {3, 5, 7, 2, 1, 4, 6};
+    /**
+     * Second fixture with the same universe and a different order.
+     */
     private static final int[] SEVEN_B = {1, 3, 2, 6, 7, 5, 4};
 
+    /**
+     * Stateless ordered crossover under test.
+     */
     private final OrderedCrossover ox = new OrderedCrossover();
 
+    /**
+     * Checks eight explicit-cut oracles, including swapped parent roles, edge and singleton intervals, extreme integer identifiers and a two-element universe.
+     */
     @Test
     void explicitCutsProduceExactCyclicOffspring() {
         assertChild(SEVEN_A, SEVEN_B, 2, 5, new int[] {3, 6, 7, 2, 1, 5, 4});
@@ -38,6 +53,9 @@ class OrderedCrossoverTest {
         assertChild(new int[] {2, 1}, new int[] {1, 2}, 0, 1, new int[] {2, 1});
     }
 
+    /**
+     * Requires empty intervals at zero, three and seven to equal the second parent and the full interval to equal the first parent.
+     */
     @Test
     void emptyAndFullIntervalsReturnSecondAndFirstParents() {
         Permutation first = Permutation.of(SEVEN_A);
@@ -48,6 +66,9 @@ class OrderedCrossoverTest {
         assertThat(ox.crossover(first, second, 0, 7)).isEqualTo(first);
     }
 
+    /**
+     * Checks explicit cuts on an empty permutation and a singleton containing Integer.MIN_VALUE.
+     */
     @Test
     void explicitEmptyAndSingletonIntervalsReturnEqualValidPermutations() {
         Permutation empty = Permutation.of();
@@ -59,6 +80,9 @@ class OrderedCrossoverTest {
         assertThat(ox.crossover(singleton, singleton, 0, 1)).isEqualTo(singleton);
     }
 
+    /**
+     * Checks the sampled interval and exact child for four scripted cut pairs, including reversed boundary order, adjacent boundaries and the entire parent.
+     */
     @Test
     void randomizedCallsUseTwoBoundedDrawsAndSampleExpectedIntervals() {
         assertRandomChild(new int[] {2, 4}, new int[] {3, 6, 7, 2, 1, 5, 4});
@@ -67,6 +91,9 @@ class OrderedCrossoverTest {
         assertRandomChild(new int[] {0, 6}, SEVEN_A);
     }
 
+    /**
+     * Requires a two-element call with draws zero and zero to return [2, 1] and request bounds three and two.
+     */
     @Test
     void randomizedSizeTwoParentsUseExactBoundsAndCount() {
         ScriptedRandom random = new ScriptedRandom(0, 0);
@@ -75,6 +102,9 @@ class OrderedCrossoverTest {
         random.assertExhaustedWithBounds(3, 2);
     }
 
+    /**
+     * Exercises the generic crossover interface with the same exact child oracle and bounds eight and seven.
+     */
     @Test
     void typedReferenceDelegatesToRandomizedCrossover() {
         CrossoverOperator<Permutation> operator = ox;
@@ -85,6 +115,9 @@ class OrderedCrossoverTest {
         random.assertExhaustedWithBounds(8, 7);
     }
 
+    /**
+     * Requires equal empty and singleton outputs without any bounded draws.
+     */
     @Test
     void emptyAndSingletonRandomizedCallsReturnEqualParentsWithoutDraws() {
         ScriptedRandom random = new ScriptedRandom();
@@ -95,6 +128,9 @@ class OrderedCrossoverTest {
         assertThat(random.bounds()).isEmpty();
     }
 
+    /**
+     * Requires two draws even for identical seven-element parents, with their original order preserved.
+     */
     @Test
     void identicalParentsStillMakeTwoDrawsAndReturnTheSameOrder() {
         Permutation parent = Permutation.of(SEVEN_A);
@@ -103,6 +139,9 @@ class OrderedCrossoverTest {
         random.assertExhaustedWithBounds(8, 7);
     }
 
+    /**
+     * Checks both overloads reject either null parent, and the random overload consumes no draws.
+     */
     @Test
     void nullParentsAreRejectedOnBothOverloads() {
         Permutation seven = Permutation.of(SEVEN_A);
@@ -118,6 +157,9 @@ class OrderedCrossoverTest {
         assertThat(noDraws.bounds()).isEmpty();
     }
 
+    /**
+     * Requires null generator rejection for ordinary, empty and singleton parents.
+     */
     @Test
     void nullRandomIsRejectedForOrdinaryEmptyAndSingletonParents() {
         assertThatThrownBy(() -> ox.crossover(Permutation.of(SEVEN_A), Permutation.of(SEVEN_B),
@@ -128,6 +170,9 @@ class OrderedCrossoverTest {
                 .isInstanceOf(NullPointerException.class);
     }
 
+    /**
+     * Requires size or identifier-universe mismatches to be rejected before randomness, on both overloads.
+     */
     @Test
     void mismatchedUniverseIsRejectedBeforeAnyDrawOnBothOverloads() {
         Permutation seven = Permutation.of(SEVEN_A);
@@ -143,6 +188,9 @@ class OrderedCrossoverTest {
         assertThat(noDraws.bounds()).isEmpty();
     }
 
+    /**
+     * Rejects negative, reversed or out-of-range cut boundaries.
+     */
     @Test
     void invalidCutsAreRejected() {
         Permutation seven = Permutation.of(SEVEN_A);
@@ -159,6 +207,9 @@ class OrderedCrossoverTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Repeats boundary and full-interval oracles, and requires identical-parent inputs to retain order for representative intervals.
+     */
     @Test
     void emptyIntervalsAtBoundariesAndFullIntervalReturnExpectedParents() {
         Permutation first = Permutation.of(SEVEN_A);
@@ -172,6 +223,9 @@ class OrderedCrossoverTest {
         assertThat(ox.crossover(first, first, 0, 7)).isEqualTo(first);
     }
 
+    /**
+     * Mutates an exported child array and checks child value, parent values, parent hash codes and repeat output remain unchanged.
+     */
     @Test
     void parentsAndHashCodesAreUnchangedAndOutputCannotAliasState() {
         Permutation first = Permutation.of(SEVEN_A);
@@ -191,6 +245,9 @@ class OrderedCrossoverTest {
         assertThat(ox.crossover(first, second, 2, 5)).isEqualTo(child);
     }
 
+    /**
+     * Checks ten children from seed 42 repeat exactly, differ from seed seven and match standalone sequences when both caller streams are interleaved.
+     */
     @Test
     void equalSeedsProduceIdenticalSequencesAndOperatorReuseDoesNotShareRandomness() {
         Permutation first = Permutation.of(SEVEN_A);
@@ -213,6 +270,9 @@ class OrderedCrossoverTest {
         assertThat(rightInterleaved).isEqualTo(seed7);
     }
 
+    /**
+     * Enumerates all six permutations of three identifiers for both parents and all ten legal half-open intervals, checking 360 cases.
+     */
     @Test
     void smallExhaustiveGridPreservesUniverseSegmentAndCyclicOutsideOrder() {
         int[][] permutations = {
@@ -234,6 +294,14 @@ class OrderedCrossoverTest {
         assertThat(cases).isEqualTo(360);
     }
 
+    /**
+     * Checks child length, identifier universe, exact copied segment and cyclic order of donor identifiers outside that segment.
+     * @param firstValues segment donor
+     * @param secondValues order donor
+     * @param from inclusive cut start
+     * @param to exclusive cut end
+     * @param child produced permutation
+     */
     private static void assertGridInvariants(int[] firstValues, int[] secondValues,
                                              int from, int to, Permutation child) {
         int size = firstValues.length;
@@ -261,6 +329,13 @@ class OrderedCrossoverTest {
         assertThat(actualOutsideOrder).isEqualTo(expectedOutsideOrder);
     }
 
+    /**
+     * Runs ten crossovers using the supplied stream and fixed parents.
+     * @param first first parent
+     * @param second second parent
+     * @param random caller-owned seeded stream
+     * @return children in generation order
+     */
     private List<Permutation> childSequence(Permutation first, Permutation second, Random random) {
         List<Permutation> children = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
@@ -269,11 +344,24 @@ class OrderedCrossoverTest {
         return children;
     }
 
+    /**
+     * Asserts exact offspring for explicit half-open cut boundaries.
+     * @param first first parent identifiers
+     * @param second second parent identifiers
+     * @param from inclusive cut start
+     * @param to exclusive cut end
+     * @param expected expected child identifiers
+     */
     private void assertChild(int[] first, int[] second, int from, int to, int[] expected) {
         assertThat(ox.crossover(Permutation.of(first), Permutation.of(second), from, to))
                 .isEqualTo(Permutation.of(expected));
     }
 
+    /**
+     * Checks the child against a literal oracle and requires exactly two bounded draws with bounds eight and seven.
+     * @param draws scripted bounded integers
+     * @param expected expected child identifiers
+     */
     private void assertRandomChild(int[] draws, int[] expected) {
         ScriptedRandom random = new ScriptedRandom(draws);
         Permutation child = ox.crossover(Permutation.of(SEVEN_A), Permutation.of(SEVEN_B), random);
@@ -281,13 +369,28 @@ class OrderedCrossoverTest {
         random.assertExhaustedWithBounds(8, 7);
     }
 
-    /** Scripts bounded draws and fails on exhausted script, unbounded or unexpected randomness. */
+    /**
+     * Test double accepting only scripted bounded integer draws; unexpected inherited draws fail immediately.
+     */
     private static final class ScriptedRandom extends Random {
+        /**
+         * Serialization identifier; the transient script and bounds are not a persistence fixture.
+         */
         private static final long serialVersionUID = 1L;
 
+        /**
+         * Remaining scripted integer values in FIFO order.
+         */
         private final transient Deque<Integer> script = new ArrayDeque<>();
+        /**
+         * Recorded bounds in chronological order, including a failed request.
+         */
         private final transient List<Integer> bounds = new ArrayList<>();
 
+        /**
+         * Initializes the bounded-draw script in order.
+         * @param values scripted integers
+         */
         ScriptedRandom(int... values) {
             super(0L);
             for (int value : values) {
@@ -295,6 +398,12 @@ class OrderedCrossoverTest {
             }
         }
 
+        /**
+         * Records the requested bound and consumes a valid scripted value, rejecting exhaustion or out-of-range values.
+         * @param bound exclusive upper limit
+         * @return next scripted integer
+         * @throws AssertionError for an unexpected or invalid draw
+         */
         @Override
         public int nextInt(int bound) {
             bounds.add(bound);
@@ -308,15 +417,29 @@ class OrderedCrossoverTest {
             return value;
         }
 
+        /**
+         * Rejects calls to the inherited primitive generator.
+         * @param bits ignored bit count
+         * @return never returns normally
+         * @throws AssertionError always
+         */
         @Override
         protected int next(int bits) {
             throw new AssertionError("Unexpected unbounded draw");
         }
 
+        /**
+         * Returns the live bounds list for test inspection.
+         * @return requested bounds
+         */
         List<Integer> bounds() {
             return bounds;
         }
 
+        /**
+         * Checks the exact requested bounds and absence of remaining scripted values.
+         * @param expected expected bounds in chronological order
+         */
         void assertExhaustedWithBounds(int... expected) {
             assertThat(bounds).containsExactly(Arrays.stream(expected).boxed()
                     .toArray(Integer[]::new));

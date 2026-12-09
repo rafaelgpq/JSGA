@@ -1,0 +1,92 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/ObjectiveDirection.java",
+    "comments_reviewed": 5,
+    "before_sha256": "92ecaa99d6dc6b5b357c9a5ccb015be9a3c8b60b04df1684808194b5dd8e7a0b",
+    "after_sha256": "d6b0d703dc6f131db985c10bd6774f6d3dabac12014becbcd479234637573dac"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/EvaluatedSolution.java",
+    "comments_reviewed": 2,
+    "before_sha256": "6859cfede1677dbc0476cb2dbfbb9af98cd90d37bf1dd32411845b52fc037b68",
+    "after_sha256": "17d04d7fc433e5ef6916cd60c6592553cf0de487fa0bcf0e4860261c3c2a2a0c"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java",
+    "comments_reviewed": 8,
+    "before_sha256": "c9fcb9ee4e8c84cb546929f61726dafbf00f639be1475808f39a0109c1755b28",
+    "after_sha256": "b19d10ab99e175652d482aaa26f0c27208806a5e3ed292a6a61e426e76c11430"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java",
+    "comments_reviewed": 12,
+    "before_sha256": "7ddb11ffe6e882e6a60d308e32e0c614b10045e21b47e69288d1766e1711cc5a",
+    "after_sha256": "b480ea9f2f7997e77a43761c64e0bac435d5e21c92c128f1c0de58316b7ce194"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java",
+    "comments_reviewed": 17,
+    "before_sha256": "c551c2ac71dcd5e55fc07533ed4b5da263b7cd95641206d0fba45b1d9e905720",
+    "after_sha256": "3123c525da0abd98ff8dc43fe0487c84bc1e46a94a1bb2dd7e7ac0e992613f98"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/TerminationReason.java",
+    "comments_reviewed": 4,
+    "before_sha256": "32b0f95b3bc458840506355daf56d9ac2451cd6162ec1095bc6665e00df5ea35",
+    "after_sha256": "046393205e5088ab37c965e10c6e821cf403bb84ef8b95caea8c62f065f1bc4a"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java",
+    "comments_reviewed": 11,
+    "before_sha256": "3310ff826f087b7ec44fd682f8b718bc7dc9be14a21c8af976682a605f15a831",
+    "after_sha256": "9f3bcd4eeeb4e5e52c54d5b6f4d64c85a00e1fd36255156a05838273f335df9a"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java",
+    "comments_reviewed": 7,
+    "before_sha256": "bdf477e44a05a2fd8bd7538ac8bdc7d05a0c2049289cf6bb9c295fb5378fc44d",
+    "after_sha256": "4dd6bb8ce31b4238d2f146b367fbcf7c2878a880b4870a569ba1bc79eea1453c"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/ReplacementPolicy.java",
+    "comments_reviewed": 3,
+    "before_sha256": "6f10eca649f8ae0586495436490b8ccdfb65ab2094a4c9ae383da047389eaddb",
+    "after_sha256": "694f36c07fd2dc6dab7429614e7515cb1fd2302b549c9b54b5df68bf8aa23914"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacement.java",
+    "comments_reviewed": 4,
+    "before_sha256": "a7f993db285711e0a1e11cf54026f451e5a4407fe3343c00dee1a31f971d624c",
+    "after_sha256": "d269b93e75412909afcd668b38d88e7c9c9ce28657f20acafba7346635ecb3d0"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java",
+    "comments_reviewed": 25,
+    "before_sha256": "d0d76288648e3b70bfa7494876afbf1f25ce30297a6e51781dc3fdc70c055bb7",
+    "after_sha256": "0d3fe559042996af874a6d5076d928e913cf798472d5ee752a8869677bbc2b5d"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java",
+    "comments_reviewed": 14,
+    "before_sha256": "b570d08522924d168827c9934f3994c750c1c3c737a831ebda1a98f566a3cd68",
+    "after_sha256": "8e883ab7151c7f1bde9f49365a763e60ad5e9c710456c49131e5d52ea2753cce"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java",
+    "comments_reviewed": 6,
+    "before_sha256": "57ee6041a96e0fd7a49054a102401c0bf1a652bed1c90d164e243ce84b190d48",
+    "after_sha256": "466fe1c46c431bffefd78a4a9024e4d238a2f0ce87bf7be710057944227a8713"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/EvaluatedSolutionTest.java",
+    "comments_reviewed": 3,
+    "before_sha256": "ce8404ce5fe14c26ccdd0ab2acbe9f2969d1370286a4e5dd4d32724f73578d39",
+    "after_sha256": "0168f442c25720ffb182122ab9f18d06f56827e72b60aaf5b37adc30f0baf5f8"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java",
+    "comments_reviewed": 25,
+    "before_sha256": "0d029c414482339ea66c5d9d491d690386db276c9cf9c19433b329aa3f5ea5c4",
+    "after_sha256": "99db18adeb4355abbd127af50a53330bfc24ecaefb937eea9e40480eb093115b"
+  }
+]

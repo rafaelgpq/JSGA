@@ -8,13 +8,28 @@ import java.util.Objects;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
+/**
+ * Single pair-swap mutation for packed binary genomes. A successful exchange preserves the number of one bits, and may leave the genome unchanged when both selected bits are equal.
+ */
 public class SwapMutation implements Mutation {
+    /**
+     * Probability of attempting one swap for the entire genome, not per locus.
+     */
     private final double mutationRate;
+    /**
+     * Number of logical bits, excluding storage padding.
+     */
     private final int geneLength;
+    /**
+     * Supplier for the current legacy generator or a fixed injected generator.
+     */
     private final Supplier<RandomGenerator> randomSource;
 
     /**
-     * Uses the legacy global generator, resolved each time mutation runs.
+     * Creates the legacy operator, which resolves the global RNG when mutation executes.
+     * @param mutationRate finite probability in [0, 1]
+     * @param geneLength positive logical bit count
+     * @throws IllegalArgumentException for invalid rate or length
      */
     public SwapMutation(double mutationRate, int geneLength) {
         this.mutationRate = GeneticOperatorSupport.requireProbability("Mutation rate", mutationRate);
@@ -23,7 +38,12 @@ public class SwapMutation implements Mutation {
     }
 
     /**
-     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+     * Creates an operator with a fixed injected RNG; does not consume draws during construction.
+     * @param mutationRate finite probability in [0, 1]
+     * @param geneLength positive logical bit count
+     * @param random nonnull caller-owned generator
+     * @throws NullPointerException if random is null
+     * @throws IllegalArgumentException for invalid rate or length
      */
     public SwapMutation(double mutationRate, int geneLength, RandomGenerator random) {
         RandomGenerator fixed = Objects.requireNonNull(random, "Random generator must not be null.");
@@ -32,6 +52,13 @@ public class SwapMutation implements Mutation {
         this.randomSource = () -> fixed;
     }
 
+    /**
+     * Copies the input, then when N exceeds one and rate is positive consumes one double for the gate. If it succeeds, draws indices with bounds N and N-1, skipping the first index to guarantee distinct loci. Equal selected bits produce no logical change. A singleton or zero rate consumes no draws. Returns a detached offspring with the appropriate evaluation flag.
+     * @param individual compatible packed source candidate
+     * @return detached canonical offspring
+     * @throws NullPointerException if individual is null
+     * @throws IllegalArgumentException if its length or storage is invalid
+     */
     @Override
     public Individual mutate(Individual individual) {
         byte[] gene = GeneticOperatorSupport.copyGene(individual, geneLength);

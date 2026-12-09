@@ -1,0 +1,80 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/Crossover.java",
+    "comments_reviewed": 2,
+    "before_sha256": "d7d1f4d5bbab9a778479afa05595c4ce5f4bad0e69132cd9519ff3826c74b57f",
+    "after_sha256": "ab1f9a1057b862903ce4f274e934c1c3d9709ca239aac19e27765e4f06d9defc"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/CrossoverFactory.java",
+    "comments_reviewed": 5,
+    "before_sha256": "15b2e8f7c98b9fc2d41f8d28dc2077550b534aaec630c188faa21397b3256714",
+    "after_sha256": "84c43fe7222ddd5464b05b63b33ea6a9b80188186dccf3464101824263e59309"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossover.java",
+    "comments_reviewed": 6,
+    "before_sha256": "7ea70b9a1352055560a48ea766bce851fb414eea2598d353e8749139e5f4e55e",
+    "after_sha256": "f45f29a501b2653d2ea7fb6b3b7402df90edbf732156a17a7179b1a2b3fd22d9"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossover.java",
+    "comments_reviewed": 6,
+    "before_sha256": "ed51eb5b328ef6bc7d9b1442dc2a840a94191fca9ecb478b1d70c96686cb376c",
+    "after_sha256": "a4e25849b4cc6424c7bd36119a0460b4bbeec163670cd67a4d000e5dc5795acd"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossover.java",
+    "comments_reviewed": 6,
+    "before_sha256": "98324284529f1e48ff59f6636ed451047361515bf9751e7bba148b944bfc9176",
+    "after_sha256": "973e35a7bc9b913fa00d9298772a52f1f58362a6f432929040fdde3e70fd91bb"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/Mutation.java",
+    "comments_reviewed": 2,
+    "before_sha256": "47de882eaf356924c1318eb0cadb15014c18847786b6d65212404d3d1ec8118b",
+    "after_sha256": "01aeabf977df9314e80552cc6567c8251df401ce5fe182a9bc6fd65e9277eb6a"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactory.java",
+    "comments_reviewed": 5,
+    "before_sha256": "6d5a7763429a6c4526e9a0e1fb1cf5779f75997b83fff80fcf3e8e58cc1605e8",
+    "after_sha256": "030b7c82d456fd05cdd524ebb4760cce0716f520206dbf2017f23662ca7866c9"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java",
+    "comments_reviewed": 7,
+    "before_sha256": "c567904a3ae403c00d7ba41aa41dcd48c0817f5bb04ab2900508d5c203676276",
+    "after_sha256": "e37b2c6ac1703b370741ce263416928f1e8b7c1e73b237e367b2657d8d601948"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java",
+    "comments_reviewed": 7,
+    "before_sha256": "f173b6da4d908c25f215117f7e4b39ace9f3b8c88aee194bdd47ed9961b4b950",
+    "after_sha256": "95c3a08d820e940daed522ea9cccbb093b03d2978a79de0f85281d954a4bc494"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "comments_reviewed": 9,
+    "before_sha256": "17f90b0cbc3aae40c3c5932c55dfe7dbe58c05338a06850d199f827218907e8f",
+    "after_sha256": "6a54e35bdefa76dd0a4f23367a30196bdf24a37597fc06e25297e18fb89e0db5"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "comments_reviewed": 9,
+    "before_sha256": "e1578266d02375687a626c1a791826bf7761ad33fdc1202fcd002fdeb38998a0",
+    "after_sha256": "9480ec66668244803b0e92035f791b8ba128429140b991e167bddb1a0c3fc76c"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "comments_reviewed": 13,
+    "before_sha256": "6d3a4b73cfcd527727e4f367cee4d363a84c76d2f97534d0b7448f3b3238c75c",
+    "after_sha256": "c646e29e5b342bfe90d750a1bef10eea1179b337c29fee50fcd131abe6f55d8e"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "comments_reviewed": 12,
+    "before_sha256": "bafec992741448b69263d4cff2930906ac23196eeecb5a07e107814e9856b8fb",
+    "after_sha256": "81d22bc22e42f98ad7b0ea113e2c04116511386c8d4bf0f4c0c5cf02c27d9328"
+  }
+]

@@ -27,10 +27,16 @@ import static com.rafaelgpq.jsga.PersistentIslandCheckpointTest.sha256;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * CLI integration tests for persistent-island checkpointing: exact split-run equivalence, migration-boundary replay, Gaussian cache continuity, zero-step export, failure atomicity and legacy-format compatibility. Locks stdout and the shared global RNG.
+ */
 @ResourceLock(Resources.SYSTEM_OUT)
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class PersistentIslandIntegrationTest {
 
+    /**
+     * Common five-member, four-bit, seed-zero fixture with two independent islands, tournament size one, zero crossover, bit-flip probability one and migration of one individual every two epochs.
+     */
     private static final String COMMON = """
             diversity.enabled=true
             diversity.strategy=PeRsIsTeNt_IsLaNdS
@@ -54,6 +60,9 @@ class PersistentIslandIntegrationTest {
             island.migration.size=1
             trace=true
             """;
+    /**
+     * Frozen SHA-256 oracles for canonical bit-flip checkpoint bytes at epochs zero through four, respectively.
+     */
     private static final List<String> BITFLIP_HASHES = List.of(
             "b1c5e5a95cdd8dd08dd6f0f4662e392abfa60fae271800ddd3422e47209d3baa",
             "d8841b1314ca2f8f93b7886353bdf334665c29a2a69e5a91251d46f4b05936c6",
@@ -61,9 +70,17 @@ class PersistentIslandIntegrationTest {
             "ab40c8a3dcb4007555292296ccbef4c46bf206324901744f063e5d1fa4582729",
             "8b93325038698896cee88f490f56415ca06ce2d5d057b623f52801cc67c6a927");
 
+    /**
+     * Per-test directory for configuration and checkpoint files.
+     */
     @TempDir
     Path directory;
 
+    /**
+     * Splits a four-epoch bit-flip run at epochs one, two and three; compares checkpoint digests, every subsequent full boundary and the combined CLI trace. Requires identical final bytes, 25 evaluations, preserved global RNG, and unchanged incoming bytes except for the intentional same-file replacement at split two.
+     * @param split completed epoch at restart
+     * @throws Exception if fixture or run fails
+     */
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 3})
     void cliSplitBeforeOrAfterMigrationMatchesEverySubsequentBoundaryAndFinalBytes(int split) throws Exception {
@@ -96,6 +113,10 @@ class PersistentIslandIntegrationTest {
                 split, sha256(splitBytes), sha256(complete));
     }
 
+    /**
+     * Runs the one-bit Gaussian fixture through a split at epoch one, verifies island zero has a pending cached variate and island one does not, then requires all resumed boundaries, combined traces and final bytes to match the uninterrupted three-epoch run.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void gaussianResumeKeepsNonemptyCacheAndMatchesAcrossMigration() throws Exception {
         String gaussian = COMMON + """
@@ -125,6 +146,10 @@ class PersistentIslandIntegrationTest {
                 sha256(complete));
     }
 
+    /**
+     * Requires a zero-step resume at the saved epoch to export identical bytes without repeating a trace boundary, and rejects a smaller target before creating output.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void zeroStepResumeWritesSameStateWithoutRepeatingBoundaryAndRejectsEarlierTarget() throws Exception {
         Path finalCheckpoint = directory.resolve("complete.chk");
@@ -140,6 +165,10 @@ class PersistentIslandIntegrationTest {
         assertThat(absent).doesNotExist();
     }
 
+    /**
+     * Checks unrelated existing output, malformed restart, changed migration parameters or initialization, missing output parent and configuration-path alias; requires early failure and preservation of pre-existing bytes.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void incompatibleOrMalformedRestartAndUnrelatedOutputFailBeforeAnyOutput() throws Exception {
         Path existing = directory.resolve("existing.chk");
@@ -170,6 +199,10 @@ class PersistentIslandIntegrationTest {
         assertThat(Files.readString(alias)).isEqualTo(configBytes);
     }
 
+    /**
+     * Requires unsupported elitism in persistent mode to be rejected before checkpoint creation.
+     * @throws Exception if fixture I/O fails
+     */
     @Test
     void rejectsIncompatiblePersistentOptionsBeforeCreatingACheckpoint() throws Exception {
         Path output = directory.resolve("new.chk");
@@ -178,6 +211,10 @@ class PersistentIslandIntegrationTest {
         assertThat(output).doesNotExist();
     }
 
+    /**
+     * Checks that default single-population execution still produces the legacy Generation and Population sections, accepts the three-field restart format and preserves the original restart input.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void legacyCliStillWritesAndRestartsTheSinglePopulationFormat() throws Exception {
         String legacy = """
@@ -204,6 +241,15 @@ class PersistentIslandIntegrationTest {
         assertThat(Files.readString(saved)).startsWith("Generation: 0").contains("Population:");
     }
 
+    /**
+     * Advances a fresh reference to the split, compares the decoded boundary, then advances both runs and compares every later boundary. For epoch four also checks that all genomes are 1111 and evaluations total 25.
+     * @param codec checkpoint decoder
+     * @param checkpoint saved input path
+     * @param reference fresh runner
+     * @param split saved epoch
+     * @param last final epoch
+     * @throws IOException if decoding fails
+     */
     private static void assertResumesEachBoundary(PersistentIslandCheckpoint codec, Path checkpoint,
                                                   PersistentIslandRunner reference, int split, int last)
             throws IOException {
@@ -224,6 +270,13 @@ class PersistentIslandIntegrationTest {
         }
     }
 
+    /**
+     * Concatenates the prefix and restart boundary lines and requires exact equality with the complete trace of three lines per epoch including epoch zero.
+     * @param full uninterrupted stdout
+     * @param first prefix stdout
+     * @param resume restarted stdout
+     * @param target final epoch
+     */
     private static void assertTraceReplay(String full, String first, String resume, int target) {
         List<String> resumedTrace = new ArrayList<>(boundaries(first));
         resumedTrace.addAll(boundaries(resume));
@@ -231,10 +284,26 @@ class PersistentIslandIntegrationTest {
         assertThat(resumedTrace).containsExactlyElementsOf(boundaries(full));
     }
 
+    /**
+     * Extracts only persistent-island boundary trace lines.
+     * @param output captured stdout
+     * @return ordered boundary lines
+     */
     private static List<String> boundaries(String output) {
         return output.lines().filter(line -> line.startsWith("Persistent islands boundary")).toList();
     }
 
+    /**
+     * Writes a CLI fixture with checkpoint output, interval and optional restart path.
+     * @param name configuration filename stem
+     * @param settings shared property text
+     * @param target final epoch
+     * @param output checkpoint output path
+     * @param restart optional incoming checkpoint
+     * @param checkpointInterval output interval
+     * @return configuration path
+     * @throws IOException if fixture I/O fails
+     */
     private Path config(String name, String settings, int target, Path output, Path restart, int checkpointInterval)
             throws IOException {
         String contents = settings + "max.generations=" + target + "\ncheckpoint.enabled=true\ncheckpoint.file="
@@ -245,6 +314,12 @@ class PersistentIslandIntegrationTest {
         return Files.writeString(directory.resolve(name + ".properties"), contents);
     }
 
+    /**
+     * Requires a rejected CLI invocation to throw the expected exception with the specified diagnostic and produce no stdout; restores the original stream.
+     * @param config configuration path
+     * @param error expected exception type
+     * @param message expected message substring
+     */
     private static void assertCliRejected(Path config, Class<? extends Throwable> error, String message) {
         ByteArrayOutputStream capture = new ByteArrayOutputStream();
         PrintStream original = System.out;
@@ -258,6 +333,12 @@ class PersistentIslandIntegrationTest {
         assertThat(capture.toString(StandardCharsets.UTF_8)).isEmpty();
     }
 
+    /**
+     * Invokes the simulator and captures UTF-8 stdout with stream restoration in a finally block.
+     * @param config configuration path
+     * @return captured stdout
+     * @throws IOException if the invocation fails
+     */
     private static String run(Path config) throws IOException {
         ByteArrayOutputStream capture = new ByteArrayOutputStream();
         PrintStream original = System.out;

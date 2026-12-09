@@ -1,0 +1,536 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/Crossover.java",
+    "ordinal": 2,
+    "before": "/**\n     * Creates two offspring without modifying either parent.\n     \n     * @param parent1 the parent1 supplied to this operation\n     * @param parent2 the parent2 supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Produces two offspring from compatible parental genomes without modifying either input. Individual implementations specify cut selection and random draws; crossover probability gating is outside this interface.\n     * @param parent1 first parent\n     * @param parent2 second parent\n     * @return two offspring in parental order\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/Crossover.java",
+    "ordinal": 1,
+    "before": "/**\n * Contract for packed-binary recombination of parent genomes.\n */",
+    "after": "/**\n * Packed-binary recombination contract. Implementations operate on two compatible logical bit sequences and return two offspring without changing the parents. The packed operators canonicalize unused padding and retain evaluation state only when appropriate. This is distinct from the generic permutation crossover interface.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/CrossoverFactory.java",
+    "ordinal": 5,
+    "before": "/**\n     * Unsupported type.\n     * \n     * @param crossoverType the crossover type supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Creates a diagnostic exception retaining the original spelling of the unsupported name.\n     * @param crossoverType original requested name\n     * @return exception for the caller to throw\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/CrossoverFactory.java",
+    "ordinal": 4,
+    "before": "/**\n     * Normalize type.\n     * \n     * @param crossoverType the crossover type supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Trims surrounding whitespace and lowercases using Locale.ROOT, avoiding locale-specific name interpretation.\n     * @param crossoverType requested nonnull name\n     * @return normalized lookup key\n     * @throws NullPointerException if the name is null\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/CrossoverFactory.java",
+    "ordinal": 3,
+    "before": "/**\n     * Creates operators that draw exclusively from the supplied generator.\n     \n     * @param crossoverType the crossover type supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     * @param random random source supplied by the caller\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Selects an operator that uses the supplied generator rather than the global random stream.\n     * @param crossoverType onepoint, twopoint or uniform\n     * @param geneLength positive logical bit count\n     * @param random nonnull caller-owned generator\n     * @return configured crossover\n     * @throws NullPointerException if random or crossoverType is null\n     * @throws IllegalArgumentException for nonpositive length or unknown type\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/CrossoverFactory.java",
+    "ordinal": 2,
+    "before": "/**\n     * Creates operators that resolve the legacy global generator when crossover runs.\n     \n     * @param crossoverType the crossover type supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Selects a legacy operator whose random source is resolved at execution time.\n     * @param crossoverType onepoint, twopoint or uniform (case-insensitive, surrounding whitespace ignored)\n     * @param geneLength positive logical chromosome length\n     * @return configured crossover\n     * @throws NullPointerException if crossoverType is null\n     * @throws IllegalArgumentException for nonpositive length or unknown type\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/CrossoverFactory.java",
+    "ordinal": 1,
+    "before": "/**\n * Resolves the configured packed-binary crossover implementation.\n */",
+    "after": "/**\n * Maps packed-binary crossover names to one-point, two-point or uniform operators. Normalizes names with a locale-independent lowercase conversion. Constructors do not consume random draws; each resulting operator defines its own draw schedule.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossover.java",
+    "ordinal": 6,
+    "before": "/**\n     * Crossover.\n     * \n     * @param parent1 the parent1 supplied to this operation\n     * @param parent2 the parent2 supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Copies and validates both parents before drawing one bounded integer when N exceeds one. Exchanges bits at and after the cut through N-1. A singleton receives detached canonical copies without draws. Children inherit their corresponding parent state but require evaluation if the bytes changed or the parent was already dirty.\n     * @param parent1 first compatible packed parent\n     * @param parent2 second compatible packed parent\n     * @return two detached offspring in parent order\n     * @throws NullPointerException if a parent is null\n     * @throws IllegalArgumentException if logical length or packed storage is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossover.java",
+    "ordinal": 5,
+    "before": "/**\n     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.\n     \n     * @param chromosomeLength the chromosome length supplied to this operation\n     * @param random random source supplied by the caller\n     */",
+    "after": "    /**\n     * Constructs an operator bound to the supplied generator without drawing randomness.\n     * @param chromosomeLength positive logical chromosome length\n     * @param random nonnull caller-owned generator\n     * @throws NullPointerException if random is null\n     * @throws IllegalArgumentException if length is nonpositive\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossover.java",
+    "ordinal": 4,
+    "before": "/**\n     * Uses the legacy global generator, resolved each time crossover runs so that\n     * later seeding or restoration of RandomUtils is respected.\n     \n     * @param chromosomeLength the chromosome length supplied to this operation\n     */",
+    "after": "    /**\n     * Constructs a legacy operator without drawing randomness. Later reseeding or restoration of RandomUtils is reflected in subsequent calls.\n     * @param chromosomeLength positive logical chromosome length\n     * @throws IllegalArgumentException if length is nonpositive\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossover.java",
+    "ordinal": 3,
+    "before": "/**\n     * The random source state used by {@code OnePointCrossover}.\n     */",
+    "after": "    /**\n     * Supplier that resolves the global generator at execution time or returns the injected fixed generator.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossover.java",
+    "ordinal": 2,
+    "before": "/**\n     * The chromosome length state used by {@code OnePointCrossover}.\n     */",
+    "after": "    /**\n     * Number of logical loci; unused high bits in the last storage byte are excluded.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossover.java",
+    "ordinal": 1,
+    "before": "/**\n * Recombines packed genomes at one crossover boundary.\n */",
+    "after": "/**\n * Exchanges the suffix of two packed genomes at one interior cut. For N greater than one the cut is uniform over 1 through N-1; a singleton has no interior cut and consumes no draws.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossover.java",
+    "ordinal": 6,
+    "before": "/**\n     * Crossover.\n     * \n     * @param p1 the p1 supplied to this operation\n     * @param p2 the p2 supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Copies and validates both parents, draws bounds N+1 and N, skips the first selected boundary in the second draw, sorts boundaries and swaps the half-open interval. Even N=1 consumes two draws. Offspring are detached and evaluation flags reflect changed bytes or dirty parents.\n     * @param p1 first compatible packed parent\n     * @param p2 second compatible packed parent\n     * @return two detached offspring in parent order\n     * @throws NullPointerException if a parent is null\n     * @throws IllegalArgumentException if logical length or packed storage is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossover.java",
+    "ordinal": 5,
+    "before": "/**\n     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.\n     \n     * @param chromosomeLength the chromosome length supplied to this operation\n     * @param random random source supplied by the caller\n     */",
+    "after": "    /**\n     * Constructs an operator bound to the supplied generator without drawing randomness.\n     * @param chromosomeLength positive logical chromosome length\n     * @param random nonnull caller-owned generator\n     * @throws NullPointerException if random is null\n     * @throws IllegalArgumentException if length is nonpositive\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossover.java",
+    "ordinal": 4,
+    "before": "/**\n     * Uses the legacy global generator, resolved each time crossover runs.\n     \n     * @param chromosomeLength the chromosome length supplied to this operation\n     */",
+    "after": "    /**\n     * Constructs a legacy operator without drawing randomness. Later reseeding or restoration of RandomUtils is reflected in subsequent calls.\n     * @param chromosomeLength positive logical chromosome length\n     * @throws IllegalArgumentException if length is nonpositive\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossover.java",
+    "ordinal": 3,
+    "before": "/**\n     * The random source state used by {@code TwoPointCrossover}.\n     */",
+    "after": "    /**\n     * Supplier that resolves the global generator at execution time or returns the injected fixed generator.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossover.java",
+    "ordinal": 2,
+    "before": "/**\n     * The chromosome length state used by {@code TwoPointCrossover}.\n     */",
+    "after": "    /**\n     * Number of logical loci; unused high bits in the last storage byte are excluded.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossover.java",
+    "ordinal": 1,
+    "before": "/**\n * Recombines packed genomes using two crossover boundaries.\n */",
+    "after": "/**\n * Exchanges a nonempty half-open interval between two distinct boundaries drawn from 0 through N, allowing a full-genome exchange. Two bounded integer calls select distinct boundaries without rejection sampling.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossover.java",
+    "ordinal": 6,
+    "before": "/**\n     * Crossover.\n     * \n     * @param p1 the p1 supplied to this operation\n     * @param p2 the p2 supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Copies and validates both parents before taking exactly N double draws in locus order. Exchanges differing bits only on draws below 0.5; equality retains the original bit. Returns detached canonical offspring and preserves clean evaluation flags only if the full bytes remain unchanged.\n     * @param p1 first compatible packed parent\n     * @param p2 second compatible packed parent\n     * @return two detached offspring in parent order\n     * @throws NullPointerException if a parent is null\n     * @throws IllegalArgumentException if logical length or packed storage is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossover.java",
+    "ordinal": 5,
+    "before": "/**\n     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.\n     \n     * @param chromosomeLength the chromosome length supplied to this operation\n     * @param random random source supplied by the caller\n     */",
+    "after": "    /**\n     * Constructs an operator bound to the supplied generator without drawing randomness.\n     * @param chromosomeLength positive logical chromosome length\n     * @param random nonnull caller-owned generator\n     * @throws NullPointerException if random is null\n     * @throws IllegalArgumentException if length is nonpositive\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossover.java",
+    "ordinal": 4,
+    "before": "/**\n     * Uses the legacy global generator, resolved each time crossover runs.\n     \n     * @param chromosomeLength the chromosome length supplied to this operation\n     */",
+    "after": "    /**\n     * Constructs a legacy operator without drawing randomness. Later reseeding or restoration of RandomUtils is reflected in subsequent calls.\n     * @param chromosomeLength positive logical chromosome length\n     * @throws IllegalArgumentException if length is nonpositive\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossover.java",
+    "ordinal": 3,
+    "before": "/**\n     * The random source state used by {@code UniformCrossover}.\n     */",
+    "after": "    /**\n     * Supplier that resolves the global generator at execution time or returns the injected fixed generator.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossover.java",
+    "ordinal": 2,
+    "before": "/**\n     * The chromosome length state used by {@code UniformCrossover}.\n     */",
+    "after": "    /**\n     * Number of logical loci; unused high bits in the last storage byte are excluded.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossover.java",
+    "ordinal": 1,
+    "before": "/**\n * Combines packed parental genomes using locus-level random choices.\n */",
+    "after": "/**\n * Exchanges each logical locus independently when its uniform draw is strictly below 0.5. Draw count equals logical length even for identical parents; padding is excluded.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/Mutation.java",
+    "ordinal": 2,
+    "before": "/**\n     * Creates an offspring without modifying the input individual.\n     \n     * @param individual the individual supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Produces an offspring without modifying the source individual. An unchanged genome may retain its cached evaluation state; the concrete policy specifies how it uses randomness.\n     * @param individual source candidate\n     * @return resulting offspring\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/Mutation.java",
+    "ordinal": 1,
+    "before": "/**\n * Contract for mutating a packed-binary individual.\n */",
+    "after": "/**\n * Contract for packed-genome variation. Operators produce a separate offspring; rate interpretation and draw schedule depend on the implementation. The built-in operators exclude padding loci and use dirty flags to indicate when cached fitness cannot be reused.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactory.java",
+    "ordinal": 5,
+    "before": "/**\n     * Unsupported type.\n     * \n     * @param mutationType the mutation type supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Constructs an exception preserving the original unsupported name.\n     * @param mutationType original requested name\n     * @return exception for the caller to throw\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactory.java",
+    "ordinal": 4,
+    "before": "/**\n     * Normalize type.\n     * \n     * @param mutationType the mutation type supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Normalizes the requested name by trimming and locale-independent lowercasing.\n     * @param mutationType nonnull requested name\n     * @return normalized key\n     * @throws NullPointerException if type is null\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactory.java",
+    "ordinal": 3,
+    "before": "/**\n     * Creates operators that draw exclusively from the supplied generator.\n     \n     * @param mutationType the mutation type supplied to this operation\n     * @param mutationRate the mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     * @param adaptive the adaptive supplied to this operation\n     * @param random random source supplied by the caller\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Constructs a mutation policy bound to a caller-supplied RNG.\n     * @param mutationType supported mutation name\n     * @param mutationRate finite base probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @param adaptive whether adaptivebitflip samples an adjusted rate\n     * @param random nonnull caller-owned generator\n     * @return configured mutation\n     * @throws NullPointerException if random or type is null\n     * @throws IllegalArgumentException if rate, length or type is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactory.java",
+    "ordinal": 2,
+    "before": "/**\n     * Creates operators that resolve the legacy global generator when mutation runs.\n     \n     * @param mutationType the mutation type supplied to this operation\n     * @param mutationRate the mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     * @param adaptive the adaptive supplied to this operation\n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Constructs a legacy mutation policy that resolves the current global RNG when executed.\n     * @param mutationType bitflip, swap, gaussian or adaptivebitflip\n     * @param mutationRate finite base probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @param adaptive whether adaptivebitflip samples an adjusted rate\n     * @return configured mutation\n     * @throws NullPointerException if type is null\n     * @throws IllegalArgumentException if rate, length or type is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactory.java",
+    "ordinal": 1,
+    "before": "/**\n * Resolves the configured packed-binary mutation implementation.\n */",
+    "after": "/**\n * Maps normalized packed-binary mutation names to bitflip, swap, gaussian or adaptivebitflip. Validates probability and logical length before constructing an operator. The adaptive flag is used only by adaptivebitflip; the rate is not interpreted identically by every policy.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java",
+    "ordinal": 7,
+    "before": "/**\n     * Mutate. The implementation returns {@code GeneticOperatorSupport.offspring(individual, gene)}.\n     * \n     * @param individual the individual supplied to this operation\n     * @return {@code GeneticOperatorSupport.offspring(individual, gene)}\n     */",
+    "after": "    /**\n     * Validates and copies the input, then flips each bit whose uniform draw is below the configured positive rate. At rate one all logical bits flip; at zero no random draw is consumed. Returns a detached child, canonicalizes padding and retains dirty state when the input was dirty or bytes changed.\n     * @param individual compatible packed source candidate\n     * @return detached canonical offspring\n     * @throws NullPointerException if individual is null\n     * @throws IllegalArgumentException if its length or storage is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java",
+    "ordinal": 6,
+    "before": "/**\n     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.\n     \n     * @param mutationRate the mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     * @param random random source supplied by the caller\n     */",
+    "after": "    /**\n     * Creates an operator with a fixed injected RNG; does not consume draws during construction.\n     * @param mutationRate finite probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @param random nonnull caller-owned generator\n     * @throws NullPointerException if random is null\n     * @throws IllegalArgumentException for invalid rate or length\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java",
+    "ordinal": 5,
+    "before": "/**\n     * Uses the legacy global generator, resolved each time mutation runs.\n     \n     * @param mutationRate the mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     */",
+    "after": "    /**\n     * Creates the legacy operator, which resolves the global RNG when mutation executes.\n     * @param mutationRate finite probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @throws IllegalArgumentException for invalid rate or length\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java",
+    "ordinal": 4,
+    "before": "/**\n     * The random source state used by {@code BitFlipMutation}.\n     */",
+    "after": "    /**\n     * Supplier for the current legacy generator or a fixed injected generator.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java",
+    "ordinal": 3,
+    "before": "/**\n     * The gene length state used by {@code BitFlipMutation}.\n     */",
+    "after": "    /**\n     * Number of logical bits, excluding storage padding.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java",
+    "ordinal": 2,
+    "before": "/**\n     * The mutation rate state used by {@code BitFlipMutation}.\n     */",
+    "after": "    /**\n     * Probability of flipping each logical bit.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java",
+    "ordinal": 1,
+    "before": "/**\n * Mutates packed genomes by flipping selected logical bits.\n */",
+    "after": "/**\n * Independent per-locus Bernoulli mutation on packed binary genomes. With rate p greater than zero, N uniform draws are consumed; zero rate takes no draws.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java",
+    "ordinal": 7,
+    "before": "/**\n     * Mutate. The implementation returns {@code GeneticOperatorSupport.offspring(individual, gene)}.\n     * \n     * @param individual the individual supplied to this operation\n     * @return {@code GeneticOperatorSupport.offspring(individual, gene)}\n     */",
+    "after": "    /**\n     * Copies the input, then when N exceeds one and rate is positive consumes one double for the gate. If it succeeds, draws indices with bounds N and N-1, skipping the first index to guarantee distinct loci. Equal selected bits produce no logical change. A singleton or zero rate consumes no draws. Returns a detached offspring with the appropriate evaluation flag.\n     * @param individual compatible packed source candidate\n     * @return detached canonical offspring\n     * @throws NullPointerException if individual is null\n     * @throws IllegalArgumentException if its length or storage is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java",
+    "ordinal": 6,
+    "before": "/**\n     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.\n     \n     * @param mutationRate the mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     * @param random random source supplied by the caller\n     */",
+    "after": "    /**\n     * Creates an operator with a fixed injected RNG; does not consume draws during construction.\n     * @param mutationRate finite probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @param random nonnull caller-owned generator\n     * @throws NullPointerException if random is null\n     * @throws IllegalArgumentException for invalid rate or length\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java",
+    "ordinal": 5,
+    "before": "/**\n     * Uses the legacy global generator, resolved each time mutation runs.\n     \n     * @param mutationRate the mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     */",
+    "after": "    /**\n     * Creates the legacy operator, which resolves the global RNG when mutation executes.\n     * @param mutationRate finite probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @throws IllegalArgumentException for invalid rate or length\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java",
+    "ordinal": 4,
+    "before": "/**\n     * The random source state used by {@code SwapMutation}.\n     */",
+    "after": "    /**\n     * Supplier for the current legacy generator or a fixed injected generator.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java",
+    "ordinal": 3,
+    "before": "/**\n     * The gene length state used by {@code SwapMutation}.\n     */",
+    "after": "    /**\n     * Number of logical bits, excluding storage padding.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java",
+    "ordinal": 2,
+    "before": "/**\n     * The mutation rate state used by {@code SwapMutation}.\n     */",
+    "after": "    /**\n     * Probability of attempting one swap for the entire genome, not per locus.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java",
+    "ordinal": 1,
+    "before": "/**\n * Exchanges selected loci in the packed genome.\n */",
+    "after": "/**\n * Single pair-swap mutation for packed binary genomes. A successful exchange preserves the number of one bits, and may leave the genome unchanged when both selected bits are equal.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "ordinal": 9,
+    "before": "/**\n     * Mutate. The implementation returns {@code GeneticOperatorSupport.offspring(individual, gene)}.\n     * \n     * @param individual the individual supplied to this operation\n     * @return {@code GeneticOperatorSupport.offspring(individual, gene)}\n     */",
+    "after": "    /**\n     * Copies the input and, for positive rate, obtains one Gaussian variate per logical bit. Only when the absolute scaled noise exceeds 0.05 does it request a double draw and compare against the rate. Zero rate consumes no draws. Returns a detached child and preserves correct evaluation state.\n     * @param individual compatible packed source candidate\n     * @return detached canonical offspring\n     * @throws NullPointerException if individual is null\n     * @throws IllegalArgumentException if its length or storage is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "ordinal": 8,
+    "before": "/**\n     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.\n     \n     * @param mutationRate the mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     * @param random random source supplied by the caller\n     */",
+    "after": "    /**\n     * Creates an operator with a fixed injected RNG; does not consume draws during construction.\n     * @param mutationRate finite probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @param random nonnull caller-owned generator\n     * @throws NullPointerException if random is null\n     * @throws IllegalArgumentException for invalid rate or length\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "ordinal": 7,
+    "before": "/**\n     * Uses the legacy global generator, resolved each time mutation runs.\n     \n     * @param mutationRate the mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     */",
+    "after": "    /**\n     * Creates the legacy operator, which resolves the global RNG when mutation executes.\n     * @param mutationRate finite probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @throws IllegalArgumentException for invalid rate or length\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "ordinal": 6,
+    "before": "/**\n     * The random source state used by {@code GaussianMutation}.\n     */",
+    "after": "    /**\n     * Supplier for the current legacy generator or a fixed injected generator.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "ordinal": 5,
+    "before": "/**\n     * The gene length state used by {@code GaussianMutation}.\n     */",
+    "after": "    /**\n     * Number of logical bits, excluding storage padding.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "ordinal": 4,
+    "before": "/**\n     * The mutation rate state used by {@code GaussianMutation}.\n     */",
+    "after": "    /**\n     * Conditional flip probability after the noise magnitude passes its threshold.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "ordinal": 3,
+    "before": "/**\n     * Stores flip threshold, initialized to {@code 0.05}.\n     */",
+    "after": "    /**\n     * Strict magnitude threshold (0.05); equality does not reach the uniform gate.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "ordinal": 2,
+    "before": "/**\n     * Stores noise standard deviation, initialized to {@code 0.1}.\n     */",
+    "after": "    /**\n     * Standard deviation of the zero-centered Gaussian perturbation (0.1).\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java",
+    "ordinal": 1,
+    "before": "/**\n * Flips binary loci when a Gaussian perturbation exceeds the configured threshold.\n */",
+    "after": "/**\n * Binary mutation with a Gaussian noise gate followed by a uniform probability gate. Unlike continuous-coordinate Gaussian mutation, it flips a logical bit rather than adding noise to a real value.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "ordinal": 9,
+    "before": "/**\n     * Mutate. The implementation returns {@code GeneticOperatorSupport.offspring(individual, gene)}.\n     * \n     * @param individual the individual supplied to this operation\n     * @return {@code GeneticOperatorSupport.offspring(individual, gene)}\n     */",
+    "after": "    /**\n     * Copies and validates the source. With positive base rate and adaptation enabled, consumes one double to calculate the capped rate, then one double per locus for bit flips. Disabled adaptation uses the base rate directly. Zero base rate consumes no draws in either mode. Returns a detached canonical child, marking it dirty if required.\n     * @param individual compatible packed source candidate\n     * @return detached offspring\n     * @throws NullPointerException if individual is null\n     * @throws IllegalArgumentException if logical length or storage is invalid\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "ordinal": 8,
+    "before": "/**\n     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.\n     \n     * @param baseMutationRate the base mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     * @param adaptiveEnabled the adaptive enabled supplied to this operation\n     * @param random random source supplied by the caller\n     */",
+    "after": "    /**\n     * Constructs an operator bound to the supplied generator.\n     * @param baseMutationRate finite base probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @param adaptiveEnabled whether to amplify the rate stochastically\n     * @param random nonnull caller-owned generator\n     * @throws NullPointerException if random is null\n     * @throws IllegalArgumentException for invalid rate or length\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "ordinal": 7,
+    "before": "/**\n     * Uses the legacy global generator, resolved each time mutation runs.\n     \n     * @param baseMutationRate the base mutation rate supplied to this operation\n     * @param geneLength the gene length supplied to this operation\n     * @param adaptiveEnabled the adaptive enabled supplied to this operation\n     */",
+    "after": "    /**\n     * Constructs a legacy operator, resolving the global generator on each mutation call.\n     * @param baseMutationRate finite base probability in [0, 1]\n     * @param geneLength positive logical bit count\n     * @param adaptiveEnabled whether to amplify the rate stochastically\n     * @throws IllegalArgumentException for invalid rate or length\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "ordinal": 6,
+    "before": "/**\n     * Stores adaptive factor, initialized to {@code 1.5}.\n     */",
+    "after": "    /**\n     * Coefficient of the sampled uniform term in the multiplier, equal to 1.5.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "ordinal": 5,
+    "before": "/**\n     * The random source state used by {@code AdaptiveBitFlipMutation}.\n     */",
+    "after": "    /**\n     * Supplier for the current legacy generator or a fixed injected generator.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "ordinal": 4,
+    "before": "/**\n     * The adaptive enabled state used by {@code AdaptiveBitFlipMutation}.\n     */",
+    "after": "    /**\n     * Whether to sample one rate multiplier per mutation call with positive base rate.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "ordinal": 3,
+    "before": "/**\n     * The gene length state used by {@code AdaptiveBitFlipMutation}.\n     */",
+    "after": "    /**\n     * Logical bit count; padding bits are not mutation targets.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "ordinal": 2,
+    "before": "/**\n     * The base mutation rate state used by {@code AdaptiveBitFlipMutation}.\n     */",
+    "after": "    /**\n     * Base per-locus mutation probability before optional amplification.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java",
+    "ordinal": 1,
+    "before": "/**\n * Applies the adaptive packed-binary bit-flip policy.\n */",
+    "after": "/**\n * Samples an individual-level effective bit-flip rate when adaptation is enabled: min(1, p(1 + 1.5u)), where p is the base rate and u a uniform draw. This policy is stochastic rate amplification, not feedback from population diversity, fitness or generation count.\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 13,
+    "before": "/**\n     * Updates individual.\n     * \n     * @param individual the individual supplied to this operation\n     * @param gene the gene supplied to this operation\n     */",
+    "after": "    /**\n     * Assigns the genome and zero cached fitness and marks the fixture individual clean.\n     * @param individual existing fixture slot\n     * @param gene packed genome\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 12,
+    "before": "/**\n     * Parents. The implementation returns {@code population}.\n     * \n     * @param geneLength the gene length supplied to this operation\n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @return {@code population}\n     */",
+    "after": "    /**\n     * Creates two clean parental slots with prescribed genomes.\n     * @param geneLength logical chromosome size\n     * @param first first packed genome\n     * @param second second packed genome\n     * @return initialized two-slot population\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 11,
+    "before": "/**\n     * Splice first then second. The implementation returns {@code child}.\n     * \n     * @param cut the cut supplied to this operation\n     * @param head the head supplied to this operation\n     * @param tail the tail supplied to this operation\n     * @return {@code child}\n     */",
+    "after": "    /**\n     * Independent bit-by-bit reference implementation; loci below cut come from head and remaining loci from tail.\n     * @param cut logical cut index\n     * @param head two packed byte values supplying the prefix\n     * @param tail two packed byte values supplying the suffix\n     * @return new two-byte canonical genome\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 10,
+    "before": "/**\n     * Expected child2. The implementation returns {@code spliceFirstThenSecond(cut, new int[](255, 31), new int[](0, 0))}.\n     * \n     * @param cut the cut supplied to this operation\n     * @return {@code spliceFirstThenSecond(cut, new int[](255, 31), new int[](0, 0))}\n     */",
+    "after": "    /**\n     * Reference splice for an all-one head and all-zero tail.\n     * @param cut interior logical cut\n     * @return two packed bytes of second expected child\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 9,
+    "before": "/**\n     * Expected child1. The implementation returns {@code spliceFirstThenSecond(cut, new int[](0, 0), new int[](255, 31))}.\n     * \n     * @param cut the cut supplied to this operation\n     * @return {@code spliceFirstThenSecond(cut, new int[](0, 0), new int[](255, 31))}\n     */",
+    "after": "    /**\n     * Reference splice for an all-zero head and all-one tail.\n     * @param cut interior logical cut\n     * @return two packed bytes of first expected child\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 8,
+    "before": "/**\n     * Verifies that invalid inputs are rejected without consuming randomness. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Rejects null injected RNG and nonpositive lengths at construction, before any scripted draw is consumed.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 7,
+    "before": "/**\n     * Verifies that length two and boundary cuts use exact valid scripted values. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks N=2 bound 1 and the lowest and highest valid 13-bit interior cuts using exact expected byte arrays.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 6,
+    "before": "/**\n     * Verifies that singleton length returns unchanged clean offspring without draws. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * For N=1 requires unchanged detached offspring, zero integer and double draws, and a clean first child.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 5,
+    "before": "/**\n     * Verifies that legacy constructor resolves global generator when crossover runs. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Constructs a legacy operator before reseeding. Independently draws the cut with StatefulRandom for seeds 7 and 8 and compares both offspring and exact post-call global state.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 4,
+    "before": "/**\n     * Verifies that injected path ignores global generator state. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Repeats the scripted cut under two global seeds; requires identical offspring and unchanged global RNG snapshots, restoring original global state in finally.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 3,
+    "before": "/**\n     * Verifies that injected generator determines cut offspring and draw consumption. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * For complementary 13-bit parents and bounded draw 4 (cut 5), requires offspring E0 1F and 1F 00, one integer draw of bound 12 and no doubles. Checks parents unchanged, children detached and dirty, and zero padding.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 2,
+    "before": "/**\n     * Stores gene length, initialized to {@code 13}.\n     */",
+    "after": "    /**\n     * Thirteen logical bits span two bytes with three unused high bits.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java",
+    "ordinal": 1,
+    "before": "/**\n * Regression fixture for one point crossover rng. The test methods specify the expected behavior and failure cases.\n */",
+    "after": "/**\n * Deterministic regression fixture for packed one-point crossover. Checks exact offspring bytes, legal cut bounds, random draw counts, detached storage, cached evaluation state, and global versus injected generator isolation.\n */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 12,
+    "before": "/**\n     * Updates individual.\n     * \n     * @param individual the individual supplied to this operation\n     * @param gene the gene supplied to this operation\n     */",
+    "after": "    /**\n     * Assigns fixture genome and zero cached fitness, then marks the individual clean.\n     * @param individual existing fixture slot\n     * @param gene packed genome\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 11,
+    "before": "/**\n     * Parents. The implementation returns {@code population}.\n     * \n     * @param geneLength the gene length supplied to this operation\n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @return {@code population}\n     */",
+    "after": "    /**\n     * Creates two clean fixture parents with the supplied genome bytes.\n     * @param geneLength logical bit count\n     * @param first first genome\n     * @param second second genome\n     * @return two-slot population\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 10,
+    "before": "/**\n     * Child gene. The implementation returns {@code child}.\n     * \n     * @param head the head supplied to this operation\n     * @param tail the tail supplied to this operation\n     * @param fromTail the from tail supplied to this operation\n     * @return {@code child}\n     */",
+    "after": "    /**\n     * Independent per-locus reference assembly selecting the source from a supplied boolean swap mask.\n     * @param head original first source bytes\n     * @param tail alternate source bytes\n     * @param fromTail true where the alternate source is used\n     * @return canonical two-byte child genome\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 9,
+    "before": "/**\n     * Verifies that legacy constructor resolves global generator when crossover runs. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Constructs the legacy operator once, reseeds before each use, independently builds a swap mask for seeds 7 and 8, and compares both offspring and complete global random state.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 8,
+    "before": "/**\n     * Verifies that injected path ignores global generator state. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Repeats the same scripted crossover under two different global seeds. Asserts the global snapshot is unchanged and first offspring bytes match both expected values and each other; restores original state.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 7,
+    "before": "/**\n     * Verifies that invalid inputs are rejected without consuming randomness. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Checks null RNG and nonpositive lengths are rejected at construction without consuming scripted draws.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 6,
+    "before": "/**\n     * Verifies that identical parents still consume one draw per bit. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Requires all 13 double draws even for identical parents and no integer draws; both output genomes remain unchanged.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 5,
+    "before": "/**\n     * Verifies that draw equal to half retains the bit. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Uses one-bit complementary parents and a draw of exactly 0.5; asserts no bit exchange and one double consumed.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 4,
+    "before": "/**\n     * Verifies that injected generator determines swaps offspring and draw consumption. The assertions below define the regression oracle.\n     */",
+    "after": "    /**\n     * Uses complementary 13-bit parents and the fixed script to require children 55 15 and AA 0A, 13 double draws and no integers. Checks unchanged clean parents, detached offspring storage, dirty children and zero padding.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 3,
+    "before": "/**\n     * Stores script, initialized to {@code (0.1, 0.9, 0.49, 0.5, 0.0, 0.999, 0.25, 0.75, 0.1, 0.6, 0.2, 0.8, 0.3)}.\n     */",
+    "after": "    /**\n     * Scripted per-locus doubles spanning both sides of 0.5, including exact equality and zero.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 2,
+    "before": "/**\n     * Stores gene length, initialized to {@code 13}.\n     */",
+    "after": "    /**\n     * Thirteen logical bits in two bytes with three unused high bits.\n     */"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java",
+    "ordinal": 1,
+    "before": "/**\n * Regression fixture for uniform crossover rng. The test methods specify the expected behavior and failure cases.\n */",
+    "after": "/**\n * Regression fixture for packed uniform crossover. Checks strict probability boundary, draw accounting, parent isolation, detached storage, canonical padding and reproducible global and injected streams.\n */"
+  }
+]

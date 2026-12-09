@@ -9,8 +9,14 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Tests allele-level convergence, majority frequency, disabled and empty analysis, configuration validation and fitness-stagnation termination separately.
+ */
 class ConvergenceCheckerTest {
 
+    /**
+     * For three specified eight-bit genomes requires exactly one fixed and one converged locus, with bias in the unit interval.
+     */
     @Test
     void analyze_ShouldIdentifyLostAndConvergedBits() {
         // Bit 0 is fixed at 1; each other bit occurs as both 0 and 1.
@@ -27,6 +33,9 @@ class ConvergenceCheckerTest {
         assertThat(checker.getBias()).isBetween(0.0, 1.0);
     }
 
+    /**
+     * For three identical all-one genomes requires eight lost and eight converged loci and bias one.
+     */
     @Test
     void analyze_ShouldHandleFullyConvergedPopulation() {
         byte[] gene = {(byte) 0b11111111}; // All bits 1
@@ -40,6 +49,9 @@ class ConvergenceCheckerTest {
         assertThat(checker.getBias()).isEqualTo(1.0);
     }
 
+    /**
+     * For complementary all-zero and all-one genomes requires no lost or converged loci and majority frequency 0.5.
+     */
     @Test
     void analyze_ShouldHandleNoConvergence() {
         byte[] gene1 = {(byte) 0b00000000};
@@ -54,6 +66,9 @@ class ConvergenceCheckerTest {
         assertThat(checker.getBias()).isEqualTo(0.5);
     }
 
+    /**
+     * Disables analysis on identical members and requires zero lost/converged counts and zero bias.
+     */
     @Test
     void analyze_ShouldSkipIfDisabled() {
         byte[] gene = {(byte) 0b11111111};
@@ -67,6 +82,9 @@ class ConvergenceCheckerTest {
         assertThat(checker.getBias()).isEqualTo(0.0);
     }
 
+    /**
+     * Requires empty-population metrics zero and 128 lost loci for two identical 128-bit zero genomes.
+     */
     @Test
     void analyze_ShouldHandleEdgeCases() {
         // An empty population has no measured or converged loci.
@@ -85,6 +103,9 @@ class ConvergenceCheckerTest {
         assertThat(largeChecker.getLostBits()).isEqualTo(128);
     }
 
+    /**
+     * Requires a nine-bit checker to reject a one-byte member, with diagnostic identifying configured width.
+     */
     @Test
     void analyzeRejectsPopulationWithGenesShorterThanConfiguredLength() {
         Population population = SimplePopulationMaker.createPopulationWithGenes(
@@ -96,6 +117,9 @@ class ConvergenceCheckerTest {
                 .hasMessageContaining("configured gene length 9");
     }
 
+    /**
+     * Rejects zero logical width, negative few threshold and negative minimum generations.
+     */
     @Test
     void constructorRejectsInvalidConfiguration() {
         assertThatThrownBy(() -> new ConvergenceChecker(0, 0, true, 0))
@@ -109,6 +133,9 @@ class ConvergenceCheckerTest {
                 .hasMessageContaining("Minimum generations");
     }
 
+    /**
+     * Requires null-population rejection with population diagnostic.
+     */
     @Test
     void analyzeRejectsNullPopulation() {
         ConvergenceChecker checker = new ConvergenceChecker(8, 0, true, 0);
@@ -118,6 +145,9 @@ class ConvergenceCheckerTest {
                 .hasMessageContaining("Population");
     }
 
+    /**
+     * With constant fitness and threshold two stagnant generations requires false at generations zero and one, true at two; zero stagnation limit disables this termination path.
+     */
     @Test
     void configuredStagnationThresholdControlsConvergenceAndZeroDisablesIt() {
         Population population = SimplePopulationMaker.createPopulationWithGenes(
@@ -132,6 +162,9 @@ class ConvergenceCheckerTest {
         assertThat(disabled.hasConverged(population, 10)).isFalse();
     }
 
+    /**
+     * Rejects negative or NaN fitness threshold, negative stagnation limit, negative generation, null population and nonfinite fitness.
+     */
     @Test
     void rejectsInvalidThresholdsGenerationsAndPopulationFitness() {
         assertThatThrownBy(() -> new ConvergenceChecker(8, 0, true, 0, -0.1, 1))

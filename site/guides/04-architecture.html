@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Rafael Padron"><meta name="description" content="JSGA documentation by Rafael Padron"><title>Architecture and developer guide | JSGA</title><link rel="stylesheet" href="../style.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="topbar"><div class="topbar-inner"><a href="../index.html" class="brand"><span class="brand-mark" aria-hidden="true">J·G</span><span><strong>JSGA</strong><small>Documentation · By Rafael Padron</small></span></a><div class="top-actions"><a href="../visual-atlas.html">Visual atlas</a><a href="../../api/public/index.html">JavaDoc</a><button type="button" id="theme-toggle" aria-pressed="false">Dark mode</button><button type="button" class="mobile-nav" id="nav-toggle" aria-controls="navigation" aria-expanded="false">Menu</button></div></div></header><div class="layout"><nav id="navigation" class="sidebar" aria-label="Documentation navigation" data-collapsed="true"><p class="side-label">Explore</p><a href="../index.html">Overview</a><a href="../visual-atlas.html">Visual atlas</a><a href="01-getting-started.html">Getting started</a><p class="side-label">Verification &amp; research</p><a href="09-verification-research-center.html">Research center</a><a href="10-scientific-study-register.html">Scientific experiment register</a><a href="11-software-engineering-verification.html">Software engineering tests</a><a href="12-java-test-catalog.html">Complete test catalog</a><a href="13-verification-history.html">Development history</a><a href="14-native-instrumentation-evidence.html">Native research</a><p class="side-label">Learn JSGA</p><a href="02-user-guide.html">Concepts and usage</a><a href="03-problems-and-examples.html">Problems and examples</a><a href="07-advanced-examples.html">Advanced examples</a><a href="08-algorithm-workbook.html">Algorithm workbook</a><p class="side-label">Reference</p><a href="04-architecture.html" aria-current="page">Architecture</a><a href="05-scientific-evaluation.html">Scientific evaluation</a><a href="06-api-reference.html">API guide</a><a href="../../api/public/index.html">Public JavaDoc</a><a href="../../api/developer/index.html">Developer JavaDoc</a><a href="configuration.html">Configuration</a><a href="glossary.html">Glossary</a><a href="support-matrix.html">Support matrix</a><a href="../reference/INDEX.html">Original references</a><p class="side-label">Maintainer</p><a href="../evidence/INDEX.html">Evidence</a><a href="../maintainer/MISSING-JSGA-FEATURES-PROJECTS-MANAGER.html">Future projects</a><a href="../maintainer/PUBLICATION-PREPARATION.html">Publication preparation</a><a href="../maintainer/STEP3-STATUS.html">Review status</a><div class="side-note">Private working edition<br>Phase 12 · Documentation only<br>Public distribution not authorized</div><a href="../../api/test/index.html">Test JavaDoc</a></nav><main id="main"><p class="crumb"><a href="../index.html">JSGA documentation</a> / Architecture and developer guide</p><section aria-label="Documentation search" class="search"><label for="q">Search the guides and maintainer documents</label><input autocomplete="off" id="q" placeholder="e.g. mutation, restart, selection" type="search"/><p aria-live="polite" id="summary" role="status"></p><ul id="results"></ul><noscript>Search requires JavaScript; navigation links remain available.</noscript></section><article class="page-content"><h1 id="architecture-and-developer-guide">Architecture and developer guide</h1><p class="byline">By Rafael Padron</p>
+<p><a href="../index.html">Home</a> · <a href="03-problems-and-examples.html">Previous</a> · <a href="05-scientific-evaluation.html">Next</a></p>
+<h2 id="origins-and-architectural-decision">Origins and architectural decision</h2><figure class="figure"><img alt="Two native Java execution paths. Conceptual architecture, not an assertion that the packed and typed engines share the same implementation." loading="lazy" src="../assets/architecture.svg"/><figcaption><strong>Two native Java execution paths</strong>Conceptual architecture, not an assertion that the packed and typed engines share the same implementation.<span class="figure-source"><a href="04-architecture.html">Source / underlying documentation</a> · <a href="../assets/architecture.svg">Open vector figure</a></span></figcaption></figure>
+<p>JSGA preserves a GAucsd-derived packed-binary line and separately develops native Java typed optimization capabilities inspired by GAlib's design. GAucsd (GENESIS lineage, Grefenstette and Schraudolph) motivated the binary simulator and its scientific instrumentation. GAlib influenced representation, operator and policy extensibility. This is a conceptual and historical lineage, not a claim that JSGA embeds GAlib C++ or that original GAucsd C behavior is fully equivalent. The original source and license/reference review remain necessary for public distribution. See the <a href="../reference/INDEX.html">historical references index</a>.</p>
+<div class="code-wrap"><div class="code-tools"><span>TEXT</span><button aria-label="Copy code snippet" class="copy-code" type="button">Copy</button></div><pre><code class="language-text">properties file ──&gt; MainSimulator ──&gt; packed population, raw/adjusted fitness
+                         │               ├─ selection, gap, recombination
+                         │               ├─ elitism, diversity, measurement
+                         │               └─ DPE, schema, checkpoint, reports
+                         └─ supported special packed modes
+                            ├─ DeterministicCrowding
+                            └─ PersistentIslandRunner + own checkpoint
+
+Java caller ──&gt; GeneticAlgorithm ──&gt; OptimizationProblem&lt;S&gt;
+                     │                   ├─ immutable candidate / raw objective
+                     ├─ prepared ParentSelection / ParentSampler
+                     ├─ CrossoverOperator + MutationOperator
+                     ├─ ReplacementPolicy&lt;S&gt; (operates on evaluated slots)
+                     └─ ObjectiveStatistics + OptimizationResult&lt;S&gt;
+</code></pre></div>
+<p>The replacement policy operates on evaluated slots. Neither runner is implemented by wrapping the other. Keep specialized semantics where they differ; share concepts only when equivalence is demonstrated. The typed representation objects are opt-in and do not silently change legacy list APIs.</p>
+<h2 id="package-responsibilities-and-traceability">Package responsibilities and traceability</h2>
+<p>All paths below are relative to <code>src/main/java/com/rafaelgpq/jsga/</code>. Corresponding test families live under <code>src/test/java/com/rafaelgpq/jsga/</code>; see <a href="../../documentation/maintainer/SOURCE-INVENTORY.tsv">complete file inventory</a> for every path and digest.</p>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Module</th>
+<th scope="col">Responsibility and key classes</th>
+<th scope="col">Verification focus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Root</td>
+<td><code>MainSimulator</code>, <code>PersistentIslandRunner</code>, <code>PersistentIslandCheckpoint</code></td>
+<td>Configuration integration, isolation, packed mode replay</td>
+</tr>
+<tr>
+<td><code>config</code>, <code>init</code>, <code>model</code></td>
+<td>Parse inputs, configure flags, construct/initialize individuals and populations</td>
+<td>Invalid settings, manual/random initialization, genome ownership</td>
+</tr>
+<tr>
+<td><code>core</code>, <code>recombine.*</code>, <code>selection</code>, <code>elitism</code></td>
+<td>Packed genetic pipeline, selectors, gap and survivor preservation</td>
+<td>Scripted RNG, logical-bit boundaries, tie/gap rules</td>
+</tr>
+<tr>
+<td><code>evaluation</code>, <code>problem</code></td>
+<td>Packed objective interfaces, evaluation caching and raw/adjusted scores</td>
+<td>Dirty flags, cached fitness, evaluation ledger</td>
+</tr>
+<tr>
+<td><code>dpe</code>, <code>util</code></td>
+<td>Dynamic Parameter Encoding, Gray/binary conversion, reporting helpers</td>
+<td>Segment arithmetic, configuration, RNG and golden Sphere</td>
+</tr>
+<tr>
+<td><code>measure</code>, <code>schema</code>, <code>analysis</code>, <code>track</code>, <code>report</code></td>
+<td>Statistics, schema counts, stopping, best archive, reporting</td>
+<td>Numeric/semantic oracles, file format, historical incumbent</td>
+</tr>
+<tr>
+<td><code>random</code>, <code>checkpoint</code></td>
+<td>Run-scoped RNG and supported serialization/restart</td>
+<td>State isolation, next sequence, malformed checkpoint rejection</td>
+</tr>
+<tr>
+<td><code>diversity</code></td>
+<td>Immigrants, consensus replacement, fitness sharing, transient islands, deterministic crowding</td>
+<td>Hamming distance, pairing, migration, diversity state</td>
+</tr>
+<tr>
+<td><code>optimization</code></td>
+<td>Generic engine, immutable result/settings, objective direction and evaluated slots</td>
+<td>Evaluation budget, operator contracts, observations, objective sign</td>
+</tr>
+<tr>
+<td><code>optimization.selection</code>, <code>.replacement</code>, <code>.statistics</code></td>
+<td>Prepared mating, survivor strategy, raw snapshot statistics</td>
+<td>Prepared pick counts, deterministic ties, no implicit objective calls</td>
+</tr>
+<tr>
+<td><code>representation</code>, <code>optimization.operator.permutation</code></td>
+<td>Immutable permutation, finite vector, bounded assignment, OX/PMX/swap</td>
+<td>Domain invariants, defensive copies, compatible operator inputs</td>
+</tr>
+<tr>
+<td><code>optimization.problems</code></td>
+<td>Example objective, representation and variation definitions</td>
+<td>Exhaustive oracles on small cases, feasibility, tolerance, consumer parity</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="design-contracts">Design contracts</h2>
+<p><code>OptimizationProblem&lt;S&gt;</code> supplies name, random solution, evaluate, crossover, mutate, objective direction and solved predicate. Returning mutable solutions that later change breaks the cached-score association. The runner cannot make an arbitrary generic object immutable. <code>EvaluatedSolution&lt;S&gt;</code> is a record holding a reference and a finite raw score. Replacement must return exactly N supplied evaluated wrappers by identity, not manufactured wrappers with plausible scores. Population slots may repeat. Result direction and ties follow explicit comparisons, not value equality of records.</p>
+<p><code>ParentSelection.prepare</code> consumes an immutable raw-score snapshot and a pick budget. It produces a sampler, not a population. Operators receive the run-owned RNG. Reproducibility and run isolation depend on callers not keeping global mutable state. There is no blanket thread-safety guarantee for arbitrary user problems, listeners or policies. The observer executes synchronously on the calling thread; expensive observation or local search can affect measured runtime even if direct-evaluation counts remain fixed.</p>
+<p>Packed individuals can be changed by genetic operators and use dirty state to decide when evaluation is required. Byte padding does not represent extra logical alleles. Packed generation/measurement semantics, DPE and restart have explicit restrictions. Avoid refactoring these into the generic path without preserving observable behavior and reproducibility.</p>
+<h2 id="development-and-quality-practices">Development and quality practices</h2>
+<p>Keep domain invariants in the type or component that owns them. Add small interfaces only when a real caller requires the contract. Prefer immutable results and dependency injection of RNG/strategies. Apply DRY to identical semantics, not merely similarly named algorithms. Keep public contracts stable; favor composition over unnecessary inheritance. Use unit tests for deterministic small oracles, integration tests for pipeline ordering and persistence, external-JAR consumers for library usability, coverage as a gate rather than proof, and measured evidence before optimization. Never weaken assertions to pass a build. Changes to JavaDoc must not change executable Java semantics.</p>
+<h2 id="what-was-done-and-what-it-implies">What was done and what it implies</h2>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Historical work</th>
+<th scope="col">Resulting capability or decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compatibility specification, selector corrections and golden fixtures (0A,1,0B)</td>
+<td>Preserve characterized binary behavior; explicitly classify unverified C equivalence.</td>
+</tr>
+<tr>
+<td>Run-owned randomness and replay (2)</td>
+<td>Seeded, isolated supported execution and stateful packed restart.</td>
+</tr>
+<tr>
+<td>Generic contracts (3), permutation family (4), problem reuse (5)</td>
+<td>Typed native Java API, explicit direction and reusable operators with domain boundaries.</td>
+</tr>
+<tr>
+<td>Shared semantics (6), survivor policies (7)</td>
+<td>Direct evaluation ledger, observation contracts, generational and steady-state replacement.</td>
+</tr>
+<tr>
+<td>Representation families (8)</td>
+<td>Opt-in immutable real-vector and integer-assignment adapters alongside list variants.</td>
+</tr>
+<tr>
+<td>Diversity and islands (9)</td>
+<td>Distinct consensus, deterministic crowding, transient and persistent island concepts; scoped integration.</td>
+</tr>
+<tr>
+<td>Private release validation (10)</td>
+<td>Pinned build, accepted tests/coverage and private artifacts; public rights gate remains open.</td>
+</tr>
+<tr>
+<td>Verification and optimization research (11)</td>
+<td>Reproducible exploratory studies, validated research candidate and native offline evidence; no qualified speedup adopted. The production baseline remains unchanged.</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are historical dispositions, not a claim that every planned feature in an older phase report was implemented. Historical sources are indexed separately; <a href="support-matrix.html">support matrix</a> controls what documentation may advertise.</p>
+</article><footer class="page-footer"><span><strong>JSGA · By Rafael Padron</strong><br>Private documentation · Frozen implementation</span><a href="../maintainer/STEP3-STATUS.html">Review status & limitations</a></footer></main><aside class="outline" aria-label="Page outline"><nav aria-label="On this page" class="toc"><strong>On this page</strong><ul><li><a href="#origins-and-architectural-decision">Origins and architectural decision</a></li><li><a href="#package-responsibilities-and-traceability">Package responsibilities and traceability</a></li><li><a href="#design-contracts">Design contracts</a></li><li><a href="#development-and-quality-practices">Development and quality practices</a></li><li><a href="#what-was-done-and-what-it-implies">What was done and what it implies</a></li></ul></nav><p class="outline-note">Read the examples alongside the source and API contracts.</p></aside></div><script src="../search-index.js"></script><script src="../search.js"></script><script src="../ui.js"></script></body></html>

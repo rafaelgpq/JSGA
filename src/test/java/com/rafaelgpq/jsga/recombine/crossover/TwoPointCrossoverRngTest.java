@@ -15,10 +15,19 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Exact packed two-point crossover regression with scripted boundaries, padding, parent ownership and stream isolation.
+ */
 class TwoPointCrossoverRngTest {
 
+    /**
+     * Thirteen logical bits, requiring two bytes with three unused bits.
+     */
     private static final int GENE_LENGTH = 13;
 
+    /**
+     * Checks literal segment exchange, bounds and two integer draws on distinct parent genomes, without modifying parents.
+     */
     @Test
     void injectedGeneratorDeterminesSegmentOffspringAndDrawConsumption() {
         Population parents = parents(GENE_LENGTH, new byte[]{0x00, 0x00}, new byte[]{(byte) 0xff, 0x1f});
@@ -47,6 +56,9 @@ class TwoPointCrossoverRngTest {
         assertThat(children[1].getGene()[1] & 0b11100000).isZero();
     }
 
+    /**
+     * Checks reversed and equal raw draw mappings produce the expected ordered segment without resampling.
+     */
     @Test
     void reversedAndEqualRawDrawsMapToTheSameOrderedSegment() {
         // x2 < x1: segment is [2, 6)
@@ -68,6 +80,9 @@ class TwoPointCrossoverRngTest {
         assertThat(equalChildren[1].getGene()).containsExactly((byte) 0xef, (byte) 0x1f);
     }
 
+    /**
+     * Exercises extreme endpoint cuts and one-locus crossover with exact integer bounds and two draws.
+     */
     @Test
     void endpointCutsAndSingletonUseExactBoundsAndTwoDraws() {
         Population parents = parents(GENE_LENGTH, new byte[]{0x00, 0x00}, new byte[]{(byte) 0xff, 0x1f});
@@ -95,6 +110,9 @@ class TwoPointCrossoverRngTest {
         assertThat(one[1].getGene()).containsExactly((byte) 0b1);
     }
 
+    /**
+     * Rejects null streams, invalid lengths and malformed parents before consuming randomness.
+     */
     @Test
     void invalidInputsAreRejectedWithoutConsumingRandomness() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0], new int[]{0, 0});
@@ -110,6 +128,9 @@ class TwoPointCrossoverRngTest {
         random.assertDoubleConsumption(0);
     }
 
+    /**
+     * Runs the injected path under different global seeds, compares offspring and checks global state isolation; restores prior global state.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void injectedPathIgnoresGlobalGeneratorState() {
@@ -135,6 +156,9 @@ class TwoPointCrossoverRngTest {
         assertThat(firstGenes.get(0)).containsExactly(firstGenes.get(1));
     }
 
+    /**
+     * Creates a legacy operator before reseeding and compares each subsequent run against an independent seeded stream.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void legacyConstructorResolvesGlobalGeneratorWhenCrossoverRuns() {
@@ -169,6 +193,14 @@ class TwoPointCrossoverRngTest {
         }
     }
 
+    /**
+     * Constructs an independent bitwise oracle selecting the tail source only for matching logical indices.
+     * @param geneLength logical width
+     * @param head first source bytes
+     * @param tail second source bytes
+     * @param fromTail source-selection predicate
+     * @return packed expected offspring
+     */
     static byte[] childGene(int geneLength, byte[] head, byte[] tail, java.util.function.IntPredicate fromTail) {
         byte[] child = new byte[(geneLength + 7) / 8];
         for (int bit = 0; bit < geneLength; bit++) {
@@ -179,6 +211,13 @@ class TwoPointCrossoverRngTest {
         return child;
     }
 
+    /**
+     * Creates a two-member population with the supplied packed genomes.
+     * @param geneLength logical width
+     * @param first first genome
+     * @param second second genome
+     * @return parent fixture
+     */
     private static Population parents(int geneLength, byte[] first, byte[] second) {
         Population population = PopulationFactory.create(2, geneLength);
         setIndividual(population.get(0), first);
@@ -186,6 +225,11 @@ class TwoPointCrossoverRngTest {
         return population;
     }
 
+    /**
+     * Assigns genome and clean zero fitness for a parent.
+     * @param individual fixture member
+     * @param gene packed bytes
+     */
     private static void setIndividual(Individual individual, byte[] gene) {
         individual.setGene(gene);
         individual.setFitness(0.0);

@@ -1,0 +1,4 @@
+generation=0 evaluations=10 populationBest=-69
+generation=1 evaluations=19 populationBest=-73
+generation=2 evaluations=28 populationBest=-74
+final evaluations=28 reason=EVALUATION_BUDGET

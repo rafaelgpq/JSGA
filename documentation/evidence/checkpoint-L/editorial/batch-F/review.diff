@@ -1,0 +1,807 @@
+--- a/src/main/java/com/rafaelgpq/jsga/track/BestSetManager.java
++++ b/src/main/java/com/rafaelgpq/jsga/track/BestSetManager.java
+@@ -9,29 +9,28 @@
+ import java.util.Objects;
+ 
+ /**
+- * Manages a ranked archive of best-performing individuals.
++ * Bounded archive of candidates ranked by ascending cached fitness (minimization). Candidates are cloned when admitted; optional duplicate suppression compares complete packed genome bytes, not fitness or logical phenotype. This archive does not reevaluate candidates and is not thread-safe.
+  */
+ public class BestSetManager {
+ 
+     /**
+-     * The savesize state used by {@code BestSetManager}.
++     * Maximum number of retained entries; strictly positive.
+      */
+     private final int savesize;
+     /**
+-     * The allow duplicates state used by {@code BestSetManager}.
++     * Whether identical packed genomes can occupy multiple archive slots.
+      */
+     private final boolean allowDuplicates;
+     /**
+-     * The best set state used by {@code BestSetManager}.
++     * Mutable internal collection of admitted candidate clones and their discovery metadata; sorted only when queried.
+      */
+     private final List<TrackedIndividual> bestSet = new ArrayList<>();
+ 
+     /**
+-     * Constructs {@code BestSetManager} from {@code savesize}, {@code allowDuplicates}. Stores {@code savesize}, {@code allowDuplicates}.
+-     * 
+-     * @param savesize the savesize supplied to this operation
+-     * @param allowDuplicates the allow duplicates supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Save size must be greater than zero.
++     * Creates an empty bounded archive.
++     * @param savesize maximum positive entry count
++     * @param allowDuplicates true to permit repeated genome bytes
++     * @throws IllegalArgumentException if savesize is nonpositive
+      */
+     public BestSetManager(int savesize, boolean allowDuplicates) {
+         if (savesize <= 0) {
+@@ -42,12 +41,12 @@
+     }
+ 
+     /**
+-     * Try save.
+-     * 
+-     * @param candidate the candidate supplied to this operation
+-     * @param generation the generation supplied to this operation
+-     * @param trialCount the trial count supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Candidate fitness must be finite.
++     * Validates finite cached fitness and nonnegative discovery metadata. When duplicates are forbidden, an already represented byte sequence is ignored even if its fitness changed. Admits a clone if space remains; otherwise replaces a worst entry only on strict fitness improvement. Does not evaluate or modify the candidate.
++     * @param candidate nonnull candidate with finite cached fitness
++     * @param generation nonnegative discovery generation
++     * @param trialCount nonnegative discovery trial count
++     * @throws NullPointerException if candidate is null
++     * @throws IllegalArgumentException if fitness is nonfinite or metadata is negative
+      */
+     public void trySave(Individual candidate, int generation, long trialCount) {
+         Objects.requireNonNull(candidate, "Candidate individual must not be null.");
+@@ -77,9 +76,8 @@
+     }
+ 
+     /**
+-     * Returns best set. The implementation returns {@code Collections.unmodifiableList(ranked)}.
+-     * 
+-     * @return {@code Collections.unmodifiableList(ranked)}
++     * Returns a new structurally unmodifiable list sorted from lowest to highest cached fitness. Entries and their mutable individuals are shared with the archive, so callers must not mutate them if they want to preserve archive invariants.
++     * @return ranked shallow snapshot of tracked entries
+      */
+     public List<TrackedIndividual> getBestSet() {
+         List<TrackedIndividual> ranked = new ArrayList<>(bestSet);
+@@ -88,11 +86,10 @@
+     }
+ 
+     /**
+-     * Same gene.
+-     * 
+-     * @param a the a supplied to this operation
+-     * @param b the b supplied to this operation
+-     * @return true if the tested condition holds; otherwise false
++     * Compares the entire packed storage arrays, including padding bytes; unequal storage lengths cannot match.
++     * @param a first candidate
++     * @param b second candidate
++     * @return true when their genome bytes are identical
+      */
+     private boolean sameGene(Individual a, Individual b) {
+         byte[] g1 = a.getGene();
+@@ -105,28 +102,27 @@
+     }
+ 
+     /**
+-     * Supporting class for {@code BestSetManager}: tracked individual.
++     * Discovery metadata associated with an archived candidate. Public final fields fix the references and counters, not the mutable state of the referenced individual.
+      */
+     public static class TrackedIndividual {
+         /**
+-         * The individual state used by {@code TrackedIndividual}.
++         * Candidate reference supplied to this entry; archive admission supplies a clone.
+          */
+         public final Individual individual;
+         /**
+-         * The generation state used by {@code TrackedIndividual}.
++         * Generation at which the candidate was admitted.
+          */
+         public final int generation;
+         /**
+-         * The trial number state used by {@code TrackedIndividual}.
++         * Trial counter at which the candidate was admitted.
+          */
+         public final long trialNumber;
+ 
+         /**
+-         * Constructs {@code TrackedIndividual} from {@code individual}, {@code generation}, {@code trialNumber}. Stores {@code individual}, {@code generation}, {@code trialNumber}.
+-         * 
+-         * @param individual the individual supplied to this operation
+-         * @param generation the generation supplied to this operation
+-         * @param trialNumber the trial number supplied to this operation
++         * Stores the supplied individual reference and metadata directly, without cloning or validation. Use the enclosing archive for validated admission.
++         * @param individual candidate reference
++         * @param generation recorded discovery generation
++         * @param trialNumber recorded trial count
+          */
+         public TrackedIndividual(Individual individual, int generation, long trialNumber) {
+             this.individual = individual;
+--- a/src/main/java/com/rafaelgpq/jsga/track/StatisticsTracker.java
++++ b/src/main/java/com/rafaelgpq/jsga/track/StatisticsTracker.java
+@@ -3,59 +3,52 @@
+ import com.rafaelgpq.jsga.model.Individual;
+ 
+ /**
+- * Optional statistics and best-tracking interface (stub).
++ * Optional observation hooks for the packed genetic algorithm. Trial counting, best tracking, accumulated online and offline statistics, archival hooks and output hooks are separate operations. Implementations may disable any hooks; this is not the persistent-island checkpoint contract.
+  */
+ public interface StatisticsTracker {
+     /**
+-     * Increment trials.
++     * Records one trial in implementations that maintain a trial counter; does not itself evaluate an objective.
+      */
+     void incrementTrials();
+     /**
+-     * Update best.
+-     * 
+-     * @param fitness the fitness supplied to this operation
++     * Offers a fitness value to the best-value tracker.
++     * @param fitness observed fitness, interpreted by the implementation
+      */
+     void updateBest(double fitness);
+     /**
+-     * Returns best.
+-     * 
+-     * @return the result of this operation
++     * Retrieves the tracked best value or the implementation's disabled-state sentinel.
++     * @return tracked best value
+      */
+     double getBest();
+     /**
+-     * Accumulate on sum.
+-     * 
+-     * @param fitness the fitness supplied to this operation
++     * Offers one online-performance contribution; normalization is not specified by the interface.
++     * @param fitness contribution to the online sum
+      */
+     void accumulateOnSum(double fitness);
+     /**
+-     * Accumulate off sum.
+-     * 
+-     * @param best the best supplied to this operation
++     * Offers one offline-performance contribution, normally a best-so-far value.
++     * @param best contribution to the offline sum
+      */
+     void accumulateOffSum(double best);
+ 
+     /**
+-     * Should save best.
+-     * 
+-     * @return true if the tested condition holds; otherwise false
++     * Reports whether the implementation requests the candidate-saving hook.
++     * @return true if saving is enabled or requested
+      */
+     boolean shouldSaveBest();
+     /**
+-     * Save best.
+-     * 
+-     * @param individual the individual supplied to this operation
++     * Offers a candidate to the optional best-solution archival hook.
++     * @param individual candidate to save, subject to implementation policy
+      */
+     void saveBest(Individual individual);
+ 
+     /**
+-     * Should dump.
+-     * 
+-     * @return true if the tested condition holds; otherwise false
++     * Reports whether the implementation requests its output hook.
++     * @return true when a dump is requested
+      */
+     boolean shouldDump();
+     /**
+-     * Dump checkpoint.
++     * Invokes the optional statistics-output hook; it need not save sufficient state to restart evolution.
+      */
+     void dumpCheckpoint();
+ }--- a/src/main/java/com/rafaelgpq/jsga/track/impl/BasicStatsTracker.java
++++ b/src/main/java/com/rafaelgpq/jsga/track/impl/BasicStatsTracker.java
+@@ -8,40 +8,39 @@
+ import java.io.PrintWriter;
+ 
+ /**
+- * Tracks basic GA performance statistics and logs them to a CSV file.
++ * Accumulates caller-supplied packed-GA statistics and optionally writes CSV snapshots. Best fitness is minimized; online and offline values are cumulative sums, not averages. No objective is evaluated here. Despite the dumpCheckpoint name, its CSV is not a restartable genetic checkpoint. Mutable state is intended for a single run/thread.
+  */
+ public class BasicStatsTracker implements StatisticsTracker {
+ 
+     /**
+-     * Stores trial count, initialized to {@code 0}.
++     * Number of explicit trial increments, initially zero; independent of fitness updates.
+      */
+     private int trialCount = 0;
+     /**
+-     * Stores best fitness, initialized to {@code Double.POSITIVE_INFINITY}.
++     * Smallest offered fitness so far; positive infinity until a strictly smaller value is supplied.
+      */
+     private double bestFitness = Double.POSITIVE_INFINITY;
+     /**
+-     * Stores on sum, initialized to {@code 0.0}.
++     * Running sum of online fitness contributions, initially zero.
+      */
+     private double onSum = 0.0;
+     /**
+-     * Stores off sum, initialized to {@code 0.0}.
++     * Running sum of offline contributions, initially zero.
+      */
+     private double offSum = 0.0;
+     /**
+-     * The log to file state used by {@code BasicStatsTracker}.
++     * Whether CSV initialization and append operations are enabled.
+      */
+     private final boolean logToFile;
+     /**
+-     * The output file state used by {@code BasicStatsTracker}.
++     * Destination path used by the file-writing hooks when enabled.
+      */
+     private final String outputFile;
+ 
+     /**
+-     * Constructs {@code BasicStatsTracker} from {@code logToFile}, {@code outputFile}. Stores {@code logToFile}, {@code outputFile}.
+-     * 
+-     * @param logToFile the log to file supplied to this operation
+-     * @param outputFile the output file supplied to this operation
++     * Initializes counters and optionally creates or truncates the output file and writes its header. IOExceptions are reported on standard error instead of propagated; the logging flag remains unchanged.
++     * @param logToFile true to enable CSV output
++     * @param outputFile destination filename when logging is enabled
+      */
+     public BasicStatsTracker(boolean logToFile, String outputFile) {
+         this.logToFile = logToFile;
+@@ -56,7 +55,7 @@
+     }
+ 
+     /**
+-     * Increment trials.
++     * Increments the trial counter by one without changing the best fitness or sums.
+      */
+     @Override
+     public void incrementTrials() {
+@@ -64,9 +63,8 @@
+     }
+ 
+     /**
+-     * Update best.
+-     * 
+-     * @param fitness the fitness supplied to this operation
++     * Replaces the stored best only when the offered fitness is strictly smaller; equality and NaN do not improve it.
++     * @param fitness offered fitness value
+      */
+     @Override
+     public void updateBest(double fitness) {
+@@ -76,9 +74,8 @@
+     }
+ 
+     /**
+-     * Returns best. The implementation returns {@code bestFitness}.
+-     * 
+-     * @return {@code bestFitness}
++     * Returns the smallest fitness recorded by the tracker, initially positive infinity.
++     * @return current best-so-far scalar
+      */
+     @Override
+     public double getBest() {
+@@ -86,9 +83,8 @@
+     }
+ 
+     /**
+-     * Accumulate on sum.
+-     * 
+-     * @param fitness the fitness supplied to this operation
++     * Adds the contribution to the online sum using ordinary double addition, without division by trial count.
++     * @param fitness online contribution
+      */
+     @Override
+     public void accumulateOnSum(double fitness) {
+@@ -96,9 +92,8 @@
+     }
+ 
+     /**
+-     * Accumulate off sum.
+-     * 
+-     * @param fitness the fitness supplied to this operation
++     * Adds the contribution to the offline sum using ordinary double addition, without division by trial count.
++     * @param fitness offline contribution
+      */
+     @Override
+     public void accumulateOffSum(double fitness) {
+@@ -106,9 +101,8 @@
+     }
+ 
+     /**
+-     * Should save best. The implementation returns {@code false}.
+-     * 
+-     * @return {@code false}
++     * Reports that the basic tracker does not request a separate candidate archive.
++     * @return false
+      */
+     @Override
+     public boolean shouldSaveBest() {
+@@ -116,9 +110,8 @@
+     }
+ 
+     /**
+-     * Save best.
+-     * 
+-     * @param i the i supplied to this operation
++     * Does nothing; this tracker stores scalar fitness rather than candidate genomes.
++     * @param i ignored candidate reference
+      */
+     @Override
+     public void saveBest(Individual i) {
+@@ -126,9 +119,8 @@
+     }
+ 
+     /**
+-     * Should dump. The implementation returns {@code logToFile}.
+-     * 
+-     * @return {@code logToFile}
++     * Reports whether file logging was enabled at construction, not whether earlier writes succeeded.
++     * @return configured file-logging flag
+      */
+     @Override
+     public boolean shouldDump() {
+@@ -136,7 +128,7 @@
+     }
+ 
+     /**
+-     * Dump checkpoint.
++     * Appends trial count, best fitness and both sums to the configured CSV using five decimal places and the default formatting locale. Disabled logging performs no IO. IOExceptions are reported on standard error; this operation neither clears the sums nor saves restart state.
+      */
+     @Override
+     public void dumpCheckpoint() {
+--- a/src/main/java/com/rafaelgpq/jsga/track/impl/DummyStats.java
++++ b/src/main/java/com/rafaelgpq/jsga/track/impl/DummyStats.java
+@@ -4,74 +4,67 @@
+ import com.rafaelgpq.jsga.track.StatisticsTracker;
+ 
+ /**
+- * No-op implementation of the optional statistics tracker.
++ * Disabled implementation of the optional statistics hooks. It retains no counters or candidates, writes no files and returns fixed sentinel values; use it when observation is intentionally disabled.
+  */
+ public class DummyStats implements StatisticsTracker {
+ 
+     /**
+-     * Increment trials.
++     * Ignores the trial notification.
+      */
+     @Override
+     public void incrementTrials() {}
+ 
+     /**
+-     * Update best.
+-     * 
+-     * @param f the f supplied to this operation
++     * Ignores the offered fitness.
++     * @param f unused fitness
+      */
+     @Override
+     public void updateBest(double f) {}
+ 
+     /**
+-     * Returns best. The implementation returns {@code 0}.
+-     * 
+-     * @return {@code 0}
++     * Returns a fixed sentinel, not a measured objective.
++     * @return zero
+      */
+     @Override
+     public double getBest() { return 0; }
+ 
+     /**
+-     * Accumulate on sum.
+-     * 
+-     * @param f the f supplied to this operation
++     * Ignores the online contribution.
++     * @param f unused contribution
+      */
+     @Override
+     public void accumulateOnSum(double f) {}
+ 
+     /**
+-     * Accumulate off sum.
+-     * 
+-     * @param b the b supplied to this operation
++     * Ignores the offline contribution.
++     * @param b unused contribution
+      */
+     @Override
+     public void accumulateOffSum(double b) {}
+ 
+     /**
+-     * Should save best. The implementation returns {@code false}.
+-     * 
+-     * @return {@code false}
++     * Never requests candidate saving.
++     * @return false
+      */
+     @Override
+     public boolean shouldSaveBest() { return false; }
+ 
+     /**
+-     * Save best.
+-     * 
+-     * @param i the i supplied to this operation
++     * Ignores the candidate, including null.
++     * @param i unused candidate reference
+      */
+     @Override
+     public void saveBest(Individual i) {}
+ 
+     /**
+-     * Should dump. The implementation returns {@code false}.
+-     * 
+-     * @return {@code false}
++     * Never requests output.
++     * @return false
+      */
+     @Override
+     public boolean shouldDump() { return false; }
+ 
+     /**
+-     * Dump checkpoint.
++     * Performs no output or checkpoint creation.
+      */
+     @Override
+     public void dumpCheckpoint() {}
+--- a/src/main/java/com/rafaelgpq/jsga/util/RandomUtils.java
++++ b/src/main/java/com/rafaelgpq/jsga/util/RandomUtils.java
+@@ -5,84 +5,77 @@
+ import java.util.Random;
+ 
+ /**
+- * Provides utility methods for reproducible and centralized randomness.
++ * Legacy process-wide random stream used by packed-binary operations that do not receive an explicit generator. Reseeding and restoration replace the shared StatefulRandom instance. Use injected random sources for independent runs; this class does not coordinate concurrent users or guarantee isolation.
+  */
+ public class RandomUtils {
+ 
+     /**
+-     * The global random state used by {@code RandomUtils}.
++     * Current shared generator, seeded from System.nanoTime until explicitly initialized or restored.
+      */
+     private static StatefulRandom globalRandom = new StatefulRandom(System.nanoTime());
+ 
+     /**
+-     * Initialize.
+-     * 
+-     * @param seed seed used to initialize the random stream
++     * Replaces the shared generator with a new deterministic stream from the supplied seed; previously obtained Random references still point to the older instance.
++     * @param seed initial generator seed
+      */
+     public static void initialize(long seed) {
+         globalRandom = new StatefulRandom(seed);
+     }
+ 
+     /**
+-     * Next int. The implementation returns {@code globalRandom.nextInt(bound)}.
+-     * 
+-     * @param bound the bound supplied to this operation
+-     * @return {@code globalRandom.nextInt(bound)}
++     * Draws a bounded integer using the current shared stream.
++     * @param bound positive exclusive upper bound
++     * @return integer from zero (inclusive) to bound (exclusive)
++     * @throws IllegalArgumentException if bound is nonpositive
+      */
+     public static int nextInt(int bound) {
+         return globalRandom.nextInt(bound);
+     }
+ 
+     /**
+-     * Next double. The implementation returns {@code globalRandom.nextDouble()}.
+-     * 
+-     * @return {@code globalRandom.nextDouble()}
++     * Draws a uniform double from the shared stream.
++     * @return value in [0, 1)
+      */
+     public static double nextDouble() {
+         return globalRandom.nextDouble();
+     }
+ 
+     /**
+-     * Coin flip. The implementation returns {@code globalRandom.nextDouble() < probability}.
+-     * 
+-     * @param probability the probability supplied to this operation
+-     * @return {@code globalRandom.nextDouble() < probability}
++     * Consumes one uniform double and compares it strictly with the supplied threshold. No probability validation or endpoint shortcut is performed here; NaN produces false.
++     * @param probability comparison threshold, normally in [0, 1]
++     * @return true when the draw is strictly smaller than the threshold
+      */
+     public static boolean coinFlip(double probability) {
+         return globalRandom.nextDouble() < probability;
+     }
+ 
+     /**
+-     * Next gaussian. The implementation returns {@code globalRandom.nextGaussian()}.
+-     * 
+-     * @return {@code globalRandom.nextGaussian()}
++     * Draws a standard normal variate from the current generator, which may use its cached Gaussian state.
++     * @return Gaussian variate with nominal mean zero and variance one
+      */
+     public static double nextGaussian() {
+         return globalRandom.nextGaussian();
+     }
+ 
+     /**
+-     * Returns instance. The implementation returns {@code globalRandom}.
+-     * 
+-     * @return {@code globalRandom}
++     * Exposes the current mutable generator reference, not a copy or dynamically updating proxy. Calls through this reference consume that generator's state.
++     * @return current shared Random instance
+      */
+     public static Random getInstance() {
+         return globalRandom;
+     }
+ 
+     /**
+-     * Snapshot. The implementation returns {@code globalRandom.snapshot()}.
+-     * 
+-     * @return {@code globalRandom.snapshot()}
++     * Captures the current generator state, including its Gaussian cache, in a detached array.
++     * @return restorable state from StatefulRandom
+      */
+     public static long[] snapshot() {
+         return globalRandom.snapshot();
+     }
+ 
+     /**
+-     * Restore.
+-     * 
+-     * @param state the state supplied to this operation
++     * Replaces the shared generator using the supplied snapshot; callers holding the previous instance are unaffected.
++     * @param state valid StatefulRandom snapshot
+      */
+     public static void restore(long[] state) {
+         globalRandom = StatefulRandom.restore(state);
+--- a/src/main/java/com/rafaelgpq/jsga/util/MeasureUtils.java
++++ b/src/main/java/com/rafaelgpq/jsga/util/MeasureUtils.java
+@@ -7,14 +7,14 @@
+ import java.util.stream.Collectors;
+ 
+ /**
+- * Utility methods to calculate population statistics for convergence checks.
++ * Simple descriptive statistics over cached packed-population values. Genotype dominance measures complete byte-array equality, while sigma measures population fitness dispersion. These are different from per-locus convergence and sample-standard-deviation statistics in other JSGA components.
+  */
+ public class MeasureUtils {
+ 
+     /**
+-     * Calculates the bias (dominance of the most common genotype) in the population.
+-     * @param population The population to analyze.
+-     * @return A bias value between 0.0 (no bias) and 1.0 (full bias).
++     * Counts complete packed byte-array patterns and divides the largest count by population size. For a nonempty population the minimum possible value is 1/N and a uniform genotype population has value one. An empty population produces NaN (zero divided by zero). Padding bytes are included in genotype equality.
++     * @param population population whose genome arrays are inspected
++     * @return fraction occupied by the most common packed genotype, or NaN for an empty population
+      */
+     public static double calculateGeneticBias(Population population) {
+         Map<String, Long> genotypeCounts = population.getAll().stream()
+@@ -25,9 +25,9 @@
+     }
+ 
+     /**
+-     * Calculates the standard deviation (sigma) of fitness values in the population.
+-     * @param population The population to analyze.
+-     * @return The standard deviation of fitness.
++     * Computes the square root of the mean squared deviation from the arithmetic mean of cached fitness values, dividing by N rather than N-1. Returns zero for an empty population. Does not reevaluate individuals or reject nonfinite values; ordinary double arithmetic can propagate NaN or overflow.
++     * @param population population whose cached fitness is inspected
++     * @return population standard deviation, or zero for an empty population
+      */
+     public static double calculateSigma(Population population) {
+         List<Individual> individuals = population.getAll();
+--- a/src/main/java/com/rafaelgpq/jsga/util/GeneStringParser.java
++++ b/src/main/java/com/rafaelgpq/jsga/util/GeneStringParser.java
+@@ -1,15 +1,16 @@
+ package com.rafaelgpq.jsga.util;
+ 
+ /**
+- * Parses and validates gene string inputs (e.g., for testing, debugging, or user override).
++ * Converts literal binary text into unpacked boolean loci and checks binary-string syntax. This utility does not encode parameters, allocate packed genomes or validate a requested chromosome length.
+  */
+ public class GeneStringParser {
+ 
+     /**
+-     * Parses a binary string like "110101" into a boolean array.
+-     
+-     * @param bits the bits supplied to this operation
+-     * @return {@code result}
++     * Converts each character in input order into a boolean locus, with 1 mapped to true and 0 to false. An empty string produces an empty array; whitespace and other characters are rejected.
++     * @param bits nonnull binary text
++     * @return newly allocated boolean array
++     * @throws IllegalArgumentException if any character is not 0 or 1
++     * @throws NullPointerException if bits is null
+      */
+     public static boolean[] parseBinaryString(String bits) {
+         boolean[] result = new boolean[bits.length()];
+@@ -23,10 +24,10 @@
+     }
+ 
+     /**
+-     * Returns true if the input string contains only 0s and 1s.
+-     
+-     * @param input the input supplied to this operation
+-     * @return true if the tested condition holds; otherwise false
++     * Tests whether the entire input contains one or more binary digits. In contrast to parseBinaryString, empty input is not valid.
++     * @param input nonnull text to test
++     * @return true only for nonempty strings containing exclusively 0 and 1
++     * @throws NullPointerException if input is null
+      */
+     public static boolean isValidGeneString(String input) {
+         return input.matches("[01]+");
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/selection/ParentSampler.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/selection/ParentSampler.java
+@@ -3,22 +3,16 @@
+ import java.util.Random;
+ 
+ /**
+- * Lazily samples parent indices for one prepared selection round.
+- *
+- * <p>Each successful call returns one valid zero-based index and consumes the supplied {@link Random}
+- * only as the policy requires. The sampler does not retain the random source. After the prepared
+- * budget is exhausted, further calls throw {@link IllegalStateException} before drawing. Samplers are
+- * stateful and must be confined to one thread.
++ * Stateful lazy parent-index sampler for one prepared round of the generic optimizer. Each successful pick consumes one unit of the round budget and uses the supplied Random only according to the selected policy. The sampler does not retain the generator. Exhaustion is checked before drawing, and instances are confined to one thread. Distinct picks are not guaranteed: multiple offspring may share a parent.
+  */
+ @FunctionalInterface
+ public interface ParentSampler {
+ 
+     /**
+-     * Returns the next parent index.
+-     *
+-     * @param random source of randomness used by this call
+-     * @return a zero-based index into the prepared fitness list
+-     * @throws NullPointerException if {@code random} is null; the budget is not consumed
++     * Returns the next zero-based index in the original prepared fitness-list order, consuming one successful-pick allowance.
++     * @param random nonnull source of randomness for this call
++     * @return valid parent index
++     * @throws NullPointerException if random is null; the budget is not consumed
+      * @throws IllegalStateException if the prepared budget is exhausted
+      */
+     int select(Random random);
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/selection/ParentSelection.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/selection/ParentSelection.java
+@@ -4,24 +4,19 @@
+ import java.util.List;
+ 
+ /**
+- * Prepares parent-index sampling for one selection round.
+- *
+- * <p>Preparation snapshots the finite objective scores, creates an independent sampling budget,
+- * and consumes no randomness. It does not take, create, reseed, or retain a {@link java.util.Random}.
+- * The returned indices are zero-based positions in {@code fitness}.
++ * Generic optimizer strategy for preparing parent sampling independently of the evolving solution objects. Preparation snapshots finite objective scores and creates a fresh pick budget without consuming or retaining randomness. Objective direction controls ranking; individual policies determine whether and how to weight scores, how to handle ties and whether picks may repeat.
+  */
+ @FunctionalInterface
+ public interface ParentSelection {
+ 
+     /**
+-     * Prepares a sampler for one selection round.
+-     *
+-     * @param fitness finite objective scores; list order defines the returned indices
+-     * @param direction objective direction used to compare scores
+-     * @param parentCount maximum number of successful picks from the returned sampler (nonnegative)
+-     * @return a fresh, thread-confined sampler with its own budget
+-     * @throws NullPointerException if any argument or fitness element is null
+-     * @throws IllegalArgumentException if the list is empty, a score is not finite, or parentCount is negative
++     * Prepares an independent, thread-confined sampler for one selection round. Zero requested parents creates an exhausted sampler; the score list must still be nonempty and finite. Preparation makes no random draws.
++     * @param fitness finite objective scores in original population-index order
++     * @param direction minimization or maximization ordering
++     * @param parentCount maximum number of successful picks, nonnegative
++     * @return fresh sampler with an independent budget
++     * @throws NullPointerException if fitness, direction or a score is null
++     * @throws IllegalArgumentException if the score list is empty, a score is nonfinite, or parentCount is negative
+      */
+     ParentSampler prepare(List<Double> fitness, ObjectiveDirection direction, long parentCount);
+ }
+--- a/src/test/java/com/rafaelgpq/jsga/track/BestSetManagerTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/track/BestSetManagerTest.java
+@@ -8,12 +8,12 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for best set manager. The test methods specify the expected behavior and failure cases.
++ * Regression tests for bounded minimization archives. Covers duplicate suppression, ranking, strict admission capacity, recorded metadata, structural immutability of the returned list and input rejection.
+  */
+ class BestSetManagerTest {
+ 
+     /**
+-     * Verifies that retains best unique genotypes in ascending fitness order. The assertions below define the regression oracle.
++     * Offers scores 5, -3 and 1 to a two-slot unique archive, also offering a duplicate of the first genome. Requires the retained scores in exact ascending order [-3, 1], discovery generation 2 for the best entry and rejection of clear on the returned list.
+      */
+     @Test
+     void retainsBestUniqueGenotypesInAscendingFitnessOrder() {
+@@ -36,7 +36,7 @@
+     }
+ 
+     /**
+-     * Verifies that supports duplicates only when requested and validates inputs. The assertions below define the regression oracle.
++     * With duplicates enabled, requires two entries with identical genomes to be retained. Separately checks rejection of zero capacity, null candidate, NaN fitness and negative generation.
+      */
+     @Test
+     void supportsDuplicatesOnlyWhenRequestedAndValidatesInputs() {
+@@ -56,11 +56,10 @@
+     }
+ 
+     /**
+-     * Individual. The implementation returns {@code individual}.
+-     * 
+-     * @param gene the gene supplied to this operation
+-     * @param fitness the fitness supplied to this operation
+-     * @return {@code individual}
++     * Creates a clean eight-bit fixture individual with the prescribed single storage byte and cached score.
++     * @param gene integer cast to the packed byte
++     * @param fitness cached test fitness
++     * @return initialized individual
+      */
+     private static Individual individual(int gene, double fitness) {
+         Individual individual = PopulationFactory.create(1, 8).get(0);
+--- a/src/test/java/com/rafaelgpq/jsga/track/impl/BasicStatsTrackerTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/track/impl/BasicStatsTrackerTest.java
+@@ -13,20 +13,19 @@
+ import static org.assertj.core.api.Assertions.assertThat;
+ 
+ /**
+- * Regression fixture for basic stats tracker. The test methods specify the expected behavior and failure cases.
++ * Regression fixture for optional CSV statistics logging: tests scalar minimization, accumulated values, disabled-file behavior and reported IO failures. It does not test restartable genetic checkpoints.
+  */
+ class BasicStatsTrackerTest {
+ 
+     /**
+-     * The temp dir state used by {@code BasicStatsTrackerTest}.
++     * JUnit-managed temporary directory for isolated file creation.
+      */
+     @TempDir
+     Path tempDir;
+ 
+     /**
+-     * Verifies that accumulates best and writes csv rows when logging enabled. The assertions below define the regression oracle.
+-     * 
+-     * @throws Exception if the operation fails with this exception
++     * After one trial and offered fitness values 5, 3 and 4, requires best 3 and the exact CSV header and row 1,3.00000,8.00000,3.00000. Also checks output enabled and archival hook disabled.
++     * @throws Exception if temporary-file operations fail
+      */
+     @Test
+     void accumulatesBestAndWritesCsvRowsWhenLoggingEnabled() throws Exception {
+@@ -48,9 +47,8 @@
+     }
+ 
+     /**
+-     * Verifies that disabled logging does not create files or dump data. The assertions below define the regression oracle.
+-     * 
+-     * @throws Exception if the operation fails with this exception
++     * Requires disabled logging to leave the target absent while the best value still updates to -2. Exercises the no-op candidate-saving hook.
++     * @throws Exception if temporary-file operations fail
+      */
+     @Test
+     void disabledLoggingDoesNotCreateFilesOrDumpData() throws Exception {
+@@ -67,9 +65,8 @@
+     }
+ 
+     /**
+-     * Verifies that logs initialization and append failures without throwing. The assertions below define the regression oracle.
+-     * 
+-     * @throws Exception if the operation fails with this exception
++     * Uses a directory as a file destination to provoke both initialization and append failures. Captures standard error and checks both diagnostic messages; restores the original stream in finally.
++     * @throws Exception if temporary-directory or capture operations fail
+      */
+     @Test
+     void logsInitializationAndAppendFailuresWithoutThrowing() throws Exception {
+--- a/src/test/java/com/rafaelgpq/jsga/track/impl/DummyStatsTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/track/impl/DummyStatsTest.java
+@@ -5,12 +5,12 @@
+ import static org.assertj.core.api.Assertions.assertThat;
+ 
+ /**
+- * Regression fixture for dummy stats. The test methods specify the expected behavior and failure cases.
++ * Regression fixture for the disabled statistics implementation, verifying that observation calls do not activate saving or dumping and that its best-value sentinel remains zero.
+  */
+ class DummyStatsTest {
+ 
+     /**
+-     * Verifies that is aquiet no op statistics tracker. The assertions below define the regression oracle.
++     * Exercises every hook, including saving a null individual. Requires zero best value and false for both save and dump flags after all calls.
+      */
+     @Test
+     void isAQuietNoOpStatisticsTracker() {

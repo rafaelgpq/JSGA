@@ -11,11 +11,21 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Checks the nine-column generation-file contract, interoperability with report aggregation, truncation and validation.
+ */
 class GaOutputWriterTest {
 
+    /**
+     * JUnit-managed temporary directory isolating file fixtures from the working repository.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Writes two rows under a nested directory, checks first-row width nine and summary means 0.5 for generation and -3.25 for best fitness.
+     * @throws IOException for file or summary failure
+     */
     @Test
     void writesNineColumnRowsThatReportGeneratorCanSummarize() throws IOException {
         Path outputPath = tempDir.resolve("nested").resolve("ga_output.txt");
@@ -34,6 +44,10 @@ class GaOutputWriterTest {
         assertThat(summary.getMeans()[7]).isEqualTo(-3.25); // average Best column
     }
 
+    /**
+     * Writes one row, reinitializes the same path and requires an empty file.
+     * @throws IOException for file failure
+     */
     @Test
     void initializeTruncatesPreviousContentBeforeANewRun() throws IOException {
         Path outputPath = tempDir.resolve("ga_output.txt");
@@ -45,6 +59,9 @@ class GaOutputWriterTest {
         assertThat(Files.readAllLines(outputPath)).isEmpty();
     }
 
+    /**
+     * Rejects negative generation and trial counts, nonfinite metric fields and null or blank output paths with appropriate diagnostics.
+     */
     @Test
     void appendGenerationRejectsInvalidArguments() {
         String path = tempDir.resolve("ga_output.txt").toString();
@@ -82,6 +99,10 @@ class GaOutputWriterTest {
                 .hasMessageContaining("path must not be empty");
     }
 
+    /**
+     * Creates a unique relative file with no explicit parent, requires one written row and deletes the fixture in finally.
+     * @throws IOException for file failure
+     */
     @Test
     void acceptsARelativeFileNameWithoutAParentDirectory() throws IOException {
         String relativeName = "gaoutputwritertest-" + System.nanoTime() + ".txt";

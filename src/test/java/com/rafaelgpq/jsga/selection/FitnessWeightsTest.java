@@ -7,8 +7,14 @@ import com.rafaelgpq.jsga.optimization.ObjectiveDirection;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Numerical and ownership regression tests for direction-aware linear fitness scaling. Frozen raw-bit oracles protect rounding behavior; separate tests exercise normalization, invalid inputs and array independence.
+ */
 class FitnessWeightsTest {
 
+    /**
+     * Score fixtures including positive and negative ranges, extreme finite magnitudes, signed zeros, equal scores and subnormal values.
+     */
     private static final double[][] FITNESS = {
             {0.0, 10.0},
             {-50.0, -20.0, -10.0},
@@ -18,6 +24,9 @@ class FitnessWeightsTest {
             {Double.MIN_VALUE, 2 * Double.MIN_VALUE}
     };
 
+    /**
+     * Frozen raw double bits for minimization probabilities, in the same row order as FITNESS.
+     */
     private static final long[][] MIN_BITS = {
             {4607182418800008400L, 4427486594234958689L},
             {4605380978949059121L, 4596373779694339745L, 4425954050701863993L},
@@ -27,6 +36,9 @@ class FitnessWeightsTest {
             {4607182418800008400L, 4427486594234958689L}
     };
 
+    /**
+     * Frozen raw double bits for maximization probabilities, in the same row order as FITNESS.
+     */
     private static final long[][] MAX_BITS = {
             {4427486594234958689L, 4607182418800008400L},
             {4423690388915751471L, 4601392076421966686L, 4603322190547981879L},
@@ -36,6 +48,9 @@ class FitnessWeightsTest {
             {4427486594234958689L, 4607182418800008400L}
     };
 
+    /**
+     * Checks exact raw bits for each fixture in both directions, detecting even small changes to scaling or summation order.
+     */
     @Test
     void matchesFrozenMinimizeAndMaximizeBitOracles() {
         for (int row = 0; row < FITNESS.length; row++) {
@@ -46,6 +61,9 @@ class FitnessWeightsTest {
         }
     }
 
+    /**
+     * Checks exact one-third weights for three equal scores, one-half for signed zeros and one for a singleton, in both directions.
+     */
     @Test
     void uniformAndSingletonScoresGiveExactProbabilities() {
         for (ObjectiveDirection direction : ObjectiveDirection.values()) {
@@ -58,6 +76,9 @@ class FitnessWeightsTest {
         }
     }
 
+    /**
+     * Checks finite strictly positive weights, normalization within 1e-12 and directional inequalities for mixed extreme, negative and subnormal scores.
+     */
     @Test
     void extremeNegativeAndSubnormalScoresStayFiniteAndNormalized() {
         double[] mixed = {-1.0e308, -1.0e-300, 0.0, 1.0e-320};
@@ -77,6 +98,9 @@ class FitnessWeightsTest {
         assertThat(maximized[2]).isGreaterThanOrEqualTo(maximized[0]);
     }
 
+    /**
+     * Checks null array and direction, empty array and all three nonfinite score cases; verifies exception classes and relevant diagnostic fragments for each direction.
+     */
     @Test
     void rejectsNullEmptyAndNonfiniteInputsInBothDirections() {
         double[] valid = {1.0, 2.0};
@@ -98,6 +122,9 @@ class FitnessWeightsTest {
         }
     }
 
+    /**
+     * Checks that input score bits are unchanged, that later input mutation cannot change a newly calculated result from the original values, and that modifying one output does not alter other fresh arrays.
+     */
     @Test
     void preservesInputScoresAndReturnsIndependentFreshArrays() {
         for (ObjectiveDirection direction : ObjectiveDirection.values()) {
@@ -120,6 +147,11 @@ class FitnessWeightsTest {
         }
     }
 
+    /**
+     * Compares every raw double bit pattern and array length to a frozen oracle.
+     * @param actual computed probabilities
+     * @param expectedBits expected raw double bits in order
+     */
     private static void assertBits(double[] actual, long[] expectedBits) {
         assertThat(actual).hasSize(expectedBits.length);
         for (int i = 0; i < actual.length; i++) {
@@ -127,6 +159,11 @@ class FitnessWeightsTest {
         }
     }
 
+    /**
+     * Extracts the raw IEEE 754 bit pattern of every double into independent storage.
+     * @param values doubles to encode
+     * @return fresh array of raw bit patterns in input order
+     */
     private static long[] bits(double[] values) {
         long[] result = new long[values.length];
         for (int i = 0; i < values.length; i++) {
@@ -135,6 +172,11 @@ class FitnessWeightsTest {
         return result;
     }
 
+    /**
+     * Accumulates values in input order using ordinary double addition for the normalization assertion.
+     * @param values probabilities to sum
+     * @return sequential floating-point sum
+     */
     private static double sum(double[] values) {
         double total = 0.0;
         for (double value : values) {

@@ -5,8 +5,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression checks for packed bit order, logical bounds, mutable state and clone isolation.
+ */
 class SimpleIndividualTest {
 
+    /**
+     * Flips bits 1 and 8 of a nine-bit candidate and checks the resulting bytes and logical string. Confirms that cloning copies cached fitness, raw objective and dirty state but detaches the array by mutating the clone.
+     */
     @Test
     void storesFieldsFlipsLogicalBitsAndClonesAllState() {
         SimpleIndividual individual = new SimpleIndividual(new byte[]{0b00000101, 0b00000001}, 9);
@@ -31,6 +37,9 @@ class SimpleIndividualTest {
         assertThat(individual.getGene()[0]).isEqualTo((byte) 0b00000111);
     }
 
+    /**
+     * Checks that the default constructor starts with no bits and requires evaluation, then verifies independent genome, length and dirty-flag setters.
+     */
     @Test
     void emptyIndividualHasEmptyGenomeAndSettersUpdateState() {
         SimpleIndividual individual = new SimpleIndividual();
@@ -45,6 +54,9 @@ class SimpleIndividualTest {
         assertThat(individual.needsEvaluation()).isFalse();
     }
 
+    /**
+     * Checks negative indices, an index equal to an eight-bit length and an index in padding of a seven-bit genome all throw index errors.
+     */
     @Test
     void rejectsNegativeAndOutOfRangeLogicalBitIndices() {
         SimpleIndividual individual = new SimpleIndividual(new byte[]{0}, 8);

@@ -4,15 +4,27 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 
 /**
- * Creates objective implementations named in the runtime configuration.
+ * Reflectively constructs packed-engine objective implementations identified by fully qualified class name. Classes must implement {@link Problem} and provide an accessible no-argument constructor. Configuration should name trusted implementations.
  */
 public final class ProblemFactory {
 
+    /**
+     * Fully qualified class name of the default negative-one-count objective.
+     */
     public static final String DEFAULT_PROBLEM = "com.rafaelgpq.jsga.problem.MaxOnesProblem";
 
+    /**
+     * Prevents instantiation of this static factory.
+     */
     private ProblemFactory() {
     }
 
+    /**
+     * Trims the configured class name, loads the class, checks assignability to {@link Problem}, and invokes its declared no-argument constructor.
+     * @param className fully qualified name of a trusted problem implementation
+     * @return newly constructed objective instance
+     * @throws IllegalArgumentException if the name is blank, type is incompatible, or reflective construction fails
+     */
     public static Problem create(String className) {
         if (className == null || className.trim().isEmpty()) {
             throw new IllegalArgumentException("Problem class name must not be empty.");

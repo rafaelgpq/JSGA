@@ -1,0 +1,620 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 10,
+    "before": "/**\n     * Require length.\n     * \n     * @param solution the solution supplied to this operation\n     * @param expected the expected supplied to this operation\n     */",
+    "after": "    /**\n     * Checks the list shape and rejects null elements without validating the element type or any domain-specific constraints.\n     * @param solution vector to validate\n     * @param expected required number of elements\n     * @throws IllegalArgumentException for null list, incorrect length or null element\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 9,
+    "before": "/**\n     * Is solved. The implementation returns {@code fitness == -length}.\n     * \n     * @param fitness the fitness supplied to this operation\n     * @return {@code fitness == -length}\n     */",
+    "after": "    /**\n     * Recognizes the known global optimum by exact equality; this method does not inspect a candidate.\n     * @param fitness raw objective score\n     * @return true exactly when the score is minus the configured length\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 8,
+    "before": "/**\n     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.\n     * \n     * @param bits the bits supplied to this operation\n     * @param rate mutation rate supplied to this operator; interpretation depends on the representation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates the bit vector and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.\n     * @param bits valid candidate\n     * @param rate per-locus probability, expected in [0, 1] (not checked here)\n     * @param random caller-owned random source\n     * @return unmodifiable mutated vector\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 7,
+    "before": "/**\n     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates both fixed-length bit vectors and selects each child bit independently from one of the parents using a Boolean draw.\n     * @param first first valid parent\n     * @param second second valid parent\n     * @param random caller-owned random source\n     * @return unmodifiable child; neither parent is modified\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 6,
+    "before": "/**\n     * Returns the negative count of true bits in a vector of the configured length; minimization rewards more ones.\n     * \n     * @param bits candidate in the representation and domain required by this problem\n     * @return raw objective score (lower is better)\n     */",
+    "after": "    /**\n     * Counts true bits and negates the count; scores range from minus length to zero.\n     * @param bits nonnull vector of exactly the configured length without null elements\n     * @return negative count of ones\n     * @throws IllegalArgumentException for an invalid vector\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 5,
+    "before": "/**\n     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.\n     * \n     * @param random random source supplied by the caller\n     * @return a valid immutable initial solution\n     */",
+    "after": "    /**\n     * Initializes the configured number of bits independently with one Boolean draw per locus.\n     * @param random caller-owned random source\n     * @return unmodifiable bit vector; feasibility is not enforced by initialization\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 4,
+    "before": "/**\n     * Name.\n     * \n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Returns the catalog display name, OneMax.\n     * @return stable display label\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 3,
+    "before": "/**\n     * Constructs {@code OneMaxProblem} from {@code length}. Stores {@code length}.\n     * \n     * @param length the length supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: OneMax length must be positive.\n     */",
+    "after": "    /**\n     * Constructs a fixed-length OneMax instance.\n     * @param length positive chromosome length\n     * @throws IllegalArgumentException if length is not positive\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 2,
+    "before": "/**\n     * The length state used by {@code OneMaxProblem}.\n     */",
+    "after": "    /**\n     * Positive number of Boolean decision variables.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/OneMaxProblem.java",
+    "ordinal": 1,
+    "before": "/** Binary OneMax benchmark, represented as an immutable bit vector. */",
+    "after": "/**\n * Unconstrained binary OneMax benchmark using a Boolean list, rather than the packed binary simulator. Minimization of the negative number of true bits is equivalent to maximizing the number of ones. The known global optimum is minus the configured length.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 11,
+    "before": "/**\n     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.\n     * \n     * @param solution the solution supplied to this operation\n     * @param rate mutation rate supplied to this operator; interpretation depends on the representation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates the item-selection vector and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.\n     * @param solution valid candidate\n     * @param rate per-locus probability, expected in [0, 1] (not checked here)\n     * @param random caller-owned random source\n     * @return unmodifiable mutated vector\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 10,
+    "before": "/**\n     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates both item-selection vectors and selects each child bit independently from one of the parents using a Boolean draw.\n     * @param first first valid parent\n     * @param second second valid parent\n     * @param random caller-owned random source\n     * @return unmodifiable child; neither parent is modified\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 9,
+    "before": "/**\n     * Sums selected item weights and values. Feasible selections score negative value; excess weight adds the configured infeasibility penalty per excess unit.\n     * \n     * @param selected candidate in the representation and domain required by this problem\n     * @return raw objective score (lower is better)\n     */",
+    "after": "    /**\n     * Sums weights and values of selected items. Returns negative value when total weight is at most capacity; otherwise adds the penalty multiplied by excess weight. Does not repair or discard an overweight selection. Very large values can overflow the penalized score.\n     * @param selected Boolean item-selection vector\n     * @return penalized minimization objective\n     * @throws IllegalArgumentException for invalid vector shape\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 8,
+    "before": "/**\n     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.\n     * \n     * @param random random source supplied by the caller\n     * @return a valid immutable initial solution\n     */",
+    "after": "    /**\n     * Initializes one bit per item independently with one Boolean draw per locus.\n     * @param random caller-owned random source\n     * @return unmodifiable bit vector; feasibility is not enforced by initialization\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 7,
+    "before": "/**\n     * Name.\n     * \n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Returns the catalog display name, 0/1 Knapsack.\n     * @return stable display label\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 6,
+    "before": "/**\n     * Constructs {@code KnapsackProblem} from {@code weights}, {@code values}, {@code capacity}. Stores {@code weights}, {@code values}, {@code capacity}, {@code infeasibilityPenalty}.\n     * \n     * @param weights the weights supplied to this operation\n     * @param values the values supplied to this operation\n     * @param capacity the capacity supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Knapsack weights, values, and capacity are invalid.\n     */",
+    "after": "    /**\n     * Validates matching nonempty arrays, positive weights, positive finite values and positive capacity; copies both arrays. Rejects a nonfinite sum of values.\n     * @param weights item weights\n     * @param values item values\n     * @param capacity maximum feasible total weight\n     * @throws IllegalArgumentException for invalid arrays, capacity, entries or total value\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 5,
+    "before": "/**\n     * The infeasibility penalty state used by {@code KnapsackProblem}.\n     */",
+    "after": "    /**\n     * Total item value plus one, used as the penalty per unit of excess weight; floating-point rounding can affect the mathematical strictness of this penalty.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 4,
+    "before": "/**\n     * The capacity state used by {@code KnapsackProblem}.\n     */",
+    "after": "    /**\n     * Positive total weight capacity.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 3,
+    "before": "/**\n     * The values state used by {@code KnapsackProblem}.\n     */",
+    "after": "    /**\n     * Private defensive copy of positive finite item values in the same order.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 2,
+    "before": "/**\n     * The weights state used by {@code KnapsackProblem}.\n     */",
+    "after": "    /**\n     * Private defensive copy of positive integer item weights in decision-vector order.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/KnapsackProblem.java",
+    "ordinal": 1,
+    "before": "/** 0/1 Knapsack with a penalty that makes every feasible solution preferable to an infeasible one. */",
+    "after": "/**\n * 0/1 knapsack: one Boolean per item, with the objective of maximizing selected value subject to a weight capacity. Minimizes negative selected value plus an excess-weight penalty. Variation does not guarantee feasibility; arithmetic uses long weights and double values.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 14,
+    "before": "/**\n         * Constructs {@code WeightedEdge} from {@code first}, {@code second}, {@code weight}. Stores {@code first}, {@code second}, {@code weight}.\n         * \n         * @param first the first supplied to this operation\n         * @param second the second supplied to this operation\n         * @param weight the weight supplied to this operation\n         */",
+    "after": "        /**\n         * Stores endpoints and weight without validation.\n         * @param first first endpoint\n         * @param second second endpoint\n         * @param weight edge weight\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 13,
+    "before": "/**\n         * The weight state used by {@code WeightedEdge}.\n         */",
+    "after": "        /**\n         * Weight used once per occurrence of this edge in the graph.\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 12,
+    "before": "/**\n         * The second state used by {@code WeightedEdge}.\n         */",
+    "after": "        /**\n         * Second zero-based endpoint.\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 11,
+    "before": "/**\n         * The first state used by {@code WeightedEdge}.\n         */",
+    "after": "        /**\n         * First zero-based endpoint.\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 10,
+    "before": "/**\n     * Supporting class for {@code MaxCutProblem}: weighted edge.\n     */",
+    "after": "    /**\n     * Immutable weighted edge value; endpoint and weight validation occurs when the edge is supplied to a MaxCutProblem.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 9,
+    "before": "/**\n     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.\n     * \n     * @param solution the solution supplied to this operation\n     * @param rate mutation rate supplied to this operator; interpretation depends on the representation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates the partition vector and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.\n     * @param solution valid candidate\n     * @param rate per-locus probability, expected in [0, 1] (not checked here)\n     * @param random caller-owned random source\n     * @return unmodifiable mutated vector\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 8,
+    "before": "/**\n     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates both partition vectors and selects each child bit independently from one of the parents using a Boolean draw.\n     * @param first first valid parent\n     * @param second second valid parent\n     * @param random caller-owned random source\n     * @return unmodifiable child; neither parent is modified\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 7,
+    "before": "/**\n     * Returns the negative sum of weights of edges crossing the supplied Boolean partition.\n     * \n     * @param partition candidate in the representation and domain required by this problem\n     * @return raw objective score (lower is better)\n     */",
+    "after": "    /**\n     * Adds the weight of each edge whose endpoints have different partition bits and negates the sum. Edges within one partition contribute nothing.\n     * @param partition Boolean vector indexed by vertex\n     * @return negative crossing weight, potentially nonfinite if weights overflow in aggregate\n     * @throws IllegalArgumentException for invalid vector shape\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 6,
+    "before": "/**\n     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.\n     * \n     * @param random random source supplied by the caller\n     * @return a valid immutable initial solution\n     */",
+    "after": "    /**\n     * Initializes one partition bit per vertex independently with one Boolean draw per locus.\n     * @param random caller-owned random source\n     * @return unmodifiable bit vector; feasibility is not enforced by initialization\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 5,
+    "before": "/**\n     * Name.\n     * \n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Returns the catalog display name, Maximum Cut.\n     * @return stable display label\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 4,
+    "before": "/**\n     * Constructs {@code MaxCutProblem} from {@code vertices}, {@code edges}. Stores {@code vertices}, {@code edges}.\n     * \n     * @param vertices the vertices supplied to this operation\n     * @param edges the edges supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Max-Cut requires a non-empty graph with at least two vertices.\n     */",
+    "after": "    /**\n     * Validates at least two vertices and a nonempty list of edges with distinct endpoints and positive finite weights. The constructor does not deduplicate edges or check total weight overflow.\n     * @param vertices number of vertices\n     * @param edges weighted edges using zero-based endpoints\n     * @throws IllegalArgumentException for an invalid graph or edge\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 3,
+    "before": "/**\n     * The edges state used by {@code MaxCutProblem}.\n     */",
+    "after": "    /**\n     * Unmodifiable snapshot of validated weighted edges; edge objects are immutable.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 2,
+    "before": "/**\n     * The vertices state used by {@code MaxCutProblem}.\n     */",
+    "after": "    /**\n     * Number of vertices and length of the Boolean partition.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxCutProblem.java",
+    "ordinal": 1,
+    "before": "/** Weighted Maximum Cut represented by a Boolean partition assignment. */",
+    "after": "/**\n * Weighted maximum cut on a graph with zero-based vertices. A Boolean at each vertex selects one of two partitions. The objective is the negative total weight of edges crossing between partitions; parallel or duplicate edges are counted individually.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 11,
+    "before": "/**\n     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.\n     * \n     * @param solution the solution supplied to this operation\n     * @param rate mutation rate supplied to this operator; interpretation depends on the representation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates the subset-selection vector and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.\n     * @param solution valid candidate\n     * @param rate per-locus probability, expected in [0, 1] (not checked here)\n     * @param random caller-owned random source\n     * @return unmodifiable mutated vector\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 10,
+    "before": "/**\n     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates both subset-selection vectors and selects each child bit independently from one of the parents using a Boolean draw.\n     * @param first first valid parent\n     * @param second second valid parent\n     * @param random caller-owned random source\n     * @return unmodifiable child; neither parent is modified\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 9,
+    "before": "/**\n     * Adds the cost of selected sets and the penalty for each universe element left uncovered.\n     * \n     * @param selected candidate in the representation and domain required by this problem\n     * @return raw objective score (lower is better)\n     */",
+    "after": "    /**\n     * Accumulates selected subset costs and marks covered elements in a Boolean array. Adds uncoveredPenalty once for each element absent from the union of selected subsets. Repeated occurrences of an element do not change coverage.\n     * @param selected Boolean vector indexed by subset\n     * @return total penalized cost, potentially nonfinite on arithmetic overflow\n     * @throws IllegalArgumentException for invalid vector shape\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 8,
+    "before": "/**\n     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.\n     * \n     * @param random random source supplied by the caller\n     * @return a valid immutable initial solution\n     */",
+    "after": "    /**\n     * Initializes one selection bit per subset independently with one Boolean draw per locus.\n     * @param random caller-owned random source\n     * @return unmodifiable bit vector; feasibility is not enforced by initialization\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 7,
+    "before": "/**\n     * Name.\n     * \n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Returns the catalog display name, Set Cover.\n     * @return stable display label\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 6,
+    "before": "/**\n     * Constructs {@code SetCoverProblem} from {@code universeSize}, {@code sets}, {@code costs}. Stores {@code universeSize}, {@code sets}, {@code costs}, {@code uncoveredPenalty}.\n     * \n     * @param universeSize the universe size supplied to this operation\n     * @param sets the sets supplied to this operation\n     * @param costs the costs supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Set-cover universe, subsets, and costs are invalid.\n     */",
+    "after": "    /**\n     * Validates a positive universe size, nonempty nonnull subsets of legal indices, and one positive finite cost per subset. Copies the lists and costs, rejecting nonfinite total cost.\n     * @param universeSize number of universe elements\n     * @param sets available nonempty subsets\n     * @param costs corresponding costs\n     * @throws IllegalArgumentException for invalid dimensions, indices or costs\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 5,
+    "before": "/**\n     * The uncovered penalty state used by {@code SetCoverProblem}.\n     */",
+    "after": "    /**\n     * Sum of all subset costs plus one, charged for each uncovered universe element.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 4,
+    "before": "/**\n     * The costs state used by {@code SetCoverProblem}.\n     */",
+    "after": "    /**\n     * Private copy of the positive finite cost associated with each subset.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 3,
+    "before": "/**\n     * The sets state used by {@code SetCoverProblem}.\n     */",
+    "after": "    /**\n     * Private copy of the outer subset list and each inner list; duplicates within a subset are allowed.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 2,
+    "before": "/**\n     * The universe size state used by {@code SetCoverProblem}.\n     */",
+    "after": "    /**\n     * Positive number of universe elements, indexed from zero.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/SetCoverProblem.java",
+    "ordinal": 1,
+    "before": "/** Weighted Set Cover with an explicit penalty for each uncovered universe element. */",
+    "after": "/**\n * Weighted set cover over a finite integer universe. One Boolean selects each available subset; the objective adds selected costs and a penalty per uncovered element. Initialization and variation may produce incomplete covers, and construction does not require the union of all subsets to cover the universe.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 17,
+    "before": "/**\n         * Returns second. The implementation returns {@code second}.\n         * \n         * @return {@code second}\n         */",
+    "after": "        /**\n         * Exposes the second endpoint.\n         * @return second vertex index\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 16,
+    "before": "/**\n         * Returns first. The implementation returns {@code first}.\n         * \n         * @return {@code first}\n         */",
+    "after": "        /**\n         * Exposes the first endpoint.\n         * @return first vertex index\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 15,
+    "before": "/**\n         * Constructs {@code Edge} from {@code first}, {@code second}. Stores {@code first}, {@code second}.\n         * \n         * @param first the first supplied to this operation\n         * @param second the second supplied to this operation\n         */",
+    "after": "        /**\n         * Stores endpoint indices without validating the graph domain.\n         * @param first first endpoint\n         * @param second second endpoint\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 14,
+    "before": "/**\n         * The second state used by {@code Edge}.\n         */",
+    "after": "        /**\n         * Second endpoint index.\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 13,
+    "before": "/**\n         * The first state used by {@code Edge}.\n         */",
+    "after": "        /**\n         * First endpoint index.\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 12,
+    "before": "/**\n     * Supporting class for {@code GraphColoringProblem}: edge.\n     */",
+    "after": "    /**\n     * Immutable edge endpoints; graph-level validity is checked by the enclosing problem constructor.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 11,
+    "before": "/**\n     * Validate.\n     * \n     * @param colors the colors supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Coloring must assign one of four colors to every vertex.\n     */",
+    "after": "    /**\n     * Checks for exactly one nonnull color in [0, 3] for every vertex.\n     * @param colors candidate assignment\n     * @throws IllegalArgumentException for invalid shape or color\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 10,
+    "before": "/**\n     * Is solved. The implementation returns {@code fitness <= 4.0}.\n     * \n     * @param fitness the fitness supplied to this operation\n     * @return {@code fitness <= 4.0}\n     */",
+    "after": "    /**\n     * Recognizes scores at most four. This threshold is not a minimum-color certificate and is not always a feasibility certificate: a two-vertex graph with one monochromatic edge scores four and passes it. Inspect conflicts separately when feasibility matters.\n     * @param fitness raw objective score\n     * @return true when fitness is at most four\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 9,
+    "before": "/**\n     * Validates the assignment and applies bounded per-position mutation at the requested rate.\n     * \n     * @param solution the solution supplied to this operation\n     * @param rate mutation rate supplied to this operator; interpretation depends on the representation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates the color assignment and delegates to bounded per-position mutation. A replacement identifier may equal the old one; no feasibility repair is performed.\n     * @param solution valid candidate\n     * @param rate per-position mutation probability\n     * @param random caller-owned random source\n     * @return immutable mutated assignment\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 8,
+    "before": "/**\n     * Validates both bounded assignments and chooses each child value from one of the two parents.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates both color assignments and takes each child identifier from one of the parents.\n     * @param first valid first assignment\n     * @param second valid second assignment\n     * @param random caller-owned random source\n     * @return immutable child with unchanged parents\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 7,
+    "before": "/**\n     * Counts conflicting edges and the number of colors used; conflicts are penalized so feasible assignments are preferred.\n     * \n     * @param colors candidate in the representation and domain required by this problem\n     * @return raw objective score (lower is better)\n     */",
+    "after": "    /**\n     * Counts used colors and edges with equal endpoint colors, then returns conflicts times (vertices + 1) plus used colors. Conflict-free assignments score from one through four.\n     * @param colors one legal color per vertex\n     * @return penalized coloring objective\n     * @throws IllegalArgumentException for invalid assignment\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 6,
+    "before": "/**\n     * Creates a bounded integer assignment by sampling a legal value at each position; repeated values are allowed.\n     * \n     * @param random random source supplied by the caller\n     * @return a valid immutable initial solution\n     */",
+    "after": "    /**\n     * Samples a legal identifier independently for each vertex from the four-color domain; repeated identifiers are allowed.\n     * @param random caller-owned random source\n     * @return immutable assignment; feasibility is not guaranteed\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 5,
+    "before": "/**\n     * Name.\n     * \n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Returns the catalog display name, Four-Color Graph Coloring.\n     * @return stable display label\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 4,
+    "before": "/**\n     * Constructs {@code GraphColoringProblem} from {@code vertices}, {@code edges}. Stores {@code vertices}, {@code edges}.\n     * \n     * @param vertices the vertices supplied to this operation\n     * @param edges the edges supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Graph is invalid.\n     */",
+    "after": "    /**\n     * Validates a positive vertex count and a nonnull edge list (which may be empty), then checks distinct endpoints within the vertex range.\n     * @param vertices number of vertices\n     * @param edges undirected edge constraints\n     * @throws IllegalArgumentException for an invalid graph or edge\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 3,
+    "before": "/**\n     * The edges state used by {@code GraphColoringProblem}.\n     */",
+    "after": "    /**\n     * Unmodifiable snapshot of the edge list; each occurrence is scored independently.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 2,
+    "before": "/**\n     * The vertices state used by {@code GraphColoringProblem}.\n     */",
+    "after": "    /**\n     * Positive vertex count and assignment length.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+    "ordinal": 1,
+    "before": "/** Four-color graph coloring; fitness prioritizes zero edge conflicts, then fewer colors. */",
+    "after": "/**\n * Four-color graph coloring with list-based integer assignments. Each vertex has a color from zero through three. Minimizes the count of monochromatic edges times vertices plus one, plus the number of distinct colors used; this is not an exact chromatic-number solver.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 13,
+    "before": "/**\n         * Constructs {@code Clause} from {@code literals}. Stores {@code literals}.\n         * \n         * @param literals the literals supplied to this operation\n         * @throws IllegalArgumentException if the following check fails: Clause literals must not be null.\n         */",
+    "after": "        /**\n         * Copies the literal array without checking nonemptiness or variable bounds.\n         * @param literals signed one-based literal indices\n         * @throws IllegalArgumentException if the array is null\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 12,
+    "before": "/**\n         * The literals state used by {@code Clause}.\n         */",
+    "after": "        /**\n         * Private copied literal array.\n         */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 11,
+    "before": "/**\n     * Supporting class for {@code MaxSatProblem}: clause.\n     */",
+    "after": "    /**\n     * Immutable disjunction represented by a private copy of signed literal indices; clause nonemptiness and index bounds are validated by MaxSatProblem.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 10,
+    "before": "/**\n     * Is solved. The implementation returns {@code fitness == -clauses.size()}.\n     * \n     * @param fitness the fitness supplied to this operation\n     * @return {@code fitness == -clauses.size()}\n     */",
+    "after": "    /**\n     * Recognizes full clause satisfaction by exact equality to minus the clause count; may never become true for an unsatisfiable instance.\n     * @param fitness raw objective score\n     * @return whether the full-satisfaction score was reached\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 9,
+    "before": "/**\n     * Validates the Boolean vector and applies independent bit-flip mutation using the supplied per-position rate.\n     * \n     * @param solution the solution supplied to this operation\n     * @param rate mutation rate supplied to this operator; interpretation depends on the representation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates the truth assignment and flips each bit when a uniform draw is strictly below the rate; draws occur even at rate zero or one. No constraint repair is performed.\n     * @param solution valid candidate\n     * @param rate per-locus probability, expected in [0, 1] (not checked here)\n     * @param random caller-owned random source\n     * @return unmodifiable mutated vector\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 8,
+    "before": "/**\n     * Validates both Boolean vectors and applies uniform bit crossover, returning an immutable child.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates both truth assignments and selects each child bit independently from one of the parents using a Boolean draw.\n     * @param first first valid parent\n     * @param second second valid parent\n     * @param random caller-owned random source\n     * @return unmodifiable child; neither parent is modified\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 7,
+    "before": "/**\n     * Returns the negative number of clauses satisfied by the Boolean assignment; each clause counts at most once.\n     * \n     * @param assignment candidate in the representation and domain required by this problem\n     * @return raw objective score (lower is better)\n     */",
+    "after": "    /**\n     * For each clause, inspects literals until a true one is found; increments the satisfied count at most once for that clause. Negates the count for minimization.\n     * @param assignment Boolean variable values\n     * @return negative number of satisfied clauses\n     * @throws IllegalArgumentException for invalid assignment length or null entries\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 6,
+    "before": "/**\n     * Creates an immutable Boolean vector using the supplied random stream, with one bit for each decision variable.\n     * \n     * @param random random source supplied by the caller\n     * @return a valid immutable initial solution\n     */",
+    "after": "    /**\n     * Initializes one truth value per variable independently with one Boolean draw per locus.\n     * @param random caller-owned random source\n     * @return unmodifiable bit vector; feasibility is not enforced by initialization\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 5,
+    "before": "/**\n     * Name.\n     * \n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Returns the catalog display name, MAX-SAT.\n     * @return stable display label\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 4,
+    "before": "/**\n     * Constructs {@code MaxSatProblem} from {@code variables}, {@code clauses}. Stores {@code variables}, {@code clauses}.\n     * \n     * @param variables the variables supplied to this operation\n     * @param clauses the clauses supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: MAX-SAT requires variables and at least one clause.\n     */",
+    "after": "    /**\n     * Validates nonempty clauses and signed nonzero literal indices whose magnitudes are at most the variable count. Copies the outer list.\n     * @param variables number of Boolean variables\n     * @param clauses nonempty list of nonempty clauses\n     * @throws IllegalArgumentException for invalid counts, clauses or literals\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 3,
+    "before": "/**\n     * The clauses state used by {@code MaxSatProblem}.\n     */",
+    "after": "    /**\n     * Unmodifiable copy of the clause list; each occurrence contributes independently.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 2,
+    "before": "/**\n     * The variables state used by {@code MaxSatProblem}.\n     */",
+    "after": "    /**\n     * Positive variable count.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/MaxSatProblem.java",
+    "ordinal": 1,
+    "before": "/** MAX-SAT represented by Boolean variable assignments; each clause is a list of signed literals. */",
+    "after": "/**\n * Maximum satisfiability benchmark with one Boolean per variable and unweighted disjunctive clauses. Positive literal k denotes variable k minus one; negative literal -k denotes its negation. The objective is minus the number of satisfied clauses; full satisfaction may be impossible.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 10,
+    "before": "/**\n     * Validate.\n     * \n     * @param rows the rows supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: N-Queens solution must be a permutation of board rows.\n     */",
+    "after": "    /**\n     * Checks size, nonnull row indices in the board range and uniqueness.\n     * @param rows proposed placement\n     * @throws IllegalArgumentException for invalid permutation\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 9,
+    "before": "/**\n     * Is solved. The implementation returns {@code fitness == 0.0}.\n     * \n     * @param fitness the fitness supplied to this operation\n     * @return {@code fitness == 0.0}\n     */",
+    "after": "    /**\n     * Recognizes a conflict-free score of exactly zero.\n     * @param fitness raw conflict count\n     * @return whether fitness is zero\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 8,
+    "before": "/**\n     * Validates the ordering and applies swap mutation without introducing duplicate identifiers.\n     * \n     * @param rows the rows supplied to this operation\n     * @param rate mutation rate supplied to this operator; interpretation depends on the representation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates the permutation, then attempts a swap at each position according to the rate; a selected partner can be the same position.\n     * @param rows valid row permutation\n     * @param rate per-position swap probability, expected in [0, 1]\n     * @param random caller-owned random source\n     * @return immutable permutation\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 7,
+    "before": "/**\n     * Validates both parent orderings and performs order-preserving crossover; the child retains the complete identifier universe.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates both row permutations and delegates to list-based ordered crossover with inclusive cut indices.\n     * @param first first row permutation\n     * @param second second row permutation\n     * @param random caller-owned random source\n     * @return immutable child permutation\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 6,
+    "before": "/**\n     * Counts attacking diagonal pairs in a valid row permutation. Zero means no diagonal conflicts; distinct rows and columns are enforced by the permutation.\n     * \n     * @param rows candidate in the representation and domain required by this problem\n     * @return raw objective score (lower is better)\n     */",
+    "after": "    /**\n     * Visits each unordered pair of columns exactly once. Counts a conflict if absolute row difference equals column difference; zero denotes a nonattacking placement.\n     * @param rows valid row permutation\n     * @return number of attacking diagonal pairs, accumulated as an int\n     * @throws IllegalArgumentException for invalid permutation\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 5,
+    "before": "/**\n     * Creates a random permutation of the complete domain identifier range using the supplied random stream.\n     * \n     * @param random random source supplied by the caller\n     * @return a valid immutable initial solution\n     */",
+    "after": "    /**\n     * Shuffles the complete row-index range using the supplied stream.\n     * @param random caller-owned random source\n     * @return immutable row permutation\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 4,
+    "before": "/**\n     * Name.\n     * \n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Returns a label containing the board size.\n     * @return size followed by -Queens\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 3,
+    "before": "/**\n     * Constructs {@code NQueensProblem} from {@code size}. Stores {@code size}.\n     * \n     * @param size the size supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: N-Queens size must be at least four.\n     */",
+    "after": "    /**\n     * Constructs a board of the requested size.\n     * @param size side length, at least four\n     * @throws IllegalArgumentException for smaller sizes\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 2,
+    "before": "/**\n     * The size state used by {@code NQueensProblem}.\n     */",
+    "after": "    /**\n     * Board side length and number of queens; at least four.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/NQueensProblem.java",
+    "ordinal": 1,
+    "before": "/** N-Queens with one queen per column and permutation-preserving operators. */",
+    "after": "/**\n * N-Queens benchmark using a list permutation of row indices: position is column, value is row. This prevents row and column conflicts structurally. Minimizes the number of attacking diagonal pairs, with known optimum zero for the supported board sizes.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 12,
+    "before": "/**\n     * Validate.\n     * \n     * @param assignment the assignment supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Bin assignment must select a valid bin for every item.\n     */",
+    "after": "    /**\n     * Checks that each item has a nonnull bin identifier from zero through item count minus one. Does not check load feasibility.\n     * @param assignment candidate\n     * @throws IllegalArgumentException for invalid shape or identifier\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 11,
+    "before": "/**\n     * Is solved. The implementation returns {@code fitness == lowerBound}.\n     * \n     * @param fitness the fitness supplied to this operation\n     * @return {@code fitness == lowerBound}\n     */",
+    "after": "    /**\n     * Recognizes exact equality to the volume lower bound. The bound is not guaranteed attainable, even for valid instances.\n     * @param fitness raw packing score\n     * @return true if the lower-bound score is attained\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 10,
+    "before": "/**\n     * Validates the assignment and applies bounded per-position mutation at the requested rate.\n     * \n     * @param assignment the assignment supplied to this operation\n     * @param rate mutation rate supplied to this operator; interpretation depends on the representation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates the bin assignment and delegates to bounded per-position mutation. A replacement identifier may equal the old one; no feasibility repair is performed.\n     * @param assignment valid candidate\n     * @param rate per-position mutation probability\n     * @param random caller-owned random source\n     * @return immutable mutated assignment\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 9,
+    "before": "/**\n     * Validates both bounded assignments and chooses each child value from one of the two parents.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return a valid immutable variation result; the original parents remain unchanged\n     */",
+    "after": "    /**\n     * Validates both bin assignments and takes each child identifier from one of the parents.\n     * @param first valid first assignment\n     * @param second valid second assignment\n     * @param random caller-owned random source\n     * @return immutable child with unchanged parents\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 8,
+    "before": "/**\n     * Accumulates item weights per assigned bin and penalizes capacity overflow in addition to the number of bins used.\n     * \n     * @param assignment candidate in the representation and domain required by this problem\n     * @return raw objective score (lower is better)\n     */",
+    "after": "    /**\n     * Accumulates long loads for all bin identifiers, counts nonempty bins and sums positive load excesses. Returns used bins plus (item count + 1) times overflow. A score at the volume lower bound certifies a feasible optimal packing.\n     * @param assignment one legal bin identifier per item\n     * @return penalized minimization score\n     * @throws IllegalArgumentException for invalid assignment\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 7,
+    "before": "/**\n     * Creates a bounded integer assignment by sampling a legal value at each position; repeated values are allowed.\n     * \n     * @param random random source supplied by the caller\n     * @return a valid immutable initial solution\n     */",
+    "after": "    /**\n     * Samples a legal identifier independently for each item from the available bin indices; repeated identifiers are allowed.\n     * @param random caller-owned random source\n     * @return immutable assignment; feasibility is not guaranteed\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 6,
+    "before": "/**\n     * Name.\n     * \n     * @return the result of this operation\n     */",
+    "after": "    /**\n     * Returns the catalog display name, Bin Packing.\n     * @return stable display label\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 5,
+    "before": "/**\n     * Constructs {@code BinPackingProblem} from {@code weights}, {@code capacity}. Stores {@code weights}, {@code capacity}, {@code lowerBound}.\n     * \n     * @param weights the weights supplied to this operation\n     * @param capacity the capacity supplied to this operation\n     * @throws IllegalArgumentException if the following check fails: Bin-packing items and capacity are invalid.\n     */",
+    "after": "    /**\n     * Validates nonempty positive weights and capacity and requires each individual weight to fit. Copies the weights and computes the volume lower bound using long arithmetic.\n     * @param weights item weights\n     * @param capacity capacity of each bin\n     * @throws IllegalArgumentException for invalid weights or capacity\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 4,
+    "before": "/**\n     * The lower bound state used by {@code BinPackingProblem}.\n     */",
+    "after": "    /**\n     * Ceiling of total item weight divided by capacity, a lower bound on the number of feasible bins.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 3,
+    "before": "/**\n     * The capacity state used by {@code BinPackingProblem}.\n     */",
+    "after": "    /**\n     * Positive capacity shared by every bin.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 2,
+    "before": "/**\n     * The weights state used by {@code BinPackingProblem}.\n     */",
+    "after": "    /**\n     * Private defensive copy of positive item weights; every item fits an empty bin.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/BinPackingProblem.java",
+    "ordinal": 1,
+    "before": "/** One-dimensional bin packing using item-to-bin assignment genes and overflow penalties. */",
+    "after": "/**\n * One-dimensional bin packing using a list of bin assignments, with at most one available bin per item. Minimizes used bins plus (item count + 1) times total capacity overflow. The volume lower bound is sufficient to certify optimality when attained by a feasible assignment, but may be unattainable.\n */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperators.java",
+    "ordinal": 5,
+    "before": "/**\n     * Per position mutation. The implementation returns {@code List.copyOf(child)}.\n     * \n     * @param assignment the assignment supplied to this operation\n     * @param bound the bound supplied to this operation\n     * @param rate the rate supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(child)}\n     */",
+    "after": "    /**\n     * Copies the assignment and draws once per locus even at rate zero or one; on a successful gate samples a legal identifier which may equal the original.\n     * @param assignment valid parent\n     * @param bound exclusive positive identifier bound\n     * @param rate expected per-locus probability in [0, 1], not validated here\n     * @param random caller-owned random source\n     * @return unmodifiable mutated assignment\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperators.java",
+    "ordinal": 4,
+    "before": "/**\n     * Uniform crossover. The implementation returns {@code List.copyOf(child)}.\n     * \n     * @param first the first supplied to this operation\n     * @param second the second supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(child)}\n     */",
+    "after": "    /**\n     * Selects the first parent when the Boolean draw is true, otherwise the second, once per locus. Assumes equal-length valid inputs.\n     * @param first first parent\n     * @param second second parent\n     * @param random caller-owned random source\n     * @return unmodifiable child without parent mutation\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperators.java",
+    "ordinal": 3,
+    "before": "/**\n     * Random assignment. The implementation returns {@code List.copyOf(values)}.\n     * \n     * @param length the length supplied to this operation\n     * @param bound the bound supplied to this operation\n     * @param random random source supplied by the caller\n     * @return {@code List.copyOf(values)}\n     */",
+    "after": "    /**\n     * Builds a list by drawing one integer from zero through bound minus one per locus.\n     * @param length number of loci\n     * @param bound exclusive positive identifier bound\n     * @param random caller-owned random source\n     * @return unmodifiable assignment\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperators.java",
+    "ordinal": 2,
+    "before": "/**\n     * Constructs {@code IntegerAssignmentOperators}.\n     */",
+    "after": "    /**\n     * Prevents construction of this stateless utility class.\n     */"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentOperators.java",
+    "ordinal": 1,
+    "before": "/**\n * Shared, package-private loops for integer-assignment consumers. Inputs are assumed to be validated\n * by the caller. RNG methods, call order and bounds match the legacy consumers exactly:\n * initialization draws {@code nextInt(bound)} once per gene; uniform crossover draws {@code nextBoolean}\n * once per gene (true selects the first parent); per-position mutation draws {@code nextDouble} once per\n * gene and {@code nextInt(bound)} only when that draw is below the rate.\n */",
+    "after": "/**\n * Shared package-private loops for list-based bounded integer representations. Consumers validate dimensions and domains. Preserves legacy RNG call order: one bounded integer per initialized locus, one Boolean per crossover locus, one double per mutation locus and one bounded integer only after a successful mutation gate. No feasibility repair or evaluation is performed.\n */"
+  }
+]

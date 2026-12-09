@@ -12,14 +12,26 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Checks packed crossover factory routing, normalized type names, injected streams and late-bound legacy randomness.
+ */
 class CrossoverFactoryRngTest {
 
+    /**
+     * Logical width thirteen, exercising a partially occupied final byte.
+     */
     private static final int GENE_LENGTH = 13;
+    /**
+     * Thirteen uniform draws straddling the half-probability boundary.
+     */
     private static final double[] UNIFORM_SCRIPT = {
             0.1, 0.9, 0.49, 0.5, 0.0, 0.999, 0.25,
             0.75, 0.1, 0.6, 0.2, 0.8, 0.3
     };
 
+    /**
+     * Scripts one cut with bound 12 and checks exact offspring bytes without uniform draws.
+     */
     @Test
     void onePointTypeForwardsSuppliedGeneratorExactly() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0], new int[]{4});
@@ -35,6 +47,9 @@ class CrossoverFactoryRngTest {
         assertThat(children[1].getGene()).containsExactly((byte) 0x1f, (byte) 0x00);
     }
 
+    /**
+     * Scripts two cuts with bounds 14 and 13 and checks exact offspring bytes without uniform draws.
+     */
     @Test
     void twoPointTypeForwardsSuppliedGeneratorExactly() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0], new int[]{3, 8});
@@ -50,6 +65,9 @@ class CrossoverFactoryRngTest {
         assertThat(children[1].getGene()).containsExactly((byte) 0x07, (byte) 0x1e);
     }
 
+    /**
+     * Scripts thirteen uniform draws and no integers; checks exact complementary offspring bytes.
+     */
     @Test
     void uniformTypeForwardsSuppliedGeneratorExactly() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(UNIFORM_SCRIPT, new int[0]);
@@ -64,6 +82,9 @@ class CrossoverFactoryRngTest {
         assertThat(children[1].getGene()).containsExactly((byte) 0xaa, (byte) 0x0a);
     }
 
+    /**
+     * Checks trimmed case-insensitive names in both factory overloads and the expected injected uniform result.
+     */
     @Test
     void typeNamesAreTrimmedAndCaseInsensitiveInBothOverloads() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(UNIFORM_SCRIPT, new int[0]);
@@ -79,6 +100,9 @@ class CrossoverFactoryRngTest {
                 .isInstanceOf(OnePointCrossover.class);
     }
 
+    /**
+     * Rejects null type or RNG, invalid width and unsupported names before consuming supplied draws.
+     */
     @Test
     void invalidInputsRejectClearlyWithoutConsumingSuppliedRandomness() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(UNIFORM_SCRIPT, new int[]{0, 0});
@@ -97,6 +121,9 @@ class CrossoverFactoryRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * Creates a legacy operator before reseeding; compares offspring and global state against independent seeded reference streams and restores prior state.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void legacyFactoryOperatorsStayLateBoundAfterReseeding() {
@@ -124,6 +151,13 @@ class CrossoverFactoryRngTest {
         }
     }
 
+    /**
+     * Builds an independent logical-bit offspring oracle selecting from head or tail per locus; leaves padding zero.
+     * @param head first source bytes
+     * @param tail second source bytes
+     * @param fromTail per-locus source flags
+     * @return packed oracle
+     */
     private static byte[] childGene(byte[] head, byte[] tail, boolean[] fromTail) {
         byte[] child = new byte[(GENE_LENGTH + 7) / 8];
         for (int bit = 0; bit < GENE_LENGTH; bit++) {
@@ -134,6 +168,13 @@ class CrossoverFactoryRngTest {
         return child;
     }
 
+    /**
+     * Creates a two-parent population of the requested logical width.
+     * @param geneLength logical width
+     * @param first first genome
+     * @param second second genome
+     * @return fixture population
+     */
     private static Population parents(int geneLength, byte[] first, byte[] second) {
         Population population = PopulationFactory.create(2, geneLength);
         setIndividual(population.get(0), first);
@@ -141,6 +182,11 @@ class CrossoverFactoryRngTest {
         return population;
     }
 
+    /**
+     * Assigns packed bytes and clean zero cached fitness.
+     * @param individual member
+     * @param gene fixture genome
+     */
     private static void setIndividual(Individual individual, byte[] gene) {
         individual.setGene(gene);
         individual.setFitness(0.0);

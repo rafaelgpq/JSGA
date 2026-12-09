@@ -16,26 +16,67 @@ import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
 /**
- * Implements Dynamic Parameter Encoding (DPE) logic.
+ * Stateful packed-genome dynamic parameter encoding. Uses smoothed counts of the first two segment bits to choose a zoom region, halves the scale and adjusts the base, rewrites encoded genomes and marks them dirty. Decoding uses the current ranges. This is a range-adaptation heuristic, not a global convergence guarantee; ordinary restart does not restore its adaptive history.
  */
 public class DPEngine {
 
+    /**
+     * Signed absolute segment endpoints; negative entries skip adaptation while retaining a decodable segment.
+     */
     private final int[] gaPosn;
+    /**
+     * Mutable scale factors used to convert encoded integers into real values.
+     */
     private final double[] gaFact;
+    /**
+     * Mutable base offsets for each decoded parameter.
+     */
     private final double[] gaBase;
+    /**
+     * Mutable pair of exponentially smoothed bit-count histories per segment.
+     */
     private final double[] dpeHist;
+    /**
+     * Number of active parameter segments.
+     */
     private final int gaGenes;
+    /**
+     * Positive smoothing divisor in the update h = h*(1-1/frequency)+count/frequency; not a modulo-based execution interval.
+     */
     private final int dpeFreq;
+    /**
+     * Count threshold for choosing a rare boundary pattern.
+     */
     private final int fewThreshold;
+    /**
+     * Required population size for observations and genome rewrites.
+     */
     private final int popSize;
+    /**
+     * Destination for appended UTF-8 zoom records.
+     */
     private final String dpeLogFile;
+    /**
+     * Supplier resolved on each apply; compatibility mode obtains the current global stream, injected mode retains a specific stream.
+     */
     private final Supplier<RandomGenerator> randomSource;
 
+    /**
+     * Most recent generation where any segment zoomed; zero also represents the initial state.
+     */
     private int lastZoom = 0;
 
     /**
-     * Creates an engine whose zoom-tail draws use the global {@link RandomUtils} generator,
-     * resolved on each apply call.
+     * Creates an engine retaining caller arrays and looking up the global compatibility RNG on each application.
+     * @param gaPosn signed segment endpoints (retained by reference)
+     * @param gaFact mutable parameter scales (retained by reference)
+     * @param gaBase mutable base offsets (retained by reference)
+     * @param dpeHist mutable two-count history per segment (retained by reference)
+     * @param gaGenes active parameter count
+     * @param dpeFreq positive smoothing divisor
+     * @param fewThreshold positive rarity threshold
+     * @param popSize positive required population size
+     * @param dpeLogFile nonblank log filename
      */
     public DPEngine(int[] gaPosn, double[] gaFact, double[] gaBase, double[] dpeHist,
                     int gaGenes, int dpeFreq, int fewThreshold, int popSize, String dpeLogFile) {
@@ -44,11 +85,17 @@ public class DPEngine {
     }
 
     /**
-     * Creates an engine whose zoom-tail draws use the supplied generator exclusively.
-     * The engine keeps the array references it is given; configuration factories copy arrays per engine.
-     *
-     * @param random generator for zoom-tail draws; must not be null
-     * @throws NullPointerException if random is null
+     * Creates an engine retaining caller arrays and using the supplied RNG for all applications.
+     * @param gaPosn signed segment endpoints (retained by reference)
+     * @param gaFact mutable parameter scales (retained by reference)
+     * @param gaBase mutable base offsets (retained by reference)
+     * @param dpeHist mutable two-count history per segment (retained by reference)
+     * @param gaGenes active parameter count
+     * @param dpeFreq positive smoothing divisor
+     * @param fewThreshold positive rarity threshold
+     * @param popSize positive required population size
+     * @param dpeLogFile nonblank log filename
+     * @param random nonnull generator
      */
     public DPEngine(int[] gaPosn, double[] gaFact, double[] gaBase, double[] dpeHist,
                     int gaGenes, int dpeFreq, int fewThreshold, int popSize, String dpeLogFile,
@@ -57,6 +104,21 @@ public class DPEngine {
                 requireRandom(random));
     }
 
+    /**
+     * Validates array capacity, positive scalar settings, finite scales and bases, and finite nonnegative history, then retains arrays directly. Segment positions are checked against actual genome width during operations.
+     * @param gaPosn signed segment endpoints (retained by reference)
+     * @param gaFact mutable parameter scales (retained by reference)
+     * @param gaBase mutable base offsets (retained by reference)
+     * @param dpeHist mutable two-count history per segment (retained by reference)
+     * @param gaGenes active parameter count
+     * @param dpeFreq positive smoothing divisor
+     * @param fewThreshold positive rarity threshold
+     * @param popSize positive required population size
+     * @param dpeLogFile nonblank log filename
+     * @param randomSource nonnull generator supplier
+     * @throws IllegalArgumentException for invalid dimensions or numeric settings
+     * @throws NullPointerException for null state or supplier
+     */
     private DPEngine(int[] gaPosn, double[] gaFact, double[] gaBase, double[] dpeHist,
                      int gaGenes, int dpeFreq, int fewThreshold, int popSize, String dpeLogFile,
                      Supplier<RandomGenerator> randomSource) {
@@ -96,11 +158,25 @@ public class DPEngine {
         this.randomSource = Objects.requireNonNull(randomSource, "Random source must not be null.");
     }
 
+    /**
+     * Validates an injected RNG and returns a supplier of that same instance.
+     * @param random nonnull generator
+     * @return fixed-instance supplier
+     * @throws NullPointerException for null generator
+     */
     private static Supplier<RandomGenerator> requireRandom(RandomGenerator random) {
         RandomGenerator validatedRandom = Objects.requireNonNull(random, "Random generator must not be null.");
         return () -> validatedRandom;
     }
 
+    /**
+     * Validates the complete population shape before updating history. For each zoomable segment, smooths counts, chooses a zoom region, halves scale, adjusts base, shifts packed bits and draws once per member to randomize the tail. Marks changed members for re-evaluation. Appends generation, trials, segment, bounds and scale for each zoom. I/O failure after a zoom can leave state already modified; no rollback is provided.
+     * @param population mutable packed population of configured size
+     * @param generation nonnegative generation index
+     * @param trials nonnegative evaluation count for logging
+     * @throws IOException for log failure
+     * @throws IllegalArgumentException for invalid dimensions or counters
+     */
     public void apply(Population population, int generation, long trials) throws IOException {
         Objects.requireNonNull(population, "Population must not be null.");
         if (generation < 0 || trials < 0) {
@@ -211,10 +287,22 @@ public class DPEngine {
         }
     }
 
+    /**
+     * Reports the last generation recorded during a zoom; zero alone cannot distinguish no zoom from a zoom at generation zero.
+     * @return last zoom generation
+     */
     public int getLastZoomGeneration() {
         return lastZoom;
     }
 
+    /**
+     * Unpacks each segment, optionally converts Gray code to binary, and calculates base plus encoded integer times current scale. Leaves the genome and engine state unchanged; rejects nonfinite results.
+     * @param gene packed genome
+     * @param geneLength logical bits
+     * @param grayEncoded whether segment values use Gray encoding
+     * @return new decoded parameter array
+     * @throws IllegalArgumentException for invalid shape, segments or nonfinite result
+     */
     public double[] decodeParameters(byte[] gene, int geneLength, boolean grayEncoded) {
         if (gene == null || geneLength <= 0 || gene.length != (geneLength + 7) / 8) {
             throw new IllegalArgumentException("Genome shape does not match the configured gene length.");
@@ -240,6 +328,11 @@ public class DPEngine {
         return parameters;
     }
 
+    /**
+     * Checks that absolute endpoints increase within logical width and positive zoomable segments contain at least two bits. Negative segments may be one bit wide.
+     * @param geneLength logical genome width
+     * @throws IllegalArgumentException for invalid endpoints
+     */
     private void validatePositions(int geneLength) {
         int position = 0;
         for (int i = 0; i < gaGenes; i++) {

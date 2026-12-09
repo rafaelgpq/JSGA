@@ -15,10 +15,19 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Deterministic regression fixture for packed one-point crossover. Checks exact offspring bytes, legal cut bounds, random draw counts, detached storage, cached evaluation state, and global versus injected generator isolation.
+ */
 class OnePointCrossoverRngTest {
 
+    /**
+     * Thirteen logical bits span two bytes with three unused high bits.
+     */
     private static final int GENE_LENGTH = 13;
 
+    /**
+     * For complementary 13-bit parents and bounded draw 4 (cut 5), requires offspring E0 1F and 1F 00, one integer draw of bound 12 and no doubles. Checks parents unchanged, children detached and dirty, and zero padding.
+     */
     @Test
     void injectedGeneratorDeterminesCutOffspringAndDrawConsumption() {
         Population parents = parents(GENE_LENGTH, new byte[]{0x00, 0x00}, new byte[]{(byte) 0xff, 0x1f});
@@ -48,6 +57,9 @@ class OnePointCrossoverRngTest {
         assertThat(children[1].getGene()[1] & 0b11100000).isZero();
     }
 
+    /**
+     * Repeats the scripted cut under two global seeds; requires identical offspring and unchanged global RNG snapshots, restoring original global state in finally.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void injectedPathIgnoresGlobalGeneratorState() {
@@ -74,6 +86,9 @@ class OnePointCrossoverRngTest {
         assertThat(firstGenes.get(0)).containsExactly(firstGenes.get(1));
     }
 
+    /**
+     * Constructs a legacy operator before reseeding. Independently draws the cut with StatefulRandom for seeds 7 and 8 and compares both offspring and exact post-call global state.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void legacyConstructorResolvesGlobalGeneratorWhenCrossoverRuns() {
@@ -98,6 +113,9 @@ class OnePointCrossoverRngTest {
         }
     }
 
+    /**
+     * For N=1 requires unchanged detached offspring, zero integer and double draws, and a clean first child.
+     */
     @Test
     void singletonLengthReturnsUnchangedCleanOffspringWithoutDraws() {
         Population parents = parents(1, new byte[]{0b1}, new byte[]{0b0});
@@ -114,6 +132,9 @@ class OnePointCrossoverRngTest {
         assertThat(children[0].needsEvaluation()).isFalse();
     }
 
+    /**
+     * Checks N=2 bound 1 and the lowest and highest valid 13-bit interior cuts using exact expected byte arrays.
+     */
     @Test
     void lengthTwoAndBoundaryCutsUseExactValidScriptedValues() {
         Population two = parents(2, new byte[]{0b01}, new byte[]{0b10});
@@ -137,6 +158,9 @@ class OnePointCrossoverRngTest {
         assertThat(high[1].getGene()).containsExactly((byte) 0xff, (byte) 0x0f);
     }
 
+    /**
+     * Rejects null injected RNG and nonpositive lengths at construction, before any scripted draw is consumed.
+     */
     @Test
     void invalidInputsAreRejectedWithoutConsumingRandomness() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0], new int[]{0});
@@ -152,14 +176,31 @@ class OnePointCrossoverRngTest {
         random.assertDoubleConsumption(0);
     }
 
+    /**
+     * Reference splice for an all-zero head and all-one tail.
+     * @param cut interior logical cut
+     * @return two packed bytes of first expected child
+     */
     private static byte[] expectedChild1(int cut) {
         return spliceFirstThenSecond(cut, new int[]{0x00, 0x00}, new int[]{0xff, 0x1f});
     }
 
+    /**
+     * Reference splice for an all-one head and all-zero tail.
+     * @param cut interior logical cut
+     * @return two packed bytes of second expected child
+     */
     private static byte[] expectedChild2(int cut) {
         return spliceFirstThenSecond(cut, new int[]{0xff, 0x1f}, new int[]{0x00, 0x00});
     }
 
+    /**
+     * Independent bit-by-bit reference implementation; loci below cut come from head and remaining loci from tail.
+     * @param cut logical cut index
+     * @param head two packed byte values supplying the prefix
+     * @param tail two packed byte values supplying the suffix
+     * @return new two-byte canonical genome
+     */
     private static byte[] spliceFirstThenSecond(int cut, int[] head, int[] tail) {
         byte[] child = new byte[2];
         for (int bit = 0; bit < GENE_LENGTH; bit++) {
@@ -170,6 +211,13 @@ class OnePointCrossoverRngTest {
         return child;
     }
 
+    /**
+     * Creates two clean parental slots with prescribed genomes.
+     * @param geneLength logical chromosome size
+     * @param first first packed genome
+     * @param second second packed genome
+     * @return initialized two-slot population
+     */
     private static Population parents(int geneLength, byte[] first, byte[] second) {
         Population population = PopulationFactory.create(2, geneLength);
         setIndividual(population.get(0), first);
@@ -177,6 +225,11 @@ class OnePointCrossoverRngTest {
         return population;
     }
 
+    /**
+     * Assigns the genome and zero cached fitness and marks the fixture individual clean.
+     * @param individual existing fixture slot
+     * @param gene packed genome
+     */
     private static void setIndividual(Individual individual, byte[] gene) {
         individual.setGene(gene);
         individual.setFitness(0.0);

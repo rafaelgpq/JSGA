@@ -25,19 +25,37 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Deterministic crowding regression tests with literal Hamming-matching and objective oracles, strict random scripts, independent offspring ownership, malformed state rejection and real seeded operator compatibility. Locks the shared global RNG.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class DeterministicCrowdingTest {
+    /**
+     * Packed MaxOnes objective used for literal negative one-count scores.
+     */
     private static final Problem MAX_ONES = new MaxOnesProblem();
+    /**
+     * Fail-fast crossover fixture; any invocation indicates an unexpected call.
+     */
     private static final Crossover UNEXPECTED_CROSSOVER = (a, b) -> {
         throw new AssertionError("Crossover should not run.");
     };
+    /**
+     * Fail-fast mutation fixture; any invocation indicates an unexpected call.
+     */
     private static final Mutation UNEXPECTED_MUTATION = child -> {
         throw new AssertionError("Mutation should not run.");
     };
+    /**
+     * Fail-fast objective fixture; any invocation indicates an unexpected call.
+     */
     private static final Problem UNEXPECTED_OBJECTIVE = (gene, length) -> {
         throw new AssertionError("Objective should not run.");
     };
 
+    /**
+     * Reverses the same two children to force direct and crossed matching; both must retain winners in the matched parent slots as 1000 and 1111 with two objective evaluations.
+     */
     @Test
     void directAndCrossedAssignmentsKeepWinnersInTheirMatchedParentSlots() {
         // With parents 0000/1111, direct costs are 2 vs 6 for 1000/0111,
@@ -50,6 +68,9 @@ class DeterministicCrowdingTest {
         assertThat(crossed.evaluations()).isEqualTo(2);
     }
 
+    /**
+     * Constructs a matching-distance tie of five, requiring direct assignment, and a raw-fitness tie that retains the second parent's detached copy including its adjusted score 84 and raw score minus two.
+     */
     @Test
     void equalDistanceUsesDirectPairingAndEqualRawFitnessKeepsTheParent() {
         // Both assignments cost 5. Under direct pairing 1011 beats 0000,
@@ -67,6 +88,9 @@ class DeterministicCrowdingTest {
         assertThat(result.survivors().get(1)).isNotSameAs(second);
     }
 
+    /**
+     * Sets misleading adjusted parent scores to verify that each child competes against its matched parent's raw objective; both can win independently, with two evaluations.
+     */
     @Test
     void bothChildrenCanWinIndependentlyUsingRawRatherThanAdjustedScores() {
         Individual first = parent("0000");
@@ -82,6 +106,9 @@ class DeterministicCrowdingTest {
         assertThat(result.survivors().get(1).getFitness()).isEqualTo(-4);
     }
 
+    /**
+     * Uses nine-bit genomes whose padding would reverse the matching if counted; requires logical-bit matching and expected survivors and raw scores, preserving original parent padding.
+     */
     @Test
     void nineBitMatchingIgnoresPaddingThatWouldReverseTheAssignment() {
         Individual first = parent("000000000");
@@ -100,6 +127,9 @@ class DeterministicCrowdingTest {
         assertThat(first.getGene()[1]).isEqualTo((byte) 0xfe);
     }
 
+    /**
+     * Asserts the exact interleaved shuffle, gate, crossover, mutation and evaluation trace for five parents, four evaluations, and a detached untouched odd-slot record retaining packed byte F2 and its raw and adjusted scores; original members remain unchanged.
+     */
     @Test
     void shuffleAndCallbacksFollowExactOrderAndTheOddSlotIsUntouched() {
         List<String> trace = new ArrayList<>();
@@ -154,6 +184,9 @@ class DeterministicCrowdingTest {
                 .containsExactly("0000", "0100", "1111", "1000", "0011");
     }
 
+    /**
+     * Requires a zero crossover rate still to consume one gate draw, evaluate both unchanged children exactly once, and return clean original-genome survivors.
+     */
     @Test
     void zeroRateStillGatesOnceAndEvaluatesUnchangedChildrenExactlyOnceEach() {
         List<String> calls = new ArrayList<>();
@@ -170,6 +203,9 @@ class DeterministicCrowdingTest {
         random.assertDoubleConsumption(1);
     }
 
+    /**
+     * Uses repeated parent references and reused operator results to require independently owned survivor records and arrays and distinct mutation inputs, with unchanged shared parent and original child.
+     */
     @Test
     void repeatedReferencesAndReusedOperatorResultsBecomeIndependentSlots() {
         Individual sharedParent = parent("0000");
@@ -202,6 +238,9 @@ class DeterministicCrowdingTest {
         assertThat(parents.get(0)).isSameAs(parents.get(1));
     }
 
+    /**
+     * Requires a singleton to return a detached, byte-identical genome with unchanged raw and adjusted fitness, no objective evaluations and no callbacks.
+     */
     @Test
     void singletonReturnsADetachedUnchangedRecordWithoutAnyCalls() {
         Individual member = parent("100");
@@ -218,6 +257,9 @@ class DeterministicCrowdingTest {
         assertThat(survivor.getRawFitness()).isEqualTo(-1);
     }
 
+    /**
+     * Rejects empty, malformed, inconsistent-width, dirty, nonfinite and null parent inputs and invalid rates before random draws or callback execution.
+     */
     @Test
     void invalidParentsAndRatesFailBeforeDrawingOrCallingAnyOperators() {
         Individual clean = parent("0100");
@@ -243,6 +285,9 @@ class DeterministicCrowdingTest {
                 .isInstanceOf(NullPointerException.class);
     }
 
+    /**
+     * Rejects a wrong child count, null child, mutation changing genome width and nonfinite child score; checks the two attempted evaluations in order and unchanged clean original population.
+     */
     @Test
     void rejectsInvalidOperatorOutputsAndNonfiniteChildScores() {
         Population input = population(parent("0000"), parent("1111"));
@@ -267,6 +312,9 @@ class DeterministicCrowdingTest {
         assertThat(input.getAll()).noneMatch(Individual::needsEvaluation);
     }
 
+    /**
+     * Runs real one-point crossover and bit-flip mutation with a seed-73 stream under two unrelated global seeds; requires literal four-child evaluation order, four survivors, four evaluations and 41 primitive draws with exact final RNG words, preserving the global stream.
+     */
     @Test
     void seededRealCrossoverMutationAndEvaluatorMatchLiteralSurvivorsAndLeaveGlobalRngUntouched() {
         long[] original = RandomUtils.snapshot();
@@ -296,35 +344,72 @@ class DeterministicCrowdingTest {
                 + "4 evaluations, RNG [6260705749512347558,41,0,0]");
     }
 
+    /**
+     * Runs a two-parent fixture with prescribed children, identity mutation and a fixed draw script.
+     * @param first first parent genome
+     * @param second second parent genome
+     * @param childOne first child genome
+     * @param childTwo second child genome
+     * @return crowding result
+     */
     private static Result pair(String first, String second, String childOne, String childTwo) {
         return DeterministicCrowding.evolve(population(parent(first), parent(second)),
                 (a, b) -> new Individual[]{parent(childOne), parent(childTwo)}, 1, child -> child, MAX_ONES,
                 pairRandom());
     }
 
+    /**
+     * Requires invalid parent state or rate to throw a descriptive illegal-argument exception without callbacks or draws.
+     * @param input population fixture
+     * @param rate supplied crossover rate
+     * @param message required diagnostic substring
+     */
     private static void assertInvalid(Population input, double rate, String message) {
         assertThatThrownBy(() -> DeterministicCrowding.evolve(input, UNEXPECTED_CROSSOVER, rate,
                 UNEXPECTED_MUTATION, UNEXPECTED_OBJECTIVE, noDraws())).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(message);
     }
 
+    /**
+     * Checks exact logical genomes in survivor-slot order and absence of dirty evaluation flags.
+     * @param result observed result
+     * @param genomes expected logical genomes
+     */
     private static void assertSurvivors(Result result, String... genomes) {
         assertThat(result.survivors().getAll()).extracting(DeterministicCrowdingTest::genome).containsExactly(genomes);
         assertThat(result.survivors().getAll()).noneMatch(Individual::needsEvaluation);
     }
 
+    /**
+     * Wraps supplied individual references in a simple population, retaining intentional aliases in the fixture.
+     * @param members members in slot order
+     * @return population fixture
+     */
     private static Population population(Individual... members) {
         return new SimplePopulation(Arrays.asList(members));
     }
 
+    /**
+     * Supplies one bounded shuffle draw of one and one uniform gate of 0.75.
+     * @return strict two-parent script
+     */
     private static ScriptedRandomGenerator pairRandom() {
         return new ScriptedRandomGenerator(new double[]{0.75}, new int[]{1});
     }
 
+    /**
+     * Creates a strict empty draw script for fail-fast paths.
+     * @return script with no permitted draws
+     */
     private static ScriptedRandomGenerator noDraws() {
         return new ScriptedRandomGenerator(new double[0]);
     }
 
+    /**
+     * Packs the supplied logical string in least-significant-bit-first order, assigns negative one-count raw and adjusted scores and marks the record clean.
+     * @param bits logical genome
+     * @return clean parent fixture
+     */
     private static Individual parent(String bits) {
         byte[] gene = new byte[(bits.length() + 7) / Byte.SIZE];
         int score = 0;
@@ -341,6 +426,11 @@ class DeterministicCrowdingTest {
         return parent;
     }
 
+    /**
+     * Converts the logical genome to a bit string without packed padding.
+     * @param individual source individual
+     * @return logical genome string
+     */
     private static String genome(Individual individual) {
         return DebugUtils.toBinaryString(individual.getGene(), individual.getGeneLength());
     }

@@ -10,8 +10,14 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Characterizes legacy MeasureEngine observation semantics, rolling history and separation of adjusted from raw fitness.
+ */
 class StatisticsSemanticsContractTest {
 
+    /**
+     * Requires equal weighting of observations despite different population sizes and a 100-evaluation delta; checks mean 4, online -1 and offline -3 after the second observation.
+     */
     @Test
     void onlineAndOfflineGiveEachObservationOneVoteRegardlessOfSizeOrEvaluationDelta() {
         MeasureEngine measure = measure(0);
@@ -25,6 +31,9 @@ class StatisticsSemanticsContractTest {
         assertThat(measure.getGeneration()).isEqualTo(2);
     }
 
+    /**
+     * Requires offline -6 from the two current population minima, rather than historical best -8; online is -5 and current mean -3.
+     */
     @Test
     void offlineAveragesCurrentPopulationBestsRatherThanBestEverIncumbents() {
         MeasureEngine measure = measure(0);
@@ -36,6 +45,9 @@ class StatisticsSemanticsContractTest {
         assertThat(measure.getAverage()).isEqualTo(-3.0);
     }
 
+    /**
+     * Compares a two-observation rolling maximum against unbounded history over four declining populations; requires expiry of old maxima only in the rolling case.
+     */
     @Test
     void positiveWindowExpiresOldMaximaWhileZeroWindowKeepsTheHistoricalMaximum() {
         MeasureEngine rolling = measure(2);
@@ -53,6 +65,9 @@ class StatisticsSemanticsContractTest {
         assertThat(rolling.getTrials()).isEqualTo(8L);
     }
 
+    /**
+     * Uses scores -4 and -2 to check sample deviation sqrt(2) in the sigma reference; verifies singleton deviation is zero.
+     */
     @Test
     void sigmaReferenceUsesSampleDeviationAndAZeroDeviationForSingletons() {
         MeasureEngine measure = new MeasureEngine(1.0, -1, false, false, false);
@@ -65,6 +80,9 @@ class StatisticsSemanticsContractTest {
         assertThat(measure.getWorst()).isEqualTo(-5.0);
     }
 
+    /**
+     * Evaluates three individuals with sharing, then measures cached adjusted scores; checks no new objective calls and no dirty-state or fitness changes.
+     */
     @Test
     void measurementReadsAdjustedFitnessWithoutReevaluatingOrChangingIndividuals() {
         Population population = PopulationFactory.create(3, 8);
@@ -94,6 +112,9 @@ class StatisticsSemanticsContractTest {
         assertThat(population.getAll()).allSatisfy(individual -> assertThat(individual.needsEvaluation()).isFalse());
     }
 
+    /**
+     * Changes a member score after observing the population and requires published average, online, offline and worst metrics to remain cached.
+     */
     @Test
     void cachedMeasurementsDoNotTrackLaterPopulationEditsUntilAnotherObservation() {
         Population population = population(2.0, 4.0);
@@ -113,6 +134,9 @@ class StatisticsSemanticsContractTest {
         assertThat(measure.getGeneration()).isEqualTo(2);
     }
 
+    /**
+     * Compares an engine exposed to invalid updates with an untouched reference; verifies metrics and subsequent rolling history are not corrupted.
+     */
     @Test
     void rejectedObservationsLeaveAllPublishedMetricsAndTheRollingHistoryUnchanged() {
         MeasureEngine actual = measure(2);
@@ -141,6 +165,9 @@ class StatisticsSemanticsContractTest {
         assertThat(actual.getWorst()).isEqualTo(-2.0);
     }
 
+    /**
+     * Compares engines with observation-output flags disabled and enabled; checks both compute identical metrics.
+     */
     @Test
     void onlineAndOfflineOutputFlagsDoNotDisableTheirComputation() {
         MeasureEngine hidden = new MeasureEngine(0.0, 0, false, false, false);
@@ -154,10 +181,20 @@ class StatisticsSemanticsContractTest {
         assertThat(hidden.getOffline()).isEqualTo(-3.0);
     }
 
+    /**
+     * Creates a legacy engine with the requested history window and optional output disabled.
+     * @param window number of observations retained, zero for historical maximum
+     * @return fixture engine
+     */
     private static MeasureEngine measure(int window) {
         return new MeasureEngine(0.0, window, false, false, false);
     }
 
+    /**
+     * Constructs a population with matching raw and adjusted scores and clean evaluation flags.
+     * @param scores scores in slot order
+     * @return test population
+     */
     private static Population population(double... scores) {
         Population population = PopulationFactory.create(scores.length, 8);
         for (int index = 0; index < scores.length; index++) {
@@ -168,6 +205,11 @@ class StatisticsSemanticsContractTest {
         return population;
     }
 
+    /**
+     * Compares published observation metrics of two engines, including cumulative trials and generation state.
+     * @param actual engine under test
+     * @param expected reference engine
+     */
     private static void assertSameMetrics(MeasureEngine actual, MeasureEngine expected) {
         assertThat(actual.getAverage()).isEqualTo(expected.getAverage());
         assertThat(actual.getOnline()).isEqualTo(expected.getOnline());

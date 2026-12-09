@@ -1,0 +1,129 @@
+{
+  "status": "CONSOLIDATED_FOR_PRIVATE_VERIFICATION_NOT_ACCEPTED",
+  "input_archive_sha256": {
+    "JSGA-R12-WINPORT-EVIDENCE-20261208-212524(1).zip": "2e5f6191cabdc3d47181108e5f61d3b3f8ca9264bf7f4490791b6e42b64a9d50",
+    "JSGA-TRACERPT-CORRECTED-20261208-221810.zip": "0537108a46480d936c167386819513aa3f506cf9d2d2a992709bfee19c088ddd",
+    "JSGA-P11-R12-POSTWIN-OFFLINE-BRIDGE-C.zip": "15ab8dc8b0034690ffd5bab2dfe9346252acd1016e7d031e1f6daf23ec55f869",
+    "JSGA-TRACERPT-REPLAY-20261208-220904.zip": "af9748fb2fe7578f38e743ef643c50a73261df70aae40fc7c5ee04e54183121b",
+    "JSGA-P11-R12-BUILD-VERIFIED(1).zip": "cbd788a4378664924357f9ac06d25db900c2ebeda63446dd8c39c11ef043f661",
+    "JSGA-P11-R12-POSTWIN-OFFLINE-BRIDGE-A.zip": "aa848f45b5e5861f48ad3fe917c058ac53a9dc6a64f28fef437c80f0bfeb61bf",
+    "JSGA-P11-R16-CONSOLIDATED(1).zip": "71b3c615e0635d5a83567032720b317849fc29b31ae7e2bb009e2da2b242b8d8",
+    "JSGA-R12-BUILD-EVIDENCE-20261208-204848(1).zip": "93d2c4450766d848ca5d4593cb0489f6c936fb809aee391f3505dccc3ea09eb4",
+    "JSGA-P11-R12-POSTWIN-OFFLINE-BRIDGE-B.zip": "124de6b119b748961ab5b3aa1cacdeb5434d91dd9ca1130b62395c4beeeaa66d"
+  },
+  "manifest_counts": {
+    "r16": 411,
+    "r12": 146,
+    "bridge_a": 7,
+    "bridge_b": 6,
+    "bridge_c": 7,
+    "nested_r12_candidate": 289
+  },
+  "python_suites": {
+    "r12_plus_bridges": 175,
+    "r16_native": 73,
+    "note": "separate suites, overlapping tests; not 248 unique tests"
+  },
+  "java_compilation": {
+    "jdk": "21.0.12.1",
+    "release": 17,
+    "baseline_main_sources": 129,
+    "candidate_main_sources": 132
+  },
+  "java_source_comparison": {
+    "common": 238,
+    "normalized_identical": 224,
+    "changed": [
+      "src/main/java/com/rafaelgpq/jsga/MainSimulator.java",
+      "src/main/java/com/rafaelgpq/jsga/optimization/ProblemCatalog.java",
+      "src/main/java/com/rafaelgpq/jsga/optimization/ProblemDemoMain.java",
+      "src/main/java/com/rafaelgpq/jsga/optimization/problems/ContinuousFunctionProblem.java",
+      "src/main/java/com/rafaelgpq/jsga/optimization/problems/GraphColoringProblem.java",
+      "src/main/java/com/rafaelgpq/jsga/optimization/problems/IntegerAssignmentGraphColoringProblem.java",
+      "src/main/java/com/rafaelgpq/jsga/optimization/problems/NeuralNetworkWeightProblem.java",
+      "src/main/java/com/rafaelgpq/jsga/optimization/problems/RealVectorContinuousProblem.java",
+      "src/main/java/com/rafaelgpq/jsga/optimization/problems/RealVectorNeuralNetworkProblem.java",
+      "src/main/java/com/rafaelgpq/jsga/problem/MaxOnesProblem.java",
+      "src/main/java/com/rafaelgpq/jsga/problem/ProblemFactory.java",
+      "src/main/java/com/rafaelgpq/jsga/representation/IntegerAssignment.java",
+      "src/main/java/com/rafaelgpq/jsga/representation/RealVector.java",
+      "src/test/java/com/rafaelgpq/jsga/optimization/ProblemCatalogTest.java"
+    ],
+    "added": [
+      "src/main/java/com/rafaelgpq/jsga/optimization/problems/ThesisFunction.java",
+      "src/main/java/com/rafaelgpq/jsga/optimization/problems/ThesisProblems.java",
+      "src/main/java/com/rafaelgpq/jsga/problem/ThesisPackedProblem.java",
+      "src/test/java/PackedThesisAudit.java",
+      "src/test/java/ThesisAudit.java"
+    ],
+    "removed": [],
+    "protected_candidate_files_match_windows_hashes": 136,
+    "windows_test_only_changes_not_in_sources": {
+      "src/test/java/com/rafaelgpq/jsga/PersistentIslandIntegrationTest.java": {
+        "before": "341b3a846c1fece718867045a961fe5c0cd3e14421c1ae5768ccdef4fbe199b7",
+        "after": "55d85356874bf72ea53101767624ca5190dc4191b6dd236dce8496ea5f56aff5"
+      },
+      "src/test/java/com/rafaelgpq/jsga/DeterministicCrowdingIntegrationTest.java": {
+        "before": "12d43eb2142497ca1cfc5c8187a58308133bf1b5d9bd2e095a11f208b30f47e8",
+        "after": "46e33511ba8927a7ab5e76faaa7eaea75eb1361e5cb23b8d9776624f4e9829d8"
+      },
+      "src/test/java/com/rafaelgpq/jsga/GeneticOperatorIntegrationTest.java": {
+        "before": "9ad9e3cb2b42069faaf6cab21771cca0fece48a7599e461d6921bb4d514ba4f6",
+        "after": "9e3b29dff41fceabcb00d10188f4d7e89752546ab6e448854f3e23ce1674f6d0"
+      },
+      "src/test/java/com/rafaelgpq/jsga/util/BestIndividualPrinterTest.java": {
+        "before": "35abff3aad335b6cb0c9b02016b811a344287a3e938ba254a83b3fa5edfad345",
+        "after": "b56fc958f2b1aa106dbf900cf510a1954cbe9cf23af4c71ee4533a5d35657895"
+      },
+      "src/test/java/com/rafaelgpq/jsga/TestPropertyFiles.java": {
+        "before": null,
+        "after": "202894519877a50e8950ecb09a254ea3c6de4062af27f0cdf8a4e2da20de092b"
+      },
+      "src/test/java/com/rafaelgpq/jsga/TestPropertyFilesTest.java": {
+        "before": null,
+        "after": "9c35cc2d805fa170d7fdea9ec2b2a55fa5986a57b02a7da7744f0d3a3eaa2c82"
+      }
+    }
+  },
+  "r16_fresh_replays": {
+    "Exploratory": {
+      "configurations": 30,
+      "csv_data_rows": 30,
+      "sha256": "f91637bebd1da4a38b9240e8ad806d6ca1626d2250ca4ea2df1afa1e4ad245ee",
+      "baseline_candidate_archive_match": true
+    },
+    "Families": {
+      "configurations": 90,
+      "csv_data_rows": 90,
+      "sha256": "6396bc9293c58360a735e026f1b5d113081545c9dae0ef6150ac9165c1331efb",
+      "baseline_candidate_archive_match": true
+    },
+    "Diversity": {
+      "configurations": 60,
+      "csv_data_rows": 2096,
+      "sha256": "9fde17c92506b29e3bec14f3e98f3f23ceef16b41e340a75c12fd1255d2fc2c3",
+      "baseline_candidate_archive_match": true
+    },
+    "Distances": {
+      "configurations": 80,
+      "csv_data_rows": 19609,
+      "sha256": "334473a5ae908cc95a8cf5afe23e507eee86c97d119102dfdde116ecfcaad07d",
+      "baseline_candidate_archive_match": true
+    },
+    "Packed": {
+      "configurations": 60,
+      "csv_data_rows": 3000,
+      "sha256": "b8d35a0fbde8effd48f1755409340bdef515365896fd91e658b7482048424d2f",
+      "baseline_candidate_archive_match": true
+    }
+  },
+  "native_qualification_authorized": false,
+  "public_redistribution_authorized": false,
+  "fresh_maven_verify": false,
+  "reproducer_validation": {
+    "initial_individual_checks": "PASS",
+    "second_end_to_end_attempt": "container timeout during candidate Distances after 8/10 CSV comparisons; both Python suites and both compilations passed",
+    "subsequent_adjustment": "run Python test suites in disposable working copies to preserve package manifest",
+    "final_end_to_end_run": "not completed"
+  }
+}

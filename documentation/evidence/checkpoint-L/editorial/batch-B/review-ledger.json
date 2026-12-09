@@ -1,0 +1,98 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/random/StatefulRandom.java",
+    "comments_reviewed": 13,
+    "before_sha256": "5d56ca648057f3da751f71af115bc8f4cfe44a63b48e0861c16b65fc801e7357",
+    "after_sha256": "c4cd98c233791aaee67d838e6b0b0255305cb3b17578daa5455d8451517e6d08"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionFactory.java",
+    "comments_reviewed": 2,
+    "before_sha256": "454081c9f4e163a3de5626548f21beb04f2f992d860b01e90d4aee5717dacc97",
+    "after_sha256": "71def516f72f127d591b1e9f4d541eb0d2ae4605d3a95b62d1ea503e17d2358b"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/Selection.java",
+    "comments_reviewed": 2,
+    "before_sha256": "3419fa050d92910c3ec4ddbb06ef2b3840a5ddc979cc015b58ac39749d776fa6",
+    "after_sha256": "250f11d22bea347c53a4b55235c18b573d0136ad135ce38d0bb7b7c6d34cb3ac"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/FitnessWeights.java",
+    "comments_reviewed": 4,
+    "before_sha256": "32b3d64b530de85e0b6e614ba71aa05fdcf0b80db7159b80bfdb703f6bebd486",
+    "after_sha256": "baff25cbd5ca24490ef254f13d9f0af587cfee591518013b06117706d13781ab"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/RankSelector.java",
+    "comments_reviewed": 2,
+    "before_sha256": "613418ef4b75f936ea6682125817e07ce3762e66e86ed21c5637c0bb23e20021",
+    "after_sha256": "f014f00262e3fa841749277ccdc25d592f883c8915c28f8d2ac0371e3a9186f1"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/RouletteSelector.java",
+    "comments_reviewed": 2,
+    "before_sha256": "4f6ba2ca158116c1ecfef9d93016394232eb1d374dbb0f0b4eb88afb78bff4d9",
+    "after_sha256": "6fd9a1a8c67132f373540888e1ee9cdb195b4a15db8171133ce1cc57a06d841f"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/StochasticUniversalSamplingSelector.java",
+    "comments_reviewed": 2,
+    "before_sha256": "9429fecd6bb6e363e57c4d5b21df5957083db0a5e299fb1169e671bf66138181",
+    "after_sha256": "320dad65645a4c7b51a583f9cdae68cbfcb4ddfafd75168322be0e39b266c086"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/TournamentSelector.java",
+    "comments_reviewed": 4,
+    "before_sha256": "9a1d06f88132e426263047c456eaa99cc8046f47602cd633e77849de98dbbc65",
+    "after_sha256": "22bb39e2a5bd29b4ea09c101d4417aa336e81dbf1793f0e75b834820b47b73d8"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionSupport.java",
+    "comments_reviewed": 4,
+    "before_sha256": "5e4d0e53e47b99dc8bc18fc916cece7a4178bd3dcb6344c830164fbd527d9e2d",
+    "after_sha256": "f56382538008fd7c09b1af76fddfd2f7c97f247db2044e5fa6014a21805006f7"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionWeights.java",
+    "comments_reviewed": 3,
+    "before_sha256": "44f2f13238ccc93c957834cc69b1ae5ce6ae6321d736cb157196595c30a4f109",
+    "after_sha256": "1bcbb770a9cd11d4e68ac3fa6539edd2da4b5427bbec41707934ca764999c776"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/LinearRankParentSelection.java",
+    "comments_reviewed": 2,
+    "before_sha256": "f9add0c3fa0a4b0d823abb7d001e671260032fc9f643d96ed246b77f27dde1c8",
+    "after_sha256": "6587eed176e59d0cfa9d596124aceb47b58a859fdfbd2adf90f7776e7f503f58"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/RouletteParentSelection.java",
+    "comments_reviewed": 2,
+    "before_sha256": "3d1e5a998a32606718c0c51474f2a8048889fdc788eeaf7aa5f3eb3e9f1c1bd4",
+    "after_sha256": "0e91955a9fa3fb4d3068e1fb028cb03df817e393ec31ef3035ce4ec08aa5281d"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/StochasticUniversalParentSelection.java",
+    "comments_reviewed": 2,
+    "before_sha256": "a1e60e6f92b1e0ef2fd50e58d875b6e24bbe3654c9382e257cd251e654cca6e8",
+    "after_sha256": "ed8570e9f1dfa87da9f54159ab6931fbf8a167861c29eb045be98b44e67a2f4e"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/selection/TournamentParentSelection.java",
+    "comments_reviewed": 4,
+    "before_sha256": "a82dc941458f0c8438490b658465caed6ad49c8439d5d5a1e978a38bcadb3385",
+    "after_sha256": "cf1fbf54a8dfe252514ff67d97a165f2fc2a8238935400c5e3b78a3ed2591f33"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/random/StatefulRandomTest.java",
+    "comments_reviewed": 16,
+    "before_sha256": "2ee07609b81ebb625b32026687f3ebba284e3bdfff5233de453a6837c04cd87a",
+    "after_sha256": "35994a1b446e439dd9d002c622130fc083cbcd136bdca499612bb57f5b560f96"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/selection/FitnessWeightsTest.java",
+    "comments_reviewed": 12,
+    "before_sha256": "55230273e4cb2fdd62826a4c0aab9b75ed426e41934e8a2eecb85864a27390c6",
+    "after_sha256": "6201f0a2323b64ad6b0cd7d2e37600e6f362b00b9655e5c4cb06a5601c3c1159"
+  }
+]

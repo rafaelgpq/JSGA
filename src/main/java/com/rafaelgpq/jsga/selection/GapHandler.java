@@ -9,14 +9,19 @@ import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 /**
- * Builds a generational target from selected offspring and surviving parents.
+ * Implements generation-gap mixing of previously selected candidates and old parents for packed populations. The replacement count is the floor of gap times population size. The object and index overloads have different endpoint draw and ordering contracts; neither performs objective evaluation.
  */
 public class GapHandler {
 
     /**
-     * Replaces the truncated requested fraction of the population and carries the remainder forward.
-     *
-     * @return the number of leading target slots containing selected offspring
+     * Replaces the selected population with clones of selected candidates and surviving parents. At gap one, clones every selected slot in original order without random draws. Otherwise independently shuffles selected and parent indices, takes the first replacement-count selected slots followed by the required number of old parent slots. Parent population is not modified. Both populations must be distinct, nonempty, equal-sized and contain valid finite-score genomes; dirty state is not rejected.
+     * @param parents old population
+     * @param selected selected population modified in place
+     * @param gapSize finite replacement fraction in [0, 1]
+     * @param random nonnull generator
+     * @return number of selected candidates retained
+     * @throws NullPointerException for missing required inputs or null first parent
+     * @throws IllegalArgumentException for invalid fraction, population size, aliasing or member state
      */
     public int applyGap(Population parents, Population selected, double gapSize, RandomGenerator random) {
         Objects.requireNonNull(parents, "Parent population must not be null.");
@@ -59,7 +64,13 @@ public class GapHandler {
     }
 
     /**
-     * Replaces the unselected tail of an index sample with a random permutation of survivors.
+     * Mixes indices in the first populationSize entries of the supplied sample array. Always performs two full shuffles, including gap endpoints. The first floor(gap times size) entries come from the shuffled existing sample; the remainder come from corresponding positions of an independently shuffled sequence of parent indices. Entries beyond populationSize are untouched. Input index values are not range-validated.
+     * @param sample array containing at least populationSize entries
+     * @param gapSize finite fraction in [0, 1]
+     * @param populationSize positive population size
+     * @param random nonnull generator
+     * @throws IllegalArgumentException for invalid size or fraction
+     * @throws NullPointerException for missing array or generator
      */
     public void applyGap(int[] sample, double gapSize, int populationSize, RandomGenerator random) {
         Objects.requireNonNull(sample, "Sample must not be null.");
@@ -84,6 +95,12 @@ public class GapHandler {
         System.arraycopy(selected, 0, sample, 0, populationSize);
     }
 
+    /**
+     * Creates a zero-based index permutation using descending Fisher-Yates bounds from size to two.
+     * @param size number of indices
+     * @param random generator
+     * @return newly allocated shuffled list
+     */
     private static List<Integer> shuffledIndices(int size, RandomGenerator random) {
         List<Integer> indices = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
@@ -98,16 +115,33 @@ public class GapHandler {
         return indices;
     }
 
+    /**
+     * Rejects nonfinite or out-of-range replacement fractions.
+     * @param gapSize fraction to validate
+     * @throws IllegalArgumentException unless finite and in [0, 1]
+     */
     private static void requireGapSize(double gapSize) {
         if (!Double.isFinite(gapSize) || gapSize < 0.0 || gapSize > 1.0) {
             throw new IllegalArgumentException("Gap size must be finite and between 0 and 1.");
         }
     }
 
+    /**
+     * Truncates the nonnegative product toward zero, equivalent to flooring the product under the validated domain.
+     * @param gapSize validated replacement fraction
+     * @param populationSize positive population size
+     * @return replacement count
+     */
     private static int replacementCount(double gapSize, int populationSize) {
         return (int) (gapSize * populationSize);
     }
 
+    /**
+     * Derives the logical genome length from the first parent, validates storage and finite cached scores for all members.
+     * @param population nonempty population
+     * @param name diagnostic label
+     * @return common positive logical genome length
+     */
     private static int validatePopulation(Population population, String name) {
         Individual first = Objects.requireNonNull(population.get(0), name + " individual at index 0 must not be null.");
         int geneLength = first.getGeneLength();
@@ -122,12 +156,26 @@ public class GapHandler {
         return geneLength;
     }
 
+    /**
+     * Validates every member against an already established common logical length.
+     * @param population population to inspect
+     * @param name diagnostic label
+     * @param expectedGeneLength required logical length
+     */
     private static void validatePopulation(Population population, String name, int expectedGeneLength) {
         for (int i = 0; i < population.size(); i++) {
             validateIndividual(population.get(i), expectedGeneLength, name, i);
         }
     }
 
+    /**
+     * Rejects null members, mismatched logical length or storage shape and nonfinite current or raw fitness. Does not inspect padding or require a clean cache.
+     * @param individual candidate member
+     * @param geneLength required logical length
+     * @param name diagnostic population label
+     * @param index slot index for diagnostics
+     * @throws IllegalArgumentException for invalid member state
+     */
     private static void validateIndividual(Individual individual, int geneLength, String name, int index) {
         if (individual == null || individual.getGeneLength() != geneLength || individual.getGene() == null
                 || individual.getGene().length != (geneLength + Byte.SIZE - 1) / Byte.SIZE

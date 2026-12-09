@@ -17,46 +17,35 @@ import java.util.random.RandomGenerator;
 import java.util.stream.IntStream;
 
 /**
- * Runs one packed-binary generation of parent-based deterministic crowding with random mating.
- * Replacement stays within each mating pair. Consensus replacement, probabilistic
- * crowding and island migration are separate algorithms.
+ * One generation of parent-based deterministic crowding for packed binary minimization. Random mating forms disjoint pairs; offspring are matched to parents by minimum total logical Hamming distance, then compete on raw objective score. Unlike consensus crowding, this policy does not replace arbitrary similar members with immigrants. It is distinct from probabilistic crowding and persistent island migration.
  */
 public final class DeterministicCrowding {
+    /**
+     * Prevents instantiation of the stateless algorithm utility.
+     */
     private DeterministicCrowding() {
     }
 
     /**
-     * @param survivors caller-owned population in original parent-slot order
-     * @param evaluations number of direct child objective evaluations
+     * Result containing detached survivor slots in original parent order and the count of direct child objective calls. The record does not make its mutable population immutable.
+     * @param survivors caller-owned population
+     * @param evaluations count of directly evaluated children
      */
     public record Result(Population survivors, int evaluations) {
     }
 
     /**
-     * Shuffles slot indices once, using descending Fisher–Yates bounds from the population size
-     * through two. Adjacent shuffled slots form mating pairs. For each pair, consume one
-     * {@code nextDouble()} gate even at rates zero and one, apply crossover when the draw is
-     * strictly below the rate, then mutate child one and child two in order. Evaluate both
-     * children in that order, including unchanged offspring. Matching and competition draw
-     * no randomness. An odd final slot survives with its cache and genome bytes intact.
-     *
-     * <p>Parents must be clean, with finite raw and current fitness and a common positive
-     * logical length. Pass operators configured to use {@code random} for any internal draws.
-     * The objective must score logical loci by minimization. The offspring evaluator has no
-     * scaling or statistics side effects. Logical Hamming matching ignores padding. A tie
-     * between assignments uses direct pairing, and an equal raw score retains the parent.
-     * Repeated input references are separate mating slots and are copied independently.
-     *
-     * @param parents evaluated input population
-     * @param crossover two-child packed crossover
-     * @param crossoverRate probability of applying crossover to a pair
-     * @param mutation packed mutation applied once to each child, using its own rate contract
-     * @param objective packed minimization problem
-     * @param random caller-owned run generator for pairing, gates, and operator draws
-     * @return detached packed survivors and direct evaluation count
-     * @throws IllegalArgumentException for invalid lengths, rates, parent caches or objective scores
-     * @throws IllegalStateException if crossover fails to produce exactly two children
-     * @throws NullPointerException for missing inputs, parents or offspring
+     * Requires a nonempty population with common positive logical length, finite raw and current scores and clean evaluation state. Copies each slot independently before shuffling indices with descending Fisher-Yates bounds. Adjacent shuffled indices form pairs; one uniform crossover gate is drawn per pair, including endpoint rates. Mutation and objective calls occur in child order, even for unchanged offspring. Operators must share the caller's generator if their internal draws are to belong to the same run stream. Both siblings and mutation outputs are copied before subsequent operator calls. Each objective receives a cloned genome. Chooses crossed matching only when its total logical Hamming distance is strictly smaller than direct matching; ties retain direct matching. A child replaces its assigned parent only on strict raw-fitness improvement. Matching and competition consume no random draws. An odd unpaired slot remains a detached copy with cached scores and padding intact.
+     * @param parents evaluated packed population
+     * @param crossover operator returning exactly two offspring when invoked
+     * @param crossoverRate finite pair-level probability in [0, 1]
+     * @param mutation operator applied once per child
+     * @param objective raw minimization objective
+     * @param random generator for shuffle and crossover gates
+     * @return detached survivors and direct child evaluation count (two per complete pair on success)
+     * @throws IllegalArgumentException for invalid probability, genome shape, parent fitness or nonfinite child score
+     * @throws IllegalStateException if crossover does not return exactly two children
+     * @throws NullPointerException for missing required inputs or members
      */
     public static Result evolve(Population parents, Crossover crossover, double crossoverRate,
                                 Mutation mutation, Problem objective, RandomGenerator random) {
@@ -128,6 +117,14 @@ public final class DeterministicCrowding {
         return new Result(new SimplePopulation(survivors), evaluations);
     }
 
+    /**
+     * Validates logical length and exact storage size, then copies genome bytes and both cached scores and dirty flag into a fresh SimpleIndividual. Preserves padding rather than normalizing it.
+     * @param original packed individual to copy
+     * @param length expected logical genome length
+     * @return independent mutable individual
+     * @throws NullPointerException if original is null
+     * @throws IllegalArgumentException if length or storage shape differs
+     */
     private static Individual copyPacked(Individual original, int length) {
         Objects.requireNonNull(original, "Packed individual must not be null.");
         byte[] gene = original.getGene();
@@ -141,6 +138,13 @@ public final class DeterministicCrowding {
         return copy;
     }
 
+    /**
+     * Counts differing logical bits using XOR and bit counts, masking the final byte so padding cannot affect matching. The long result also permits summing pair distances without int overflow.
+     * @param parent first packed genome
+     * @param child second packed genome
+     * @param length common positive logical bit length
+     * @return logical Hamming distance
+     */
     private static long distance(Individual parent, Individual child, int length) {
         byte[] first = parent.getGene();
         byte[] second = child.getGene();

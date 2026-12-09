@@ -1,0 +1,1749 @@
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/ObjectiveDirection.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/ObjectiveDirection.java
+@@ -1,26 +1,24 @@
+ package com.rafaelgpq.jsga.optimization;
+ 
+ /**
+- * Direction in which a finite objective score improves.
+- *
+- * <p>An improvement is a strictly better score. Equal scores are ties, so an incumbent is
+- * never replaced by a tie. Signed zeros are equal under this rule: {@code +0.0} and {@code -0.0}
+- * tie. Nonfinite arguments are rejected rather than ordered.
++ * Comparison direction for finite raw objective scores. A candidate improves an incumbent only when strictly better; equal values, including signed zeros, are ties. Direct comparison avoids overflow from subtracting extreme scores or negating an objective. Invalid nonfinite scores are rejected, not ranked.
+  */
+ public enum ObjectiveDirection {
+-    /** Strictly smaller finite scores are better. */
++    /**
++     * Minimization: a strictly smaller raw score wins.
++     */
+     MINIMIZE,
+-    /** Strictly larger finite scores are better. */
++    /**
++     * Maximization: a strictly larger raw score wins.
++     */
+     MAXIMIZE;
+ 
+     /**
+-     * Returns whether {@code candidate} strictly improves on {@code incumbent}.
+-     *
+-     * @throws IllegalArgumentException if either argument is NaN or infinite
+-     
+-     * @param candidate candidate score or value to compare
+-     * @param incumbent current reference score or value
+-     * @return true exactly when the candidate is strictly better in this direction; equal scores do not improve
++     * Validates candidate then incumbent and compares directly in this direction. No score transformation or tolerance is applied.
++     * @param candidate proposed finite raw objective
++     * @param incumbent finite reference objective
++     * @return true only for strict improvement
++     * @throws IllegalArgumentException if either score is NaN or infinite
+      */
+     public boolean isBetter(double candidate, double incumbent) {
+         requireFinite(candidate, "candidate");
+@@ -29,10 +27,10 @@
+     }
+ 
+     /**
+-     * Rejects a NaN or infinite score before objective comparisons.
+-     * 
+-     * @param value the value supplied to this operation
+-     * @param role the role supplied to this operation
++     * Validates one operand before comparison, retaining its role in the diagnostic.
++     * @param value proposed objective score
++     * @param role operand label used in the exception
++     * @throws IllegalArgumentException if value is nonfinite
+      */
+     private static void requireFinite(double value, String role) {
+         if (!Double.isFinite(value)) {
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/EvaluatedSolution.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/EvaluatedSolution.java
+@@ -3,22 +3,18 @@
+ import java.util.Objects;
+ 
+ /**
+- * A solution reference and its already evaluated, finite raw objective score.
+- * The wrapper does not evaluate or copy the solution. Callers must preserve the
+- * solution-score association and treat solutions as immutable while in use.
+- * Repeated references are valid population slots; this is not a uniqueness key.
+- 
+- * @param <S> immutable solution representation type
+- * @param solution the solution supplied to this operation
+- * @param fitness the fitness supplied to this operation
++ * Associates an immutable solution reference with its already computed finite raw objective. No evaluation, copying or selection scaling is performed. Multiple population slots may reference the same wrapper. Callers must not change a solution while its cached score is in use.
++ * @param <S> immutable solution representation
++ * @param solution nonnull original solution reference
++ * @param fitness finite raw score, including signed zero
+  */
+ public record EvaluatedSolution<S>(S solution, double fitness) {
+     /**
+-     * Constructs {@code EvaluatedSolution} from {@code solution}, {@code fitness}.
+-     * 
+-     * @param solution the solution supplied to this operation
+-     * @param fitness the fitness supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Evaluated fitness must be finite.
++     * Validates the solution reference first, then the raw score; stores both without alteration.
++     * @param solution nonnull immutable solution
++     * @param fitness finite raw objective score
++     * @throws NullPointerException if solution is null
++     * @throws IllegalArgumentException if fitness is NaN or infinite
+      */
+     public EvaluatedSolution {
+         Objects.requireNonNull(solution, "Evaluated solution must not be null.");
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/OptimizationProblem.java
+@@ -3,73 +3,61 @@
+ import java.util.Random;
+ 
+ /**
+- * Defines an immutable solution representation and its problem-specific GA operators.
+- * Returned solutions must be immutable because the runner retains elites by reference.
+- 
+- * @param <S> immutable solution representation type
++ * Domain adapter for the generic genetic algorithm. Defines solution creation, objective evaluation, variation, objective direction and optional solved criterion. The runner keeps solution references in evaluated slots, so implementations must return immutable solutions and preserve the association between each solution and its cached score. A problem may supply its own operators or callers may substitute operators compatible with the same representation.
++ * @param <S> immutable solution representation
+  */
+ public interface OptimizationProblem<S> {
+ 
+     /**
+-     * Returns the nonempty name identifying the problem.
+-     * 
+-     * @return nonempty problem identifier
++     * Identifies the problem for diagnostics. The runner rejects null or whitespace-only names.
++     * @return nonempty problem name
+      */
+     String name();
+ 
+     /**
+-     * Creates an initial immutable solution using the supplied random stream.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return non-null immutable initial solution
++     * Generates one initial immutable candidate using the run random stream. Domain validity and constraints are the problem's responsibility.
++     * @param random caller-owned random source
++     * @return nonnull immutable candidate
+      */
+     S randomSolution(Random random);
+ 
+     /**
+-     * Computes the raw objective score of a solution. The generic runner rejects nonfinite scores.
+-     * 
+-     * @param solution candidate solution in the problem representation
+-     * @return raw finite score in the declared objective direction
++     * Computes the untransformed objective of a candidate. The generic runner counts its own invocations and rejects nonfinite returned scores; hidden evaluations inside domain operators are outside that ledger.
++     * @param solution candidate in the problem representation
++     * @return finite raw score in the declared direction
+      */
+     double evaluate(S solution);
+ 
+     /**
+-     * Creates an immutable child from two parents without changing their solution-score associations.
+-     * 
+-     * @param first first parent solution
+-     * @param second second parent solution
+-     * @param random random source supplied by the caller
+-     * @return non-null immutable child
++     * Produces an immutable offspring without changing either parent's stored value or cached score association.
++     * @param first first parent
++     * @param second second parent
++     * @param random run random source
++     * @return nonnull immutable offspring, possibly an existing parent
+      */
+     S crossover(S first, S second, Random random);
+ 
+     /**
+-     * Applies problem-specific mutation at the supplied rate without changing the input solution.
+-     * 
+-     * @param solution candidate solution in the problem representation
+-     * @param mutationRate mutation rate supplied to the variation operator
+-     * @param random random source supplied by the caller
+-     * @return non-null immutable mutation result (may be the input reference)
++     * Applies domain-specific mutation. The mutation rate's per-locus or per-solution interpretation belongs to the implementation, and the input must remain unchanged.
++     * @param solution candidate to mutate
++     * @param mutationRate configured finite probability in [0, 1]
++     * @param random run random source
++     * @return nonnull immutable result, possibly the original reference
+      */
+     S mutate(S solution, double mutationRate, Random random);
+ 
+     /**
+-     * Returns the direction in which {@link #evaluate} scores improve. The default is
+-     * {@link ObjectiveDirection#MINIMIZE}. Problems that naturally maximize their score
+-     * override this method rather than negating the score.
+-     
+-     * @return declared score comparison direction; minimization by default
++     * Declares the direction used for strict comparisons of raw scores. Override for maximization instead of negating the objective.
++     * @return minimization unless overridden
+      */
+     default ObjectiveDirection objectiveDirection() {
+         return ObjectiveDirection.MINIMIZE;
+     }
+ 
+     /**
+-     * Returns whether {@code fitness}, the untransformed finite score from {@link #evaluate},
+-     * is accepted as solved.
+-     
+-     * @param fitness raw finite objective score, without selection scaling or sign conversion
+-     * @return true when the score satisfies the problem-specific stopping criterion
++     * Tests whether a best-ever raw score satisfies the domain's stopping criterion. The default never reports solved; a true result is only as strong as the problem's criterion, not a general proof of global optimality.
++     * @param fitness finite untransformed raw objective
++     * @return true if accepted as solved
+      */
+     default boolean isSolved(double fitness) {
+         return false;
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/OptimizationResult.java
+@@ -3,41 +3,40 @@
+ import java.util.Objects;
+ 
+ /**
+- * Immutable summary of one genetic algorithm run.
+- 
+- * @param <S> immutable solution representation type
++ * Immutable summary of a successfully completed generic run. Records the best directly evaluated candidate ever observed, not necessarily a final survivor, and the reason and counters at termination. Solutions are held by reference and must obey the problem's immutability contract.
++ * @param <S> immutable solution representation
+  */
+ public final class OptimizationResult<S> {
+ 
+     /**
+-     * Best-ever evaluated solution reference, not necessarily a final survivor.
++     * Best-ever directly evaluated solution reference; no defensive copy is made.
+      */
+     private final S bestSolution;
+     /**
+-     * Untransformed raw objective score associated with the best-ever solution.
++     * Finite raw objective associated with the recorded solution, without sign conversion or selection scaling.
+      */
+     private final double bestFitness;
+     /**
+-     * Number of completed reproduction cycles.
++     * Number of completed replacement cycles, excluding initialization.
+      */
+     private final int generations;
+     /**
+-     * Count of direct runner objective evaluations, including initialization.
++     * Number of direct runner objective calls, including all initial slots and all evaluated children.
+      */
+     private final long evaluations;
+     /**
+-     * Reason the successfully completed run stopped.
++     * Non-null stopping rule selected by the runner.
+      */
+     private final TerminationReason terminationReason;
+ 
+     /**
+-     * Constructs {@code OptimizationResult} from {@code bestSolution}, {@code bestFitness}, {@code generations}, {@code evaluations}, {@code terminationReason}. Stores {@code bestSolution}, {@code bestFitness}, {@code generations}, {@code evaluations}, {@code terminationReason}.
+-     * 
+-     * @param bestSolution the best solution supplied to this operation
+-     * @param bestFitness the best fitness supplied to this operation
+-     * @param generations the generations supplied to this operation
+-     * @param evaluations the evaluations supplied to this operation
+-     * @param terminationReason the termination reason supplied to this operation
++     * Packages runner-produced results without re-evaluating or copying the candidate. Only the termination reason is independently null-checked here; the runner establishes the other invariants.
++     * @param bestSolution immutable best-ever candidate
++     * @param bestFitness its finite raw score
++     * @param generations completed reproduction cycles
++     * @param evaluations direct objective-call count
++     * @param terminationReason nonnull stopping rule
++     * @throws NullPointerException if terminationReason is null
+      */
+     OptimizationResult(S bestSolution, double bestFitness, int generations, long evaluations,
+                        TerminationReason terminationReason) {
+@@ -49,33 +48,28 @@
+     }
+ 
+     /**
+-     * Returns best-ever evaluated solution reference, not necessarily a final survivor.
+-     * 
+-     * @return best-ever evaluated solution reference, not necessarily a final survivor
++     * Returns the best-ever candidate reference, even if a custom replacement policy discarded it.
++     * @return immutable solution reference
+      */
+     public S getBestSolution() { return bestSolution; }
+     /**
+-     * Returns untransformed raw objective score associated with the best-ever solution.
+-     * 
+-     * @return untransformed raw objective score associated with the best-ever solution
++     * Returns the cached raw score of the recorded candidate. Its interpretation depends on the problem's objective direction.
++     * @return finite objective score
+      */
+     public double getBestFitness() { return bestFitness; }
+     /**
+-     * Returns number of completed reproduction cycles.
+-     * 
+-     * @return number of completed reproduction cycles
++     * Reports completed cycles; an initially solved run has zero.
++     * @return nonnegative generation count
+      */
+     public int getGenerations() { return generations; }
+     /**
+-     * Returns count of direct runner objective evaluations, including initialization.
+-     * 
+-     * @return count of direct runner objective evaluations, including initialization
++     * Reports direct runner evaluations, not unique genomes, elapsed time or hidden domain evaluations.
++     * @return count including initialization and evaluated offspring
+      */
+     public long getEvaluations() { return evaluations; }
+     /**
+-     * Returns reason the successfully completed run stopped.
+-     * 
+-     * @return reason the successfully completed run stopped
++     * Identifies why a successful run stopped. A generation or evaluation limit does not imply optimality.
++     * @return nonnull stopping reason
+      */
+     public TerminationReason getTerminationReason() { return terminationReason; }
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/OptimizationConfig.java
+@@ -1,49 +1,48 @@
+ package com.rafaelgpq.jsga.optimization;
+ 
+ /**
+- * Immutable settings for the reusable, representation-independent GA runner.
++ * Immutable configuration of a generic optimization run. Population size and tournament size count slots, which may represent repeated solutions. A finite evaluation cap applies to direct runner calls only and may leave an unusable remainder because replacement cycles are admitted atomically. The seed initializes a fresh run-owned random generator.
+  */
+ public final class OptimizationConfig {
+ 
+     /**
+-     * Number of individuals maintained in the population.
++     * Number of evaluated population slots, at least two.
+      */
+     private final int populationSize;
+     /**
+-     * Upper bound on completed reproduction cycles.
++     * Maximum number of completed replacement cycles, excluding initialization.
+      */
+     private final int maxGenerations;
+     /**
+-     * Number of candidate draws for default tournament selection.
++     * Default tournament draw count; custom selection policies need not use it.
+      */
+     private final int tournamentSize;
+     /**
+-     * Probability that selected parents pass the crossover gate.
++     * Probability gate for crossover of two selected parents.
+      */
+     private final double crossoverRate;
+     /**
+-     * Rate passed to the mutation callback; the callback defines its locus-level interpretation.
++     * Rate passed to the mutation callback; the callback defines its meaning.
+      */
+     private final double mutationRate;
+     /**
+-     * Initial seed of the generic runner random stream.
++     * Seed used to create a fresh java.util.Random for each run.
+      */
+     private final long seed;
+     /**
+-     * Maximum direct objective evaluations, with zero denoting no cap.
++     * Hard direct-evaluation limit; zero disables the limit.
+      */
+     private final long maxEvaluations;
+ 
+     /**
+-     * Creates settings with no direct-evaluation cap; other validation is identical to the seven-argument constructor.
+-     * 
+-     * @param populationSize number of population slots, at least two
+-     * @param maxGenerations maximum number of completed reproduction cycles (nonnegative)
+-     * @param tournamentSize number of draws per default tournament, between one and population size
+-     * @param crossoverRate finite probability in [0, 1] of applying crossover
+-     * @param mutationRate finite mutation rate in [0, 1], interpreted by the mutation callback
+-     * @param seed seed used to initialize the random stream
+-     * @throws IllegalArgumentException if population size, generation count, tournament size, rates or evaluation cap (if supplied) violates the documented range
++     * Creates configuration with an unlimited direct-evaluation budget. All other validation is delegated to the full constructor.
++     * @param populationSize population slots, at least two
++     * @param maxGenerations nonnegative maximum reproduction cycles
++     * @param tournamentSize draws in [1, populationSize]
++     * @param crossoverRate finite probability in [0, 1]
++     * @param mutationRate finite rate in [0, 1]
++     * @param seed initial run seed
++     * @throws IllegalArgumentException if any size, count or rate is outside its range
+      */
+     public OptimizationConfig(int populationSize, int maxGenerations, int tournamentSize,
+                               double crossoverRate, double mutationRate, long seed) {
+@@ -51,19 +50,15 @@
+     }
+ 
+     /**
+-     * Creates settings with a hard cap on direct runner objective evaluations.
+-     * Zero disables the cap. A positive cap must fit the entire initial population.
+-     * Only complete offspring generations are admitted, so some budget may remain unused.
+-     * Arbitrary objective work inside user operators or observers is outside this counter.
+-     
+-     * @param populationSize number of population slots, at least two
+-     * @param maxGenerations maximum number of completed reproduction cycles (nonnegative)
+-     * @param tournamentSize number of draws per default tournament, between one and population size
+-     * @param crossoverRate finite probability in [0, 1] of applying crossover
+-     * @param mutationRate finite mutation rate in [0, 1], interpreted by the mutation callback
+-     * @param seed seed used to initialize the random stream
+-     * @param maxEvaluations hard cap on direct runner objective calls, or zero for unlimited
+-     * @throws IllegalArgumentException if population size, generation count, tournament size, rates or evaluation cap (if supplied) violates the documented range
++     * Validates sizes, generation count, tournament size, finite rates and budget in that order. A positive cap must permit initialization of every slot; a later generation is admitted only if its complete planned child count fits.
++     * @param populationSize population slots, at least two
++     * @param maxGenerations nonnegative maximum reproduction cycles
++     * @param tournamentSize draws in [1, populationSize]
++     * @param crossoverRate finite probability in [0, 1]
++     * @param mutationRate finite rate in [0, 1]
++     * @param seed initial run seed
++     * @param maxEvaluations zero or at least populationSize
++     * @throws IllegalArgumentException if a documented range is violated
+      */
+     public OptimizationConfig(int populationSize, int maxGenerations, int tournamentSize,
+                               double crossoverRate, double mutationRate, long seed, long maxEvaluations) {
+@@ -95,43 +90,38 @@
+     }
+ 
+     /**
+-     * Returns number of individuals maintained in the population.
+-     * 
+-     * @return number of individuals maintained in the population
++     * Returns the fixed number of evaluated slots maintained through replacement.
++     * @return population size
+      */
+     public int getPopulationSize() { return populationSize; }
+     /**
+-     * Returns upper bound on completed reproduction cycles.
+-     * 
+-     * @return upper bound on completed reproduction cycles
++     * Returns the reproduction-cycle limit; zero allows only initialization.
++     * @return maximum completed cycles
+      */
+     public int getMaxGenerations() { return maxGenerations; }
+     /**
+-     * Returns number of candidate draws for default tournament selection.
+-     * 
+-     * @return number of candidate draws for default tournament selection
++     * Returns the default tournament draw count; it is not a unique-parent requirement.
++     * @return configured tournament size
+      */
+     public int getTournamentSize() { return tournamentSize; }
+     /**
+-     * Returns probability that selected parents pass the crossover gate.
+-     * 
+-     * @return probability that selected parents pass the crossover gate
++     * Returns the crossover probability, applied per child after parent selection.
++     * @return configured crossover rate
+      */
+     public double getCrossoverRate() { return crossoverRate; }
+     /**
+-     * Returns rate passed to the mutation callback; the callback defines its locus-level interpretation.
+-     * 
+-     * @return rate passed to the mutation callback; the callback defines its locus-level interpretation
++     * Returns the rate passed to each mutation invocation, even when zero.
++     * @return configured mutation rate
+      */
+     public double getMutationRate() { return mutationRate; }
+     /**
+-     * Returns initial seed of the generic runner random stream.
+-     * 
+-     * @return initial seed of the generic runner random stream
++     * Returns the initial seed; this is not a snapshot of RNG state.
++     * @return run seed
+      */
+     public long getSeed() { return seed; }
+-    /** Returns the direct-evaluation cap, or zero when disabled. 
+-     * @return maximum direct objective evaluations, with zero denoting no cap
++    /**
++     * Returns the maximum direct runner evaluations, including initialization.
++     * @return positive cap or zero for unlimited
+      */
+     public long getMaxEvaluations() { return maxEvaluations; }
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/TerminationReason.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/TerminationReason.java
+@@ -1,11 +1,19 @@
+ package com.rafaelgpq.jsga.optimization;
+ 
+-/** The stopping rule that ended a successfully returned generic run. */
++/**
++ * Stopping rule for a successfully returned generic optimization run. Exceptions abort the run rather than producing a termination reason.
++ */
+ public enum TerminationReason {
+-    /** The problem reported the current best fitness as solved. */
++    /**
++     * The problem's solved predicate accepted the best-ever directly evaluated score.
++     */
+     SOLVED,
+-    /** The configured number of completed reproduction generations was reached. */
++    /**
++     * The maximum completed replacement cycles were reached without a solved result.
++     */
+     GENERATION_LIMIT,
+-    /** The direct-evaluation budget cannot admit the next complete offspring generation. */
++    /**
++     * The remaining direct-evaluation budget could not admit a complete planned offspring batch; some budget may be unused.
++     */
+     EVALUATION_BUDGET
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/OptimizationUtils.java
+@@ -8,22 +8,22 @@
+ import java.util.Set;
+ 
+ /**
+- * Shared utility operations for the representation-independent optimization problems.
++ * List-based initialization and variation utilities shared by generic problems. They construct structurally unmodifiable outputs without changing caller lists. They rely on domain callers for valid inputs; unlike the validated representation-specific operators, most helpers do not independently validate rates, finite bounds or permutation membership.
+  */
+ public final class OptimizationUtils {
+ 
+     /**
+-     * Constructs {@code OptimizationUtils}.
++     * Prevents instantiation of this static helper class.
+      */
+     private OptimizationUtils() {
+     }
+ 
+     /**
+-     * Random bits. The implementation returns {@code List.copyOf(bits)}.
+-     * 
+-     * @param length the length supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(bits)}
++     * Draws one random boolean per position.
++     * @param length nonnegative number of bits
++     * @param random caller-owned source
++     * @return unmodifiable ordered bit list
++     * @throws IllegalArgumentException if length is negative
+      */
+     public static List<Boolean> randomBits(int length, Random random) {
+         List<Boolean> bits = new ArrayList<>(length);
+@@ -32,12 +32,12 @@
+     }
+ 
+     /**
+-     * Uniform bits. The implementation returns {@code List.copyOf(child)}.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(child)}
++     * Chooses one parent at each locus with an independent boolean draw. Requires equal lengths; no mutation is performed.
++     * @param first first nonnull bit list
++     * @param second second bit list of equal length
++     * @param random caller-owned source
++     * @return unmodifiable offspring bits
++     * @throws IllegalArgumentException if either list is null or lengths differ
+      */
+     public static List<Boolean> uniformBits(List<Boolean> first, List<Boolean> second, Random random) {
+         requireSameLength(first, second);
+@@ -47,12 +47,11 @@
+     }
+ 
+     /**
+-     * Mutate bits. The implementation returns {@code List.copyOf(mutant)}.
+-     * 
+-     * @param bits the bits supplied to this operation
+-     * @param rate the rate supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(mutant)}
++     * Copies the bits and draws one uniform value per locus; flips each bit when the draw is strictly below the supplied rate, including draws at rate zero and one. The caller validates the rate.
++     * @param bits nonnull bit list
++     * @param rate per-bit probability
++     * @param random caller-owned source
++     * @return unmodifiable mutated list
+      */
+     public static List<Boolean> mutateBits(List<Boolean> bits, double rate, Random random) {
+         List<Boolean> mutant = new ArrayList<>(bits);
+@@ -63,11 +62,11 @@
+     }
+ 
+     /**
+-     * Random permutation. The implementation returns {@code List.copyOf(values)}.
+-     * 
+-     * @param length the length supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(values)}
++     * Shuffles the ordered identifier range from zero through length minus one using Collections.shuffle.
++     * @param length nonnegative permutation length
++     * @param random caller-owned source
++     * @return unmodifiable permutation
++     * @throws IllegalArgumentException if length is negative
+      */
+     public static List<Integer> randomPermutation(int length, Random random) {
+         List<Integer> values = new ArrayList<>(length);
+@@ -77,12 +76,12 @@
+     }
+ 
+     /**
+-     * Ordered crossover.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * List-based ordered crossover. For length below two returns an immutable copy without draws. Otherwise draws two cut indexes, orders them, copies the inclusive first-parent segment and fills remaining positions cyclically from the second parent, skipping used identifiers. Requires valid equal-universe permutations; only length/null validation is explicit. This is distinct from the generic permutation operator's cut convention.
++     * @param first first valid permutation
++     * @param second second permutation over the same universe
++     * @param random caller-owned source
++     * @return unmodifiable child
++     * @throws IllegalArgumentException if parents are null or lengths differ
+      */
+     public static List<Integer> orderedCrossover(List<Integer> first, List<Integer> second, Random random) {
+         requireSameLength(first, second);
+@@ -113,12 +112,11 @@
+     }
+ 
+     /**
+-     * Swap mutation. The implementation returns {@code List.copyOf(mutant)}.
+-     * 
+-     * @param values the values supplied to this operation
+-     * @param rate the rate supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(mutant)}
++     * Copies the sequence and, for each position of a list longer than one, draws a probability gate. On acceptance swaps with a uniformly drawn position, which may equal the current position. Multiple swaps can occur, unlike the single-swap permutation operator.
++     * @param values nonnull identifier list
++     * @param rate per-position probability, validated by caller
++     * @param random caller-owned source
++     * @return unmodifiable reordered list
+      */
+     public static List<Integer> swapMutation(List<Integer> values, double rate, Random random) {
+         List<Integer> mutant = new ArrayList<>(values);
+@@ -132,13 +130,13 @@
+     }
+ 
+     /**
+-     * Random values. The implementation returns {@code List.copyOf(values)}.
+-     * 
+-     * @param length the length supplied to this operation
+-     * @param minimum the minimum supplied to this operation
+-     * @param maximum the maximum supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(values)}
++     * Generates each coordinate by affine interpolation of one uniform draw between the supplied bounds. The caller must ensure valid finite arithmetic and ordered bounds; rounding can reach an endpoint.
++     * @param length nonnegative number of coordinates
++     * @param minimum lower bound
++     * @param maximum upper bound
++     * @param random caller-owned source
++     * @return unmodifiable coordinates
++     * @throws IllegalArgumentException if length is negative
+      */
+     public static List<Double> randomValues(int length, double minimum, double maximum, Random random) {
+         List<Double> values = new ArrayList<>(length);
+@@ -149,15 +147,15 @@
+     }
+ 
+     /**
+-     * Blend and mutate. The implementation returns {@code List.copyOf(child)}.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param rate the rate supplied to this operation
+-     * @param minimum the minimum supplied to this operation
+-     * @param maximum the maximum supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code List.copyOf(child)}
++     * For each coordinate draws a blend coefficient alpha, combines parents as alpha times first plus (1-alpha) times second, then draws a mutation gate. On acceptance adds Gaussian noise with scale 0.1 times the bound span. Clamps the result to the supplied bounds. Caller must supply compatible finite coordinates, valid bounds and rate.
++     * @param first first coordinate list
++     * @param second second coordinate list of equal length
++     * @param rate per-coordinate mutation probability
++     * @param minimum lower clipping bound
++     * @param maximum upper clipping bound
++     * @param random caller-owned source
++     * @return unmodifiable offspring coordinates
++     * @throws IllegalArgumentException if either list is null or lengths differ
+      */
+     public static List<Double> blendAndMutate(List<Double> first, List<Double> second, double rate,
+                                                double minimum, double maximum, Random random) {
+@@ -173,11 +171,10 @@
+     }
+ 
+     /**
+-     * Require same length.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Parent solutions must be non-null and have equal lengths.
++     * Checks parent shape, not element values or domain membership.
++     * @param first first parent list
++     * @param second second parent list
++     * @throws IllegalArgumentException if either is null or lengths differ
+      */
+     private static void requireSameLength(List<?> first, List<?> second) {
+         if (first == null || second == null || first.size() != second.size()) {
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/replacement/GenerationalReplacement.java
+@@ -8,36 +8,26 @@
+ import java.util.Random;
+ 
+ /**
+- * Keeps the best E parent slots, then all N-E offspring slots in supplied order.
+- * E defaults to one and must be in [0, N). Parent-score ties, including signed
+- * zeros, retain parent order. Offspring are not sorted or compared for survival:
+- * worse children still replace nonelite parents. This is generational replacement,
+- * not best-N selection from the combined parents and offspring.
+- *
+- * <p>Inputs are structurally copied and the returned list is unmodifiable, but
+- * evaluated wrappers and their solutions are retained by reference. No evaluation
+- * or random draw is performed. Runner wiring is separate from this standalone API.
+- 
+- * @param <S> immutable solution representation type
++ * Generational policy retaining E best evaluated parent slots then N-E children in creation order. E defaults to one and must be smaller than N. The single-elite case uses a linear scan; larger elite sets use stable ranking. Ties retain original parent order, including signed zeros. Offspring are admitted regardless of their scores: this is not best-N selection from the combined population. No random draws or evaluations occur.
++ * @param <S> immutable solution representation
+  */
+ public final class GenerationalReplacement<S> implements ReplacementPolicy<S> {
+     /**
+-     * The elite count state used by {@code GenerationalReplacement}.
++     * Number of parent slots retained each cycle; zero means complete replacement.
+      */
+     private final int eliteCount;
+ 
+     /**
+-     * Creates a replacement policy retaining one elite parent.
++     * Creates the default policy with exactly one retained elite parent.
+      */
+     public GenerationalReplacement() {
+         this(1);
+     }
+ 
+     /**
+-     * Creates a replacement policy retaining the requested number of elite parents. The count must be nonnegative and smaller than the population when used.
+-     * 
+-     * @param eliteCount number of parent slots retained before offspring, nonnegative
+-     * @throws IllegalArgumentException if the following check fails: Elite count must not be negative.
++     * Sets the number of retained slots. Validation against population size occurs when planning or replacing.
++     * @param eliteCount nonnegative number of elites
++     * @throws IllegalArgumentException if eliteCount is negative
+      */
+     public GenerationalReplacement(int eliteCount) {
+         if (eliteCount < 0) {
+@@ -47,18 +37,16 @@
+     }
+ 
+     /**
+-     * Returns elite count. The implementation returns {@code eliteCount}.
+-     * 
+-     * @return {@code eliteCount}
++     * Returns the configured elite count, which is not a count of unique genomes.
++     * @return nonnegative retained-parent count
+      */
+     public int getEliteCount() { return eliteCount; }
+ 
+     /**
+-     * Computes the exact offspring count as population size minus elite count.
+-     * 
+-     * @param populationSize the population size supplied to this operation
+-     * @return positive number of children required per complete generation
+-     * @throws IllegalArgumentException if the following check fails: Population size must be at least two.
++     * Computes N-E, the exact positive child count used for evaluation-budget admission.
++     * @param populationSize N, at least two
++     * @return number of children needed for one complete cycle
++     * @throws IllegalArgumentException if N is below two or E is at least N
+      */
+     @Override
+     public int offspringCount(int populationSize) {
+@@ -72,14 +60,14 @@
+     }
+ 
+     /**
+-     * Retains the configured number of best parent slots, in stable tie order, then appends all supplied offspring.
+-     * 
+-     * @param parents evaluated parent slots in population order
+-     * @param offspring evaluated offspring slots in creation order
+-     * @param direction objective direction used when comparing raw scores
+-     * @param random required run random source; this policy does not draw from it
+-     * @return structurally unmodifiable survivor list retaining evaluated wrapper identities
+-     * @throws IllegalArgumentException if the following check fails: Offspring count must equal population size minus elite count.
++     * Copies input list structures; keeps E best parents by direction with stable ties then all children in original creation order. Returned wrappers and immutable solutions are retained by identity. No input list is changed, no random draws occur and no evaluation is performed.
++     * @param parents nonnull evaluated parent slots in population order
++     * @param offspring exactly N-E evaluated child slots
++     * @param direction nonnull objective comparison direction
++     * @param random required nonnull run RNG, unused
++     * @return unmodifiable N-slot survivor list
++     * @throws NullPointerException if an argument or slot is null
++     * @throws IllegalArgumentException if the parent size or elite count is invalid, or child count differs from N-E
+      */
+     @Override
+     public List<EvaluatedSolution<S>> replace(List<EvaluatedSolution<S>> parents,
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/replacement/ReplacementPolicy.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/replacement/ReplacementPolicy.java
+@@ -6,34 +6,24 @@
+ import java.util.Random;
+ 
+ /**
+- * Plans an offspring-slot count and selects a complete next population from
+- * already evaluated parent and offspring slots. Parent selection for mating is
+- * a separate contract. Implementations document their counts, ordering and ties.
+- *
+- * <p>The caller owns evaluation, RNG state, best-ever tracking, stopping and
+- * observations. A policy uses only the supplied run RNG when randomness is
+- * part of its documented behavior, never a global or privately owned generator.
+- * Callers must not mutate solution-score associations.
+- 
+- * @param <S> immutable solution representation type
++ * Separates survivor selection from mating selection. A policy first specifies how many offspring slots a complete cycle requires, then chooses the next population from already evaluated parent and child slots. The generic runner owns the objective ledger, best-ever tracking, stopping and observations; it validates that survivors are supplied wrapper identities. Policies must use only the supplied RNG for documented stochastic behavior and must not mutate solution-score associations.
++ * @param <S> immutable solution representation
+  */
+ public interface ReplacementPolicy<S> {
+-    /** Returns the exact number of offspring slots required for a population of this size. 
+-     * @param populationSize number of population slots
+-     * @return the result of this operation
++    /**
++     * Plans the exact child count for one complete cycle. The generic runner requires a positive count and checks its evaluation budget before preparing mating.
++     * @param populationSize number of current parent slots
++     * @return positive number of required offspring slots
+      */
+     int offspringCount(int populationSize);
+ 
+     /**
+-     * Returns a complete, structurally unmodifiable survivor list using cached
+-     * raw scores and the supplied direction. Slots may share solution references.
+-     * Implementations specify input validation; no universal deep copying is promised.
+-     
++     * Selects a complete, structurally unmodifiable next population from cached evaluated slots. The generic runner requires the returned list to contain exactly N supplied wrapper identities, permits repeated identities and snapshots it; individual policy implementations define order, ties and validation.
+      * @param parents evaluated parent slots in population order
+-     * @param offspring evaluated offspring slots in creation order
+-     * @param direction objective direction used when comparing raw scores
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * @param offspring evaluated child slots in creation order
++     * @param direction raw objective comparison direction
++     * @param random run-owned source for any policy draws
++     * @return structurally unmodifiable survivor list of N supplied evaluated slots
+      */
+     List<EvaluatedSolution<S>> replace(List<EvaluatedSolution<S>> parents,
+                                       List<EvaluatedSolution<S>> offspring,
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacement.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacement.java
+@@ -8,24 +8,15 @@
+ import java.util.Random;
+ 
+ /**
+- * Plans one child per cycle and replaces the first worst parent only when the
+- * child's cached raw score is strictly better. Ties, including signed zeros,
+- * reject the child. Accepted children occupy the victim's original position;
+- * all other parent slots keep their order and wrapper identity.
+- *
+- * <p>This stateless policy neither evaluates nor draws from or retains the
+- * required run RNG. Inputs are structurally copied, the result is unmodifiable,
+- * and solutions/wrappers are retained by reference. Rejection still follows a
+- * completed child evaluation when used through solveWithReplacement.
+- 
+- * @param <S> immutable solution representation type
++ * Stateless one-child replacement policy. Identifies the first worst parent by strict directional comparisons; replaces that slot only if the child's raw score strictly improves it. Ties, including signed zeros, reject the child. Rejection does not undo its evaluation or completed cycle in the runner. Parent order and other wrapper identities are preserved. No objective calls or RNG draws occur in this policy.
++ * @param <S> immutable solution representation
+  */
+ public final class SteadyStateReplacement<S> implements ReplacementPolicy<S> {
+     /**
+-     * Validates the population size and plans exactly one child per replacement cycle.
+-     * 
+-     * @param populationSize the population size supplied to this operation
++     * Plans exactly one child, independent of population size once valid.
++     * @param populationSize number of parent slots, at least two
+      * @return one
++     * @throws IllegalArgumentException if populationSize is below two
+      */
+     @Override
+     public int offspringCount(int populationSize) {
+@@ -34,14 +25,14 @@
+     }
+ 
+     /**
+-     * Replaces the first worst parent slot only when the sole child is strictly better; otherwise returns the original parent ordering.
+-     * 
+-     * @param parents evaluated parent slots in population order
+-     * @param offspring evaluated offspring slots in creation order
+-     * @param direction objective direction used when comparing raw scores
+-     * @param random required run random source; this policy does not draw from it
+-     * @return structurally unmodifiable survivor list retaining evaluated wrapper identities
+-     * @throws IllegalArgumentException if the following check fails: Steady-state replacement requires exactly one offspring slot.
++     * Copies the input list structures, finds the first worst slot and accepts only a strictly better child. Accepted child takes the victim's original position; rejected child leaves all parent slots intact.
++     * @param parents nonnull evaluated population in slot order
++     * @param offspring nonnull list containing exactly one evaluated child
++     * @param direction nonnull objective direction
++     * @param random nonnull run random source, unused
++     * @return unmodifiable survivor list preserving evaluated wrapper identities
++     * @throws NullPointerException if an argument or slot is null
++     * @throws IllegalArgumentException if parent size is below two or child count is not one
+      */
+     @Override
+     public List<EvaluatedSolution<S>> replace(List<EvaluatedSolution<S>> parents,
+@@ -73,10 +64,9 @@
+     }
+ 
+     /**
+-     * Require population size.
+-     * 
+-     * @param populationSize the population size supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Population size must be at least two.
++     * Rejects invalid small populations before survivor selection.
++     * @param populationSize number of parent slots
++     * @throws IllegalArgumentException if populationSize is below two
+      */
+     private static void requirePopulationSize(int populationSize) {
+         if (populationSize < 2) {
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/statistics/ObjectiveStatistics.java
+@@ -6,55 +6,52 @@
+ import java.util.Objects;
+ 
+ /**
+- * Immutable statistics for one population's cached, raw objective scores.
+- * This class does not evaluate solutions or retain the supplied score array.
+- * It does not aggregate observation history or best-ever incumbents.
++ * Immutable numerical snapshot of one population's finite cached raw objectives. Reports directional extrema, arithmetic mean and sample standard deviation, not best-ever history or genetic diversity. Counts are supplied by the caller, and the input score array is not retained. No objective calls or random draws occur.
+  */
+ public final class ObjectiveStatistics {
+     /**
+-     * The completed generations state used by {@code ObjectiveStatistics}.
++     * Number of completed reproduction cycles at the observed boundary; zero denotes initialization.
+      */
+     private final int completedGenerations;
+     /**
+-     * The evaluations state used by {@code ObjectiveStatistics}.
++     * Explicit direct-evaluation ledger at the boundary, not an inferred count.
+      */
+     private final long evaluations;
+     /**
+-     * The population size state used by {@code ObjectiveStatistics}.
++     * Number of score entries summarized, including repeated slots.
+      */
+     private final int populationSize;
+     /**
+-     * The objective direction state used by {@code ObjectiveStatistics}.
++     * Direction defining which raw extremum is best and which is worst.
+      */
+     private final ObjectiveDirection objectiveDirection;
+     /**
+-     * The best fitness state used by {@code ObjectiveStatistics}.
++     * Best current population score; first tied score is retained.
+      */
+     private final double bestFitness;
+     /**
+-     * The worst fitness state used by {@code ObjectiveStatistics}.
++     * Worst current population score; first tied score is retained.
+      */
+     private final double worstFitness;
+     /**
+-     * The mean fitness state used by {@code ObjectiveStatistics}.
++     * Arithmetic mean of current population scores in raw units.
+      */
+     private final double meanFitness;
+     /**
+-     * The sample standard deviation state used by {@code ObjectiveStatistics}.
++     * Sample standard deviation using n-1, with zero for a singleton.
+      */
+     private final double sampleStandardDeviation;
+ 
+     /**
+-     * Constructs {@code ObjectiveStatistics} from {@code completedGenerations}, {@code evaluations}, {@code populationSize}, {@code objectiveDirection}, {@code bestFitness}, {@code worstFitness}, {@code meanFitness}, {@code sampleStandardDeviation}. Stores {@code completedGenerations}, {@code evaluations}, {@code populationSize}, {@code objectiveDirection}, {@code bestFitness}, {@code worstFitness} among other state.
+-     * 
+-     * @param completedGenerations the completed generations supplied to this operation
+-     * @param evaluations the evaluations supplied to this operation
+-     * @param populationSize the population size supplied to this operation
+-     * @param objectiveDirection the objective direction supplied to this operation
+-     * @param bestFitness the best fitness supplied to this operation
+-     * @param worstFitness the worst fitness supplied to this operation
+-     * @param meanFitness the mean fitness supplied to this operation
+-     * @param sampleStandardDeviation the sample standard deviation supplied to this operation
++     * Stores a completed validated statistical snapshot. The factory establishes nonnegative counters, nonempty population and finite statistics.
++     * @param completedGenerations completed cycles
++     * @param evaluations supplied objective ledger
++     * @param populationSize number of scores
++     * @param objectiveDirection comparison direction
++     * @param bestFitness directional best
++     * @param worstFitness directional worst
++     * @param meanFitness arithmetic mean
++     * @param sampleStandardDeviation sample deviation in objective units
+      */
+     private ObjectiveStatistics(int completedGenerations, long evaluations, int populationSize,
+             ObjectiveDirection objectiveDirection, double bestFitness, double worstFitness,
+@@ -70,23 +67,14 @@
+     }
+ 
+     /**
+-     * Summarizes a nonempty array of finite raw objective scores.
+-     * Generations count completed reproduction steps; evaluations are an explicit
+-     * nonnegative ledger, not an estimate derived from population size.
+-     * Sample deviation uses n-1, with zero for a singleton. Unrepresentable
+-     * nonfinite summaries are rejected. Computation uses double arithmetic;
+-     * tiny results may round to zero. Tied best/worst values retain the first
+-     * score, including the sign of zero. Aggregate zero values are canonical +0.
+-     *
++     * Summarizes a nonempty finite score array, copying it first. Directional extrema retain the first tie, including signed zero. Uses a power-of-two scale and compensated summation to reduce overflow and cancellation; a wide-exponent mean falls back to exact BigDecimal accumulation and DECIMAL128 division. Deviation uses corrected squared residuals divided by n-1, or zero for one score; negative rounding residue is clamped to zero. Nonfinite final summaries are rejected, and aggregate zero is canonical positive zero. Tiny results may round to zero; this is not arbitrary-precision variance.
++     * @param completedGenerations nonnegative completed-cycle count
++     * @param evaluations nonnegative explicit evaluation count
++     * @param direction nonnull objective direction
++     * @param scores nonempty array of finite raw scores
++     * @return detached immutable snapshot
+      * @throws NullPointerException if direction or scores is null
+-     * @throws IllegalArgumentException for negative metadata, empty/nonfinite
+-     *         scores, or summaries outside the finite double range
+-     
+-     * @param completedGenerations the completed generations supplied to this operation
+-     * @param evaluations the evaluations supplied to this operation
+-     * @param direction objective direction used when comparing raw scores
+-     * @param scores the scores supplied to this operation
+-     * @return the result of this operation
++     * @throws IllegalArgumentException for negative counts, empty/nonfinite scores or nonfinite summaries
+      */
+     public static ObjectiveStatistics fromObjectiveScores(int completedGenerations, long evaluations,
+             ObjectiveDirection direction, double[] scores) {
+@@ -149,60 +137,51 @@
+     }
+ 
+     /**
+-     * Returns completed generations. The implementation returns {@code completedGenerations}.
+-     * 
+-     * @return {@code completedGenerations}
++     * Reports the generation boundary described by this snapshot.
++     * @return nonnegative completed-cycle count
+      */
+     public int getCompletedGenerations() { return completedGenerations; }
+     /**
+-     * Returns evaluations. The implementation returns {@code evaluations}.
+-     * 
+-     * @return {@code evaluations}
++     * Reports the explicit direct objective ledger supplied at the boundary.
++     * @return nonnegative evaluation count
+      */
+     public long getEvaluations() { return evaluations; }
+     /**
+-     * Returns population size. The implementation returns {@code populationSize}.
+-     * 
+-     * @return {@code populationSize}
++     * Reports the number of summarized slots, not distinct solutions.
++     * @return positive population size
+      */
+     public int getPopulationSize() { return populationSize; }
+     /**
+-     * Returns objective direction. The implementation returns {@code objectiveDirection}.
+-     * 
+-     * @return {@code objectiveDirection}
++     * Returns the comparison direction used for extrema.
++     * @return minimization or maximization
+      */
+     public ObjectiveDirection getObjectiveDirection() { return objectiveDirection; }
+     /**
+-     * Returns best fitness. The implementation returns {@code bestFitness}.
+-     * 
+-     * @return {@code bestFitness}
++     * Returns the best raw score in the observed population, not the run's best-ever candidate.
++     * @return directional extremum, first on ties
+      */
+     public double getBestFitness() { return bestFitness; }
+     /**
+-     * Returns worst fitness. The implementation returns {@code worstFitness}.
+-     * 
+-     * @return {@code worstFitness}
++     * Returns the worst raw score in the observed population.
++     * @return opposite directional extremum, first on ties
+      */
+     public double getWorstFitness() { return worstFitness; }
+     /**
+-     * Returns mean fitness. The implementation returns {@code meanFitness}.
+-     * 
+-     * @return {@code meanFitness}
++     * Returns the arithmetic mean, with zero canonicalized to positive zero.
++     * @return finite mean in raw objective units
+      */
+     public double getMeanFitness() { return meanFitness; }
+     /**
+-     * Returns sample standard deviation. The implementation returns {@code sampleStandardDeviation}.
+-     * 
+-     * @return {@code sampleStandardDeviation}
++     * Returns sample deviation with Bessel correction; a singleton has zero deviation.
++     * @return finite nonnegative standard deviation
+      */
+     public double getSampleStandardDeviation() { return sampleStandardDeviation; }
+ 
+     // Rare exponent-spread fallback: scaled small terms must survive later cancellation.
+     /**
+-     * Wide range mean. The implementation returns {@code sum.divide(BigDecimal.valueOf(values.length), MathContext.DECIMAL128).doubleValue()}.
+-     * 
+-     * @param values the values supplied to this operation
+-     * @return {@code sum.divide(BigDecimal.valueOf(values.length), MathContext.DECIMAL128).doubleValue()}
++     * Accumulates exact decimal representations of finite double inputs so tiny terms are not lost before cancellation of very large terms. Divides with DECIMAL128 and converts to double.
++     * @param values nonempty finite score array
++     * @return mean rounded to double
+      */
+     private static double wideRangeMean(double[] values) {
+         BigDecimal sum = BigDecimal.ZERO;
+@@ -211,22 +190,21 @@
+     }
+ 
+     /**
+-     * Supporting class for {@code ObjectiveStatistics}: compensated sum.
++     * Neumaier-style compensated accumulator used for scaled sums and residual statistics. Keeps the rounded sum separate from the accumulated correction.
+      */
+     private static final class CompensatedSum {
+         /**
+-         * The sum state used by {@code CompensatedSum}.
++         * Running floating-point sum before compensation.
+          */
+         private double sum;
+         /**
+-         * The correction state used by {@code CompensatedSum}.
++         * Accumulated low-order rounding corrections.
+          */
+         private double correction;
+ 
+         /**
+-         * Add.
+-         * 
+-         * @param value the value supplied to this operation
++         * Adds a value and accumulates the roundoff correction using the larger-magnitude operand in the error-recovery expression.
++         * @param value next normalized term
+          */
+         void add(double value) {
+             double next = sum + value;
+@@ -236,9 +214,8 @@
+         }
+ 
+         /**
+-         * Value. The implementation returns {@code sum + correction}.
+-         * 
+-         * @return {@code sum + correction}
++         * Combines the rounded sum and correction.
++         * @return compensated floating-point total
+          */
+         double value() { return sum + correction; }
+     }
+--- a/src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java
++++ b/src/main/java/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.java
+@@ -17,20 +17,17 @@
+ import java.util.function.Consumer;
+ 
+ /**
+- * Runs a GA. Representation and initialization come from the problem; the objective direction comes
+- * from {@link OptimizationProblem#objectiveDirection()} and defaults to minimization. Variation comes
+- * from the problem's own operators or from caller-supplied operators; both paths share one implementation.
++ * Representation-independent genetic algorithm runner. Creates a fresh seeded random stream per solve, caches each direct objective evaluation, and separates mating, variation and survivor selection. The default replacement retains one parent elite. Best-ever tracking includes discarded children; observations describe actual survivors. The runner neither guarantees global optimality nor counts hidden objective work inside domain callbacks. Caller-provided mutable collaborators must be scoped appropriately for reproducibility.
+  */
+ public final class GeneticAlgorithm {
+ 
+     /**
+-     * Runs the GA with the problem's own {@link OptimizationProblem#crossover} and
+-     * {@link OptimizationProblem#mutate} operators.
+-     
+-     * @param <S> immutable solution representation type
+-     * @param problem problem providing representation, objective and domain operations
+-     * @param config run settings, including population size, seed, rates and stopping limits
+-     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason
++     * Runs with the problem's own crossover and mutation, default tournament selection and one-elite generational replacement.
++     * @param <S> immutable representation
++     * @param problem nonnull problem providing domain operators
++     * @param config run configuration
++     * @return best-ever candidate, counters and stopping reason
++     * @throws NullPointerException if a required collaborator is null
+      */
+     public <S> OptimizationResult<S> solve(OptimizationProblem<S> problem, OptimizationConfig config) {
+         Objects.requireNonNull(problem, "Optimization problem must not be null.");
+@@ -38,15 +35,14 @@
+     }
+ 
+     /**
+-     * Runs the GA with caller-selected variation. The supplied operators replace the problem's
+-     * legacy crossover and mutation for this run. Both operators are required even when a rate is zero.
+-     
+-     * @param <S> immutable solution representation type
+-     * @param problem problem providing representation, objective and domain operations
+-     * @param config run settings, including population size, seed, rates and stopping limits
+-     * @param crossoverOperator caller-supplied crossover used instead of the problem callback
+-     * @param mutationOperator caller-supplied mutation used instead of the problem callback
+-     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason
++     * Runs with caller-supplied variation, default tournament selection and one-elite generational replacement. Both operators are required even when rates are zero; mutation is invoked for every child.
++     * @param <S> immutable representation
++     * @param problem problem providing initialization and objective
++     * @param config run configuration
++     * @param crossoverOperator substitute crossover
++     * @param mutationOperator substitute mutation
++     * @return completed run summary
++     * @throws NullPointerException if a required collaborator is null
+      */
+     public <S> OptimizationResult<S> solve(OptimizationProblem<S> problem, OptimizationConfig config,
+                                            CrossoverOperator<S> crossoverOperator,
+@@ -58,22 +54,16 @@
+     }
+ 
+     /**
+-     * Runs the GA with caller-selected variation and parent selection. The policy receives a fresh,
+-     * unmodifiable raw-fitness snapshot in population order once per reproduced generation, with a
+-     * budget of two parents per nonelite child. Sampling is lazy and uses the run-owned RNG shared
+-     * with initialization and variation. Nothing is prepared when no offspring generation runs.
+-     *
+-     * <p>All collaborators are required, even for zero-generation or initially solved runs. A null
+-     * prepared sampler is rejected with {@link NullPointerException}; an index outside the population
+-     * is rejected with {@link IllegalArgumentException} before any variation or RNG gate for that child.
+-     
+-     * @param <S> immutable solution representation type
+-     * @param problem problem providing representation, objective and domain operations
+-     * @param config run settings, including population size, seed, rates and stopping limits
+-     * @param crossoverOperator caller-supplied crossover used instead of the problem callback
+-     * @param mutationOperator caller-supplied mutation used instead of the problem callback
+-     * @param parentSelection policy that prepares parent-index sampling
+-     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason
++     * Uses custom mating selection with default one-elite replacement. Each admitted generation prepares a fresh unmodifiable list of cached scores and a budget of two parent selections per child. Sampling is lazy, using the same RNG as initialization and variation; no sampler is prepared when no reproduction is admitted.
++     * @param <S> immutable representation
++     * @param problem domain adapter
++     * @param config run configuration
++     * @param crossoverOperator child-producing operator
++     * @param mutationOperator mutation operator
++     * @param parentSelection policy preparing an index sampler
++     * @return completed run summary
++     * @throws NullPointerException if a required collaborator or prepared sampler is null
++     * @throws IllegalArgumentException if a sampler index or other run contract is invalid
+      */
+     public <S> OptimizationResult<S> solve(OptimizationProblem<S> problem, OptimizationConfig config,
+                                            CrossoverOperator<S> crossoverOperator,
+@@ -83,24 +73,15 @@
+     }
+ 
+     /**
+-     * Runs the GA with synchronous, opt-in population observations. The required observer is
+-     * called on the calling thread after full initialization and after every completed generation,
+-     * before that population's solved check. Snapshots use cached raw scores and explicit counters;
+-     * no objective evaluations or RNG draws are added by observation delivery.
+-     *
+-     * <p>No history is retained by the runner. Observer exceptions propagate unchanged. Snapshot
+-     * construction failures, including unrepresentable sample deviation, abort this observed run
+-     * before delivery of the failing snapshot. Existing overloads do not compute snapshots and
+-     * retain their original numeric acceptance. User callback side effects are the caller's concern.
+-     
+-     * @param <S> immutable solution representation type
+-     * @param problem problem providing representation, objective and domain operations
+-     * @param config run settings, including population size, seed, rates and stopping limits
+-     * @param crossoverOperator caller-supplied crossover used instead of the problem callback
+-     * @param mutationOperator caller-supplied mutation used instead of the problem callback
+-     * @param parentSelection policy that prepares parent-index sampling
+-     * @param observer synchronous recipient of population statistics
+-     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason
++     * Adds synchronous observations to custom mating and default replacement. Delivers initialization and each completed survivor population before testing its best-ever solved criterion; no evaluation or random draw is added by snapshot construction. No history is retained. Snapshot or observer failures abort the run; numerical acceptance can differ from an unobserved run if deviation overflows.
++     * @param <S> immutable representation
++     * @param problem domain adapter
++     * @param config run configuration
++     * @param crossoverOperator child-producing operator
++     * @param mutationOperator mutation operator
++     * @param parentSelection policy preparing index sampling
++     * @param observer required synchronous statistics consumer
++     * @return completed run summary
+      */
+     public <S> OptimizationResult<S> solve(OptimizationProblem<S> problem, OptimizationConfig config,
+                                            CrossoverOperator<S> crossoverOperator,
+@@ -112,24 +93,15 @@
+     }
+ 
+     /**
+-     * Runs with an explicit replacement policy and observations disabled. The policy plans
+-     * a positive offspring count once per otherwise eligible generation, before evaluation-budget
+-     * admission. Admitted generations evaluate that many children and request two parents per child.
+-     * All collaborators are required, even if no reproduction occurs.
+-     *
+-     * <p>Replacement receives unmodifiable evaluated-parent/child lists and the same run-owned RNG
+-     * used by initialization, mating and variation. It must return exactly N supplied evaluated
+-     * slots by identity; repeated slots are allowed. Foreign or rewrapped slots are rejected.
+-     * Results track the best of all directly evaluated candidates, including a discarded child.
+-     
+-     * @param <S> immutable solution representation type
+-     * @param problem problem providing representation, objective and domain operations
+-     * @param config run settings, including population size, seed, rates and stopping limits
+-     * @param crossoverOperator caller-supplied crossover used instead of the problem callback
+-     * @param mutationOperator caller-supplied mutation used instead of the problem callback
+-     * @param parentSelection policy that prepares parent-index sampling
+-     * @param replacementPolicy policy that plans offspring and selects survivor slots
+-     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason
++     * Runs custom mating and survivor selection without observation. The replacement policy determines the positive child count before budget admission. Receives unmodifiable evaluated parent/child lists; must return exactly N supplied wrapper identities (duplicates allowed). The runner tracks the best evaluated candidate even if discarded.
++     * @param <S> immutable representation
++     * @param problem domain adapter
++     * @param config run configuration
++     * @param crossoverOperator child-producing operator
++     * @param mutationOperator mutation operator
++     * @param parentSelection mating policy
++     * @param replacementPolicy offspring planning and survivor selection
++     * @return completed run summary
+      */
+     public <S> OptimizationResult<S> solveWithReplacement(OptimizationProblem<S> problem, OptimizationConfig config,
+                                            CrossoverOperator<S> crossoverOperator,
+@@ -140,20 +112,16 @@
+     }
+ 
+     /**
+-     * Runs with explicit replacement and a required synchronous observer. Snapshots describe the
+-     * actual survivor population, while the result/solved check uses the best directly evaluated
+-     * candidate ever seen, which a custom policy may have discarded. A successful G-generation
+-     * run emits G+1 snapshots; validation or callback failures return no partial result.
+-     
+-     * @param <S> immutable solution representation type
+-     * @param problem problem providing representation, objective and domain operations
+-     * @param config run settings, including population size, seed, rates and stopping limits
+-     * @param crossoverOperator caller-supplied crossover used instead of the problem callback
+-     * @param mutationOperator caller-supplied mutation used instead of the problem callback
+-     * @param parentSelection policy that prepares parent-index sampling
+-     * @param replacementPolicy policy that plans offspring and selects survivor slots
+-     * @param observer synchronous recipient of population statistics
+-     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason
++     * Runs custom mating and replacement with synchronous observation. A successful run of G completed cycles delivers G+1 snapshots of actual survivors. The solved check and result instead use the best-ever directly evaluated candidate. Callback or validation failures propagate rather than returning a partial result.
++     * @param <S> immutable representation
++     * @param problem domain adapter
++     * @param config run configuration
++     * @param crossoverOperator child-producing operator
++     * @param mutationOperator mutation operator
++     * @param parentSelection mating policy
++     * @param replacementPolicy offspring planning and survivor selection
++     * @param observer required synchronous statistics consumer
++     * @return completed run summary
+      */
+     public <S> OptimizationResult<S> solveWithReplacement(OptimizationProblem<S> problem, OptimizationConfig config,
+                                            CrossoverOperator<S> crossoverOperator,
+@@ -166,18 +134,18 @@
+     }
+ 
+     /**
+-     * Executes the shared optimization loop: initializes and evaluates the population, admits complete reproduction cycles under the evaluation budget, validates survivor identity and retains the best evaluated candidate.
+-     * 
+-     * @param <S> immutable solution representation type
+-     * @param problem problem providing representation, objective and domain operations
+-     * @param config run settings, including population size, seed, rates and stopping limits
+-     * @param crossoverOperator caller-supplied crossover used instead of the problem callback
+-     * @param mutationOperator caller-supplied mutation used instead of the problem callback
+-     * @param parentSelection policy that prepares parent-index sampling
+-     * @param replacementPolicy policy that plans offspring and selects survivor slots
+-     * @param observer synchronous recipient of population statistics
+-     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason
+-     * @throws IllegalArgumentException if the following check fails: Optimization problem name must not be empty.
++     * Shared loop: validates collaborators and problem name/direction, initializes and evaluates N slots, observes boundary zero, then checks solved. At each eligible cycle obtains a positive child count, checks the remaining budget, prepares a sampler for twice that count, selects two parents per child and draws the crossover gate. Mutation runs even if crossover is skipped; every nonnull resulting child is evaluated exactly once by the runner. Validates survivor identities, updates the best-ever on strict improvement, increments completed cycles, observes survivors and checks solved. Stops on solved, generation limit or inability to admit a complete child batch.
++     * @param <S> immutable representation
++     * @param problem domain adapter
++     * @param config run configuration
++     * @param crossoverOperator child-producing operator
++     * @param mutationOperator mutation operator
++     * @param parentSelection mating policy
++     * @param replacementPolicy offspring planning and survivor selection
++     * @param observer optional synchronous statistics consumer, null disables observation
++     * @return best-ever candidate and explicit run counters
++     * @throws NullPointerException if a required collaborator or result is null
++     * @throws IllegalArgumentException for an invalid name, count, score, index or replacement population
+      */
+     private <S> OptimizationResult<S> run(OptimizationProblem<S> problem, OptimizationConfig config,
+                                            CrossoverOperator<S> crossoverOperator,
+@@ -264,14 +232,14 @@
+     }
+ 
+     /**
+-     * Rejects null, incorrectly sized or foreign survivor slots and returns an unmodifiable snapshot of supplied evaluated identities.
+-     * 
+-     * @param <S> immutable solution representation type
+-     * @param result the result supplied to this operation
+-     * @param parents evaluated parent slots in population order
+-     * @param offspring evaluated offspring slots in creation order
+-     * @return {@code snapshot}
+-     * @throws IllegalArgumentException if the following check fails: Replacement population size must equal configured population size.
++     * Validates that replacement returns exactly the parent count and only evaluated wrapper identities already supplied. Uses identity rather than solution equality or score equality, so newly wrapped copies are rejected while repeated supplied slots are allowed.
++     * @param <S> immutable representation
++     * @param result proposed survivor list
++     * @param parents supplied evaluated parents
++     * @param offspring supplied evaluated children
++     * @return unmodifiable survivor snapshot
++     * @throws NullPointerException if result or a survivor is null
++     * @throws IllegalArgumentException if size or survivor identity is invalid
+      */
+     private static <S> List<EvaluatedSolution<S>> validateReplacement(List<EvaluatedSolution<S>> result,
+             List<EvaluatedSolution<S>> parents, List<EvaluatedSolution<S>> offspring) {
+@@ -292,14 +260,13 @@
+     }
+ 
+     /**
+-     * Delivers a snapshot of cached survivor scores to the optional synchronous observer without re-evaluating solutions.
+-     * 
+-     * @param <S> immutable solution representation type
+-     * @param observer synchronous recipient of population statistics
+-     * @param population the population supplied to this operation
+-     * @param direction objective direction used when comparing raw scores
+-     * @param completedGenerations the completed generations supplied to this operation
+-     * @param evaluations the evaluations supplied to this operation
++     * Does nothing when observation is disabled. Otherwise copies cached survivor scores into a numeric array and synchronously passes a statistical snapshot with explicit counters to the observer.
++     * @param <S> immutable representation
++     * @param observer nullable statistics consumer
++     * @param population current evaluated survivor slots
++     * @param direction objective comparison direction
++     * @param completedGenerations completed reproduction count
++     * @param evaluations direct evaluation ledger
+      */
+     private static <S> void observe(Consumer<? super ObjectiveStatistics> observer,
+             List<EvaluatedSolution<S>> population, ObjectiveDirection direction,
+@@ -314,12 +281,12 @@
+     }
+ 
+     /**
+-     * Invokes the problem objective and rejects a nonfinite result before it enters the evaluated population.
+-     * 
+-     * @param <S> immutable solution representation type
+-     * @param problem problem providing representation, objective and domain operations
+-     * @param solution candidate solution in the problem representation
+-     * @return {@code fitness}
++     * Invokes the domain objective once and validates finiteness before caching. The caller increments the evaluation ledger after a successful return.
++     * @param <S> immutable representation
++     * @param problem domain objective provider
++     * @param solution candidate to evaluate
++     * @return finite raw objective
++     * @throws IllegalArgumentException if the returned score is nonfinite
+      */
+     private static <S> double evaluate(OptimizationProblem<S> problem, S solution) {
+         double fitness = problem.evaluate(solution);
+@@ -330,13 +297,13 @@
+     }
+ 
+     /**
+-     * Select. The implementation returns {@code population.get(index).solution()}.
+-     * 
+-     * @param <S> immutable solution representation type
+-     * @param population the population supplied to this operation
+-     * @param sampler the sampler supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code population.get(index).solution()}
++     * Requests one index from the prepared sampler, validates it before variation and returns the selected immutable solution reference.
++     * @param <S> immutable representation
++     * @param population current evaluated slots in sampler order
++     * @param sampler prepared index sampler
++     * @param random shared run RNG
++     * @return selected parent reference
++     * @throws IllegalArgumentException if index is outside the population
+      */
+     private static <S> S select(List<EvaluatedSolution<S>> population, ParentSampler sampler, Random random) {
+         int index = sampler.select(random);
+@@ -347,12 +314,11 @@
+     }
+ 
+     /**
+-     * Best of. The implementation returns {@code best}.
+-     * 
+-     * @param <S> immutable solution representation type
+-     * @param population the population supplied to this operation
+-     * @param direction objective direction used when comparing raw scores
+-     * @return {@code best}
++     * Scans a nonempty evaluated list with strict directional comparison, retaining the first tied slot. Does not sort or evaluate.
++     * @param <S> immutable representation
++     * @param population nonempty list of evaluated slots
++     * @param direction raw objective comparison direction
++     * @return first best evaluated wrapper
+      */
+     private static <S> EvaluatedSolution<S> bestOf(List<EvaluatedSolution<S>> population,
+                                                 ObjectiveDirection direction) {
+@@ -364,14 +330,13 @@
+     }
+ 
+     /**
+-     * Result. The implementation returns {@code new OptimizationResult<>(best.solution(), best.fitness(), generations, evaluations, terminationReason)}.
+-     * 
+-     * @param <S> immutable solution representation type
+-     * @param best the best supplied to this operation
+-     * @param generations the generations supplied to this operation
+-     * @param evaluations the evaluations supplied to this operation
+-     * @param terminationReason the termination reason supplied to this operation
+-     * @return best-ever evaluated solution and raw score, completed cycles, direct evaluation count and stopping reason
++     * Packages the already tracked best-ever solution and score with explicit termination metadata, without re-evaluation.
++     * @param <S> immutable representation
++     * @param best best-ever evaluated wrapper
++     * @param generations completed reproduction cycles
++     * @param evaluations direct evaluation count
++     * @param terminationReason nonnull stopping rule
++     * @return immutable run summary
+      */
+     private static <S> OptimizationResult<S> result(EvaluatedSolution<S> best,
+                                                     int generations, long evaluations,
+--- a/src/test/java/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/optimization/ObjectiveDirectionTest.java
+@@ -6,12 +6,12 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for objective direction. The test methods specify the expected behavior and failure cases.
++ * Regression oracles for strict raw-objective comparison: minimization, maximization, ties, finite extremes and invalid inputs. These tests establish comparison behavior, not search effectiveness.
+  */
+ class ObjectiveDirectionTest {
+ 
+     /**
+-     * Verifies that minimize accepts only strictly smaller finite scores. The assertions below define the regression oracle.
++     * Requires -1 to improve 0 for minimization, the reverse to fail, and equal twos to tie.
+      */
+     @Test
+     void minimizeAcceptsOnlyStrictlySmallerFiniteScores() {
+@@ -21,7 +21,7 @@
+     }
+ 
+     /**
+-     * Verifies that maximize accepts only strictly larger finite scores. The assertions below define the regression oracle.
++     * Requires 3 to improve 2 and -1 to improve -2 for maximization; reverse and equal comparisons must fail.
+      */
+     @Test
+     void maximizeAcceptsOnlyStrictlyLargerFiniteScores() {
+@@ -32,7 +32,7 @@
+     }
+ 
+     /**
+-     * Verifies that signed zeros tie in both directions. The assertions below define the regression oracle.
++     * Checks that neither sign of zero strictly improves the other in either direction.
+      */
+     @Test
+     void signedZerosTieInBothDirections() {
+@@ -43,7 +43,7 @@
+     }
+ 
+     /**
+-     * Verifies that compares finite extremes without arithmetic. The assertions below define the regression oracle.
++     * Checks directional comparisons across both signs of Double.MAX_VALUE without subtracting the operands.
+      */
+     @Test
+     void comparesFiniteExtremesWithoutArithmetic() {
+@@ -54,7 +54,7 @@
+     }
+ 
+     /**
+-     * Verifies that rejects nonfinite arguments in either position. The assertions below define the regression oracle.
++     * Requires IllegalArgumentException for NaN and either infinity in either comparison position for both directions.
+      */
+     @Test
+     void rejectsNonfiniteArgumentsInEitherPosition() {
+--- a/src/test/java/com/rafaelgpq/jsga/optimization/EvaluatedSolutionTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/optimization/EvaluatedSolutionTest.java
+@@ -6,11 +6,11 @@
+ import org.junit.jupiter.api.Test;
+ 
+ /**
+- * Regression fixture for evaluated solution. The test methods specify the expected behavior and failure cases.
++ * Regression oracles for the cached evaluated-slot wrapper: reference identity, exact raw score bits and validation.
+  */
+ class EvaluatedSolutionTest {
+     /**
+-     * Verifies that keeps the solution reference and exact finite raw score. The assertions below define the regression oracle.
++     * Checks that the original object identity and every raw score bit survive construction, including signed zeros, subnormals, finite extremes and ordinary scores.
+      */
+     @Test
+     void keepsTheSolutionReferenceAndExactFiniteRawScore() {
+@@ -24,7 +24,7 @@
+     }
+ 
+     /**
+-     * Verifies that rejects missing solutions and nonfinite raw scores. The assertions below define the regression oracle.
++     * Requires a null solution to throw NullPointerException with the specified diagnostic; NaN and either infinity must throw IllegalArgumentException with the finite-score diagnostic.
+      */
+     @Test
+     void rejectsMissingSolutionsAndNonfiniteRawScores() {
+--- a/src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/optimization/replacement/SteadyStateReplacementTest.java
+@@ -11,20 +11,20 @@
+ import org.junit.jupiter.api.Test;
+ 
+ /**
+- * Regression fixture for steady state replacement. The test methods specify the expected behavior and failure cases.
++ * Regression oracles for the one-child replacement policy, including directional acceptance, stable victim selection, structure ownership, exact wrapper identity, input validation and no random draws.
+  */
+ class SteadyStateReplacementTest {
+     /**
+-     * Stores min, initialized to {@code ObjectiveDirection.MINIMIZE}.
++     * Minimization direction for lower-is-better fixtures.
+      */
+     private static final ObjectiveDirection MIN = ObjectiveDirection.MINIMIZE;
+     /**
+-     * Stores max, initialized to {@code ObjectiveDirection.MAXIMIZE}.
++     * Maximization direction for higher-is-better fixtures.
+      */
+     private static final ObjectiveDirection MAX = ObjectiveDirection.MAXIMIZE;
+ 
+     /**
+-     * Verifies that plans one child for every valid population without allocating by size. The assertions below define the regression oracle.
++     * Checks one child for sizes 2, 4, 8 and Integer.MAX_VALUE; sizes below two must throw with the expected diagnostic. This is a planning contract, not a large-population allocation test.
+      */
+     @Test
+     void plansOneChildForEveryValidPopulationWithoutAllocatingBySize() {
+@@ -37,7 +37,7 @@
+     }
+ 
+     /**
+-     * Verifies that minimize accepts achild better than the worst even if worse than the best. The assertions below define the regression oracle.
++     * For minimization parents [4,1,4,2], score 3 must replace the first score-4 slot only, preserving other wrapper identities.
+      */
+     @Test
+     void minimizeAcceptsAChildBetterThanTheWorstEvenIfWorseThanTheBest() {
+@@ -49,7 +49,7 @@
+     }
+ 
+     /**
+-     * Verifies that maximize accepts achild better than the worst even if worse than the best. The assertions below define the regression oracle.
++     * For maximization parents [1,4,1,3], score 2 must replace the first score-1 slot, not the best parent.
+      */
+     @Test
+     void maximizeAcceptsAChildBetterThanTheWorstEvenIfWorseThanTheBest() {
+@@ -58,7 +58,7 @@
+     }
+ 
+     /**
+-     * Verifies that ties and worse children preserve every parent in either direction. The assertions below define the regression oracle.
++     * For both directions, checks a child tied with or worse than the worst parent preserves all original wrapper identities.
+      */
+     @Test
+     void tiesAndWorseChildrenPreserveEveryParentInEitherDirection() {
+@@ -72,7 +72,7 @@
+     }
+ 
+     /**
+-     * Verifies that victim is the first worst slot and the population is not sorted. The assertions below define the regression oracle.
++     * Uses tied worst values in the middle of the population and asserts only the first tied position is replaced in either direction.
+      */
+     @Test
+     void victimIsTheFirstWorstSlotAndThePopulationIsNotSorted() {
+@@ -81,7 +81,7 @@
+     }
+ 
+     /**
+-     * Verifies that signed zero ties reject the child and keep victim tie order. The assertions below define the regression oracle.
++     * Checks opposite signed-zero child scores tie, preserving the first parent's raw bits and identity; a strict improvement replaces the first slot in either direction.
+      */
+     @Test
+     void signedZeroTiesRejectTheChildAndKeepVictimTieOrder() {
+@@ -99,7 +99,7 @@
+     }
+ 
+     /**
+-     * Verifies that finite extremes and subnormals use directional comparisons without subtraction. The assertions below define the regression oracle.
++     * Uses both signs of Double.MAX_VALUE and Double.MIN_VALUE to verify directional victim choice and acceptance of finite subnormal child scores.
+      */
+     @Test
+     void finiteExtremesAndSubnormalsUseDirectionalComparisonsWithoutSubtraction() {
+@@ -110,7 +110,7 @@
+     }
+ 
+     /**
+-     * Verifies that accepted and rejected results are independent unmodifiable structures. The assertions below define the regression oracle.
++     * Checks accepted and rejected outcomes leave input lists intact, survive clearing those lists, preserve wrapper identities and reject add/set operations on the result.
+      */
+     @Test
+     void acceptedAndRejectedResultsAreIndependentUnmodifiableStructures() {
+@@ -131,7 +131,7 @@
+     }
+ 
+     /**
+-     * Verifies that repeated references are slots rather than uniqueness keys. The assertions below define the regression oracle.
++     * Uses repeated best and worst wrapper references and verifies exactly four slots survive, with only the first worst replaced.
+      */
+     @Test
+     void repeatedReferencesAreSlotsRatherThanUniquenessKeys() {
+@@ -143,7 +143,7 @@
+     }
+ 
+     /**
+-     * Verifies that null arguments slots and invalid shapes are rejected. The assertions below define the regression oracle.
++     * Requires null arguments and null evaluated slots to fail; rejects zero or multiple children and parent populations smaller than two.
+      */
+     @Test
+     void nullArgumentsSlotsAndInvalidShapesAreRejected() {
+@@ -166,7 +166,7 @@
+     }
+ 
+     /**
+-     * Verifies that reusable policy never inspects opaque solutions or owns random state. The assertions below define the regression oracle.
++     * Reuses one policy with opaque solutions whose equality, hashing and formatting throw, and a random source that throws on draws. Checks correct accepted slot in both directions without inspecting solution objects.
+      */
+     @Test
+     void reusablePolicyNeverInspectsOpaqueSolutionsOrOwnsRandomState() {
+@@ -179,7 +179,7 @@
+     }
+ 
+     /**
+-     * Verifies that independent grid pins down strict acceptance and exactly one position. The assertions below define the regression oracle.
++     * Enumerates 126 cases across both directions, sizes 2 through 8, ascending/descending/tied parent patterns and better/tied/worse children. Checks every returned slot by identity against an independently computed victim position.
+      */
+     @Test
+     void independentGridPinsDownStrictAcceptanceAndExactlyOnePosition() {
+@@ -206,24 +206,22 @@
+     }
+ 
+     /**
+-     * Replace. The implementation returns {@code new SteadyStateReplacement<S>().replace(parents, children, direction, new NoDrawRandom())}.
+-     * 
+-     * @param <S> immutable solution representation type
+-     * @param parents evaluated parent slots in population order
+-     * @param children the children supplied to this operation
+-     * @param direction objective direction used when comparing raw scores
+-     * @return the result of this operation
++     * Runs a fresh policy with a fail-on-draw RNG so an unexpected draw fails the test.
++     * @param <S> solution type
++     * @param parents evaluated parent slots
++     * @param children evaluated child slots
++     * @param direction comparison direction
++     * @return actual survivor slots
+      */
+     private static <S> List<EvaluatedSolution<S>> replace(List<EvaluatedSolution<S>> parents,
+             List<EvaluatedSolution<S>> children, ObjectiveDirection direction) {
+         return new SteadyStateReplacement<S>().replace(parents, children, direction, new NoDrawRandom());
+     }
+     /**
+-     * Rows. The implementation returns {@code rows}.
+-     * 
+-     * @param prefix the prefix supplied to this operation
+-     * @param scores the scores supplied to this operation
+-     * @return {@code rows}
++     * Constructs distinct diagnostic solution identifiers by prefix and zero-based position, associating each with its supplied finite score.
++     * @param prefix identifier prefix
++     * @param scores ordered raw objectives
++     * @return mutable fixture list of evaluated wrappers
+      */
+     private static List<EvaluatedSolution<String>> rows(String prefix, double... scores) {
+         List<EvaluatedSolution<String>> rows = new ArrayList<>();
+@@ -231,49 +229,48 @@
+         return rows;
+     }
+     /**
+-     * Ids. The implementation returns {@code rows.stream().map(EvaluatedSolution::solution).toList()}.
+-     * 
+-     * @param rows the rows supplied to this operation
+-     * @return {@code rows.stream().map(EvaluatedSolution::solution).toList()}
++     * Projects survivor identifiers in slot order for exact sequence assertions.
++     * @param rows evaluated wrappers
++     * @return ordered solution identifiers
+      */
+     private static List<String> ids(List<EvaluatedSolution<String>> rows) { return rows.stream().map(EvaluatedSolution::solution).toList(); }
+     /**
+-     * Supporting class for {@code SteadyStateReplacementTest}: no draw random.
++     * Random fixture that fails immediately on any primitive draw; detects accidental stochastic replacement behavior.
+      */
+     private static final class NoDrawRandom extends Random {
+         /**
+-         * Constructs {@code NoDrawRandom}.
++         * Initializes the fail-on-draw fixture with a fixed seed.
+          */
+         NoDrawRandom() { super(0L); }
+         /**
+-         * Next.
+-         * 
+-         * @param bits the bits supplied to this operation
+-         * @return the result of this operation
++         * Fails the test on any primitive random request.
++         * @param bits requested bit count
++         * @return never returns
++         * @throws AssertionError always
+          */
+         @Override protected int next(int bits) { throw new AssertionError("Steady-state replacement must not draw"); }
+     }
+     /**
+-     * Supporting class for {@code SteadyStateReplacementTest}: opaque.
++     * Opaque solution fixture whose object inspection methods fail, proving the policy uses only wrapper scores and identities in the tested case.
+      */
+     private static final class Opaque {
+         /**
+-         * Equals.
+-         * 
+-         * @param o the o supplied to this operation
+-         * @return true if the comparison succeeds; otherwise false
++         * Fails if a policy inspects solution equality.
++         * @param o other object
++         * @return never returns
++         * @throws AssertionError always
+          */
+         @Override public boolean equals(Object o) { throw new AssertionError("Do not inspect solution equality"); }
+         /**
+-         * Hash code.
+-         * 
+-         * @return the result of this operation
++         * Fails if a policy hashes the solution.
++         * @return never returns
++         * @throws AssertionError always
+          */
+         @Override public int hashCode() { throw new AssertionError("Do not inspect solution hashing"); }
+         /**
+-         * To string.
+-         * 
+-         * @return the result of this operation
++         * Fails if a policy formats the solution.
++         * @return never returns
++         * @throws AssertionError always
+          */
+         @Override public String toString() { throw new AssertionError("Do not inspect solution formatting"); }
+     }

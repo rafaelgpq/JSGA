@@ -4,15 +4,17 @@ import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 /**
- * Utility methods for decoding packed gene arrays into usable forms.
+ * Packed-byte and numeric decoding utilities. Unpacking visits least-significant bits first within each byte; degray and numeric accumulation instead interpret their Boolean arrays in most-significant-first order. Callers must choose the correct orientation.
  */
 public class DecodeUtils {
 
     /**
-     * Converts packed, least-significant-bit-first bytes into an unpacked bit array.
-     *
-     * @param fullBits number of bits in complete bytes; must be a multiple of eight
-     * @param slopBits number of bits in the final partial byte
+     * Validates exact packed byte count and returns a fresh Boolean array of logical bits, low-bit first within each byte. Ignores unused high bits of the last byte.
+     * @param packed packed genome
+     * @param fullBits bit count from complete bytes, a nonnegative multiple of eight
+     * @param slopBits number of remaining logical bits, zero through seven
+     * @return unpacked logical loci
+     * @throws IllegalArgumentException for invalid shape
      */
     public static boolean[] unpack(byte[] packed, int fullBits, int slopBits) {
         if (packed == null) {
@@ -48,6 +50,13 @@ public class DecodeUtils {
         return unpacked;
     }
 
+    /**
+     * Derives complete-byte and remainder bit counts from the logical length and delegates unpacking.
+     * @param packed packed genome
+     * @param geneLength nonnegative logical bit length
+     * @return new unpacked array
+     * @throws IllegalArgumentException for invalid length or byte count
+     */
     public static boolean[] unpack(byte[] packed, int geneLength) {
         if (geneLength < 0) {
             throw new IllegalArgumentException("Gene length must not be negative.");
@@ -57,7 +66,10 @@ public class DecodeUtils {
     }
 
     /**
-     * Converts Gray-coded input to binary output.
+     * Decodes a most-significant-first Gray bit sequence by cumulative XOR from left to right. Does not mutate the input; differs in orientation from EncodeUtils.grayToBinary.
+     * @param input Gray-coded bits
+     * @return new binary array
+     * @throws IllegalArgumentException for null input
      */
     public static boolean[] degray(boolean[] input) {
         if (input == null) {
@@ -75,8 +87,11 @@ public class DecodeUtils {
     }
 
     /**
-     * Converts binary boolean[] to a double value interpreted as an integer.
-     * When aliasFlag is set, one draw from the global {@link RandomUtils} generator is added.
+     * Interprets bits most-significant first as an unsigned numeric value and optionally adds one uniform fractional alias from the legacy global random stream.
+     * @param bits binary bits
+     * @param aliasFlag whether to draw and add a fractional alias
+     * @return decoded value, subject to double precision
+     * @throws IllegalArgumentException for null bits
      */
     public static double binaryToDouble(boolean[] bits, boolean aliasFlag) {
         double value = accumulateBits(bits);
@@ -87,11 +102,13 @@ public class DecodeUtils {
     }
 
     /**
-     * Converts binary boolean[] to a double value interpreted as an integer.
-     * When aliasFlag is set, exactly one draw from the supplied generator is added; otherwise no draws occur.
-     *
-     * @param random generator used only for the alias draw; must not be null
-     * @throws NullPointerException if random is null
+     * Interprets bits most-significant first, requiring a nonnull supplied stream even if aliasing is disabled. Consumes exactly one uniform draw only when aliasFlag is true.
+     * @param bits binary bits
+     * @param aliasFlag whether to add a fractional alias
+     * @param random nonnull caller-owned generator
+     * @return decoded value
+     * @throws IllegalArgumentException for null bits
+     * @throws NullPointerException for null generator
      */
     public static double binaryToDouble(boolean[] bits, boolean aliasFlag, RandomGenerator random) {
         double value = accumulateBits(bits);
@@ -102,6 +119,12 @@ public class DecodeUtils {
         return value;
     }
 
+    /**
+     * Accumulates a most-significant-first unsigned sequence via repeated doubling and addition. Very long inputs may overflow or lose integer precision.
+     * @param bits binary array
+     * @return numeric value
+     * @throws IllegalArgumentException for null input
+     */
     private static double accumulateBits(boolean[] bits) {
         if (bits == null) {
             throw new IllegalArgumentException("Binary input must not be null.");

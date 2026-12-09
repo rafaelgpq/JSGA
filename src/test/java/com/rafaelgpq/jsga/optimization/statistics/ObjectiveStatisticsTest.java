@@ -12,10 +12,22 @@ import com.rafaelgpq.jsga.optimization.ObjectiveDirection;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Numerical contract tests for generic objective snapshots, including independent variance oracles, metadata, floating-point extremes and separation from legacy adjusted fitness.
+ */
 class ObjectiveStatisticsTest {
+    /**
+     * Minimization comparison direction.
+     */
     private static final ObjectiveDirection MIN = ObjectiveDirection.MINIMIZE;
+    /**
+     * Maximization comparison direction.
+     */
     private static final ObjectiveDirection MAX = ObjectiveDirection.MAXIMIZE;
 
+    /**
+     * Checks generation 3, evaluation count 13 and population four for scores 2,4,6,8; expects mean five and sample deviation sqrt(20/3).
+     */
     @Test
     void minimizationHasFixedPopulationMetricsAndExplicitMetadata() {
         ObjectiveStatistics s = ObjectiveStatistics.fromObjectiveScores(3, 13L, MIN, new double[] {2, 4, 6, 8});
@@ -26,6 +38,9 @@ class ObjectiveStatisticsTest {
         assertMetrics(s, 2, 8, 5, Math.sqrt(20.0 / 3.0));
     }
 
+    /**
+     * Requires maximization to reverse best and worst while preserving mean and sample deviation.
+     */
     @Test
     void maximizationReversesBestAndWorstWithoutChangingMeanOrDeviation() {
         ObjectiveStatistics s = summary(MAX, 2, 4, 6, 8);
@@ -33,12 +48,18 @@ class ObjectiveStatisticsTest {
         assertMetrics(s, 8, 2, 5, Math.sqrt(20.0 / 3.0));
     }
 
+    /**
+     * Checks literal negative and mixed-score examples, including mean zero and sample deviation sqrt(7).
+     */
     @Test
     void negativeAndMixedScoresHaveLiteralArithmeticExpectations() {
         assertMetrics(summary(MIN, -8, -6, -4), -8, -4, -6, 2);
         assertMetrics(summary(MAX, -3, 1, 2), 2, -3, 0, Math.sqrt(7.0));
     }
 
+    /**
+     * Requires a singleton to have zero sample deviation in both directions.
+     */
     @Test
     void singletonHasZeroSampleDeviation() {
         for (ObjectiveDirection direction : ObjectiveDirection.values()) {
@@ -48,6 +69,9 @@ class ObjectiveStatisticsTest {
         }
     }
 
+    /**
+     * Requires repeated maximum finite double values to retain a finite mean and zero spread.
+     */
     @Test
     void repeatedLargestFiniteValuesDoNotOverflowTheMean() {
         ObjectiveStatistics s = summary(MIN, Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
@@ -57,6 +81,9 @@ class ObjectiveStatisticsTest {
         assertThat(s.getWorstFitness()).isEqualTo(Double.MAX_VALUE);
     }
 
+    /**
+     * Checks symmetric extreme scores yield mean zero and sample deviation equal to the largest finite double.
+     */
     @Test
     void symmetricExtremeScoresHaveFiniteDeviationAtTheLargestRepresentableValue() {
         ObjectiveStatistics s = summary(MIN, -Double.MAX_VALUE, 0.0, Double.MAX_VALUE);
@@ -66,6 +93,9 @@ class ObjectiveStatisticsTest {
         assertThat(s.getWorstFitness()).isEqualTo(Double.MAX_VALUE);
     }
 
+    /**
+     * Checks an overflowing raw score difference does not prevent representable summary metrics for four extreme scores.
+     */
     @Test
     void overflowingRawDifferenceStillAllowsARepresentableSummary() {
         ObjectiveStatistics s = summary(MAX, -Double.MAX_VALUE, Double.MAX_VALUE,
@@ -76,6 +106,9 @@ class ObjectiveStatisticsTest {
         assertThat(s.getWorstFitness()).isEqualTo(-Double.MAX_VALUE);
     }
 
+    /**
+     * Requires compensated mean near one third under both cancellation orders and finite saturated sample deviation.
+     */
     @Test
     void compensatedMeanRetainsTheSmallCancellationTermInBothOrders() {
         ObjectiveStatistics forward = summary(MIN, Double.MAX_VALUE, 1.0, -Double.MAX_VALUE);
@@ -86,6 +119,9 @@ class ObjectiveStatisticsTest {
         }
     }
 
+    /**
+     * Checks two scores separated by two at a large offset retain sample deviation sqrt(2).
+     */
     @Test
     void largeOffsetDoesNotEraseTheSmallSampleSpread() {
         ObjectiveStatistics s = summary(MIN, 10_000_000_000_000_000.0, 10_000_000_000_000_002.0);
@@ -93,6 +129,9 @@ class ObjectiveStatisticsTest {
         assertThat(s.getSampleStandardDeviation()).isCloseTo(Math.sqrt(2.0), within(1.0e-15));
     }
 
+    /**
+     * Checks repeated smallest positive subnormal scores and symmetric subnormal inputs preserve representable mean and deviation.
+     */
     @Test
     void subnormalScoresHaveRepresentableMeanAndDeviation() {
         ObjectiveStatistics repeated = summary(MIN, Double.MIN_VALUE, Double.MIN_VALUE, Double.MIN_VALUE);
@@ -103,6 +142,9 @@ class ObjectiveStatisticsTest {
         assertThat(symmetric.getSampleStandardDeviation()).isEqualTo(Double.MIN_VALUE);
     }
 
+    /**
+     * Checks raw signed-zero bits of best and worst retain the first tied score while aggregates use positive zero.
+     */
     @Test
     void signedZeroTiesKeepTheFirstScoreButAggregatesUsePositiveZero() {
         for (ObjectiveDirection direction : ObjectiveDirection.values()) {
@@ -116,6 +158,9 @@ class ObjectiveStatisticsTest {
         }
     }
 
+    /**
+     * Mutates the source array and creates a later snapshot; verifies earlier metrics and metadata remain unchanged.
+     */
     @Test
     void laterArrayEditsAndOtherSnapshotsDoNotAlterAnExistingSnapshot() {
         double[] scores = {2, 4, 6};
@@ -132,6 +177,9 @@ class ObjectiveStatisticsTest {
         assertThat(second.getObjectiveDirection()).isSameAs(MAX);
     }
 
+    /**
+     * Checks zero and maximum integer/long metadata are stored explicitly, independently of population size.
+     */
     @Test
     void metadataIsExplicitAndDoesNotInventEvaluationCounts() {
         ObjectiveStatistics zero = ObjectiveStatistics.fromObjectiveScores(0, 0L, MIN, new double[] {1, 2});
@@ -144,6 +192,9 @@ class ObjectiveStatisticsTest {
         assertThat(largest.getEvaluations()).isEqualTo(Long.MAX_VALUE);
     }
 
+    /**
+     * Rejects negative metadata, missing direction or scores and empty populations.
+     */
     @Test
     void invalidMetadataNullsAndEmptyInputAreRejected() {
         assertThatThrownBy(() -> ObjectiveStatistics.fromObjectiveScores(-1, 0, MIN, new double[] {1}))
@@ -160,6 +211,9 @@ class ObjectiveStatisticsTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("finite numeric range");
     }
 
+    /**
+     * Injects NaN and both infinities into every position of a three-element score array and requires a finite-score diagnostic.
+     */
     @Test
     void everyPositionRejectsNaNAndEitherInfinity() {
         for (double invalid : new double[] {Double.NaN, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY}) {
@@ -172,6 +226,9 @@ class ObjectiveStatisticsTest {
         }
     }
 
+    /**
+     * Compares cached raw scores (-8,-8,-4) against legacy shared scores (-6,-6,-4); verifies the objective count remains three and all candidates remain clean.
+     */
     @Test
     void cachedRawObjectiveSnapshotRemainsDistinctFromLegacyAdjustedMeasurement() {
         Population population = PopulationFactory.create(3, 8);
@@ -197,6 +254,9 @@ class ObjectiveStatisticsTest {
         assertThat(population.getAll()).allSatisfy(individual -> assertThat(individual.needsEvaluation()).isFalse());
     }
 
+    /**
+     * Requires mean Double.MIN_NORMAL divided by three after extreme cancellation in both orders, with saturated finite deviation.
+     */
     @Test
     void extremeExponentSpreadPreservesARepresentableMeanAfterCancellation() {
         for (double[] scores : new double[][] {
@@ -208,6 +268,9 @@ class ObjectiveStatisticsTest {
         }
     }
 
+    /**
+     * Enumerates all triples in the integer grid -3 through 3 and checks the independent pairwise sample-variance identity under both directions.
+     */
     @Test
     void smallIntegerGridMatchesTheIndependentPairwiseVarianceIdentity() {
         for (int a = -3; a <= 3; a++) {
@@ -225,10 +288,24 @@ class ObjectiveStatisticsTest {
         }
     }
 
+    /**
+     * Creates a snapshot with zero generation and evaluation metadata.
+     * @param direction objective direction
+     * @param values finite scores
+     * @return immutable statistics
+     */
     private static ObjectiveStatistics summary(ObjectiveDirection direction, double... values) {
         return ObjectiveStatistics.fromObjectiveScores(0, 0L, direction, values);
     }
 
+    /**
+     * Checks literal best and worst plus mean and sample deviation within four ULPs.
+     * @param s observed snapshot
+     * @param best expected best
+     * @param worst expected worst
+     * @param mean expected mean
+     * @param deviation expected sample deviation
+     */
     private static void assertMetrics(ObjectiveStatistics s, double best, double worst, double mean, double deviation) {
         assertThat(s.getBestFitness()).isEqualTo(best);
         assertThat(s.getWorstFitness()).isEqualTo(worst);

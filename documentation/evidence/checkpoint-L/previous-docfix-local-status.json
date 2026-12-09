@@ -1,0 +1,45 @@
+{
+  "accepted": false,
+  "scope": "private documentation verification only",
+  "native_qualification": "locked",
+  "public_distribution": "not authorized",
+  "manifest_entries": 1253,
+  "checkpoint_documents_verified": 2,
+  "test_counts": {
+    "tests": 1022,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 104
+  },
+  "coverage": {
+    "INSTRUCTION": {
+      "covered": 26935,
+      "missed": 432
+    },
+    "BRANCH": {
+      "covered": 2894,
+      "missed": 289
+    },
+    "LINE": {
+      "covered": 4754,
+      "missed": 73
+    },
+    "COMPLEXITY": {
+      "covered": 2128,
+      "missed": 304
+    },
+    "METHOD": {
+      "covered": 799,
+      "missed": 21
+    },
+    "CLASS": {
+      "covered": 138,
+      "missed": 0
+    }
+  },
+  "maven_jar_sha256": "bcadd3d71941bbd116153adbdd88caf0abd7ad1ff622b7e16a52ea9fc9f395fe",
+  "test_javadoc_generated": true,
+  "test_javadoc_warnings": 100,
+  "local_checks_passed": true
+}

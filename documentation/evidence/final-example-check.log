@@ -1,0 +1,9 @@
+compile: PASS
+BudgetAndObserver: PASS
+CustomIntegerProblem: PASS
+FirstOptimization: PASS
+IntegerAssignmentFamilyExample: PASS
+RealVectorFamilyExample: PASS
+catalog-all: PASS
+packed-onemax: PASS
+persistent-islands: PASS

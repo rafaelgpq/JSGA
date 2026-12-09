@@ -1,0 +1,13 @@
+mode,bits,runs,min_hamming,median_hamming,max_hamming,hits_or_rejections
+consensus,128,5,0.494202,0.500329,0.50366,—
+consensus,32,5,0.488322,0.495724,0.504934,—
+deceptive,128,5,0.168873,0.297122,0.31949,—
+deceptive,32,5,0.206908,0.299342,0.433717,—
+deterministic,128,5,0.179153,0.206785,0.210691,—
+deterministic,32,5,0.0827303,0.0990132,0.109539,—
+migration,128,5,0,0,0,—
+migration,32,5,0,0,0,—
+persistent-control,128,5,0.262541,0.273808,0.304482,—
+persistent-control,32,5,0.113816,0.18602,0.216612,—
+persistent-migration,128,5,0.100576,0.107072,0.133964,—
+persistent-migration,32,5,0.100822,0.110033,0.160691,—

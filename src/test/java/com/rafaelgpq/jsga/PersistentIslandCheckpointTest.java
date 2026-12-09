@@ -26,11 +26,23 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Persistent-island version-one checkpoint regression tests: canonical bytes, signed-but-invalid records, corrupt input, Gaussian cache restoration, ownership and incompatible format rejection. Locks the shared global RNG resource.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class PersistentIslandCheckpointTest {
 
+    /**
+     * Five literal four-bit initial genomes, ordered across the two island partitions.
+     */
     static final List<String> MANUAL = List.of("0000", "1000", "1100", "1111", "1110");
+    /**
+     * Fixed two-island bit-flip settings for the canonical checkpoint fixture.
+     */
     static final Settings BITFLIP = new Settings(5, 4, 2, 0, 2, 1, 1, 0, "bitflip", 1);
+    /**
+     * Literal version-one checkpoint including parameter and initialization records, epoch-zero evaluation total, ordered member scores, independent RNG snapshots, best provenance and payload SHA-256.
+     */
     static final String CANONICAL = """
             JSGA_PERSISTENT_ISLANDS 1
             PARAMS packed-maxones-v1 5 4 2 0 2 1 0x1.0p0 0x0.0p0 bitflip 0x1.0p0
@@ -50,9 +62,16 @@ class PersistentIslandCheckpointTest {
             END b27fc4429a5dccaf6245603bbbeb6cea78e9557bfb35f87ecc2b648eb495a628
             """;
 
+    /**
+     * Temporary directory for input, output and path-guard fixtures.
+     */
     @TempDir
     Path directory;
 
+    /**
+     * Requires the writer to match the complete canonical text, restores and compares every boundary field, requires byte-identical re-export, then advances one epoch and checks the updated boundary and ten evaluations.
+     * @throws Exception if fixture, checkpoint or execution fails
+     */
     @Test
     void writesLiteralVersionOneBytesAndReadsBackIndependentOrderedState() throws Exception {
         Path config = configPath();
@@ -74,6 +93,13 @@ class PersistentIslandCheckpointTest {
         assertThat(Files.readString(checkpoint)).contains("\nEPOCH 1 10\n");
     }
 
+    /**
+     * Independently substitutes 25 malformed record values and recomputes the payload digest, requiring semantic validation to reject them even with a valid checksum. Covers version, parameters, initialization, counters, island and slot identifiers, genomes, scores, best provenance and RNG state.
+     * @param original canonical text fragment
+     * @param replacement invalid replacement
+     * @param error required diagnostic substring
+     * @throws Exception if fixture I/O fails
+     */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "JSGA_PERSISTENT_ISLANDS 1 | JSGA_PERSISTENT_ISLANDS 2 | version",
@@ -110,6 +136,10 @@ class PersistentIslandCheckpointTest {
         assertRejected(sign(changed), error);
     }
 
+    /**
+     * Requires rejection of truncated members or END, trailing bytes, digest mismatch, oversized member lines and CRLF records.
+     * @throws Exception if fixture I/O fails
+     */
     @Test
     void rejectsTruncationTrailingBytesUnboundedLinesAndDigestMismatch() throws Exception {
         assertRejected(CANONICAL.substring(0, CANONICAL.indexOf("MEMBER 1 -3 1110")), "Truncated checkpoint MEMBER");
@@ -121,6 +151,10 @@ class PersistentIslandCheckpointTest {
         assertRejected(CANONICAL.replace("\n", "\r\n"), "record length or character");
     }
 
+    /**
+     * Restores the exact four RNG words for a Gaussian checkpoint with a cached value of 0.5, requires the next Gaussian to return the cache without advancing the primitive-draw counter, and requires byte-identical re-export.
+     * @throws Exception if fixture or codec I/O fails
+     */
     @Test
     void restoresAllFourGaussianFieldsIncludingCacheValueWithoutConsumingTheNextDraw() throws Exception {
         Settings gaussian = new Settings(5, 4, 2, 0, 2, 1, 1, 0, "gaussian", 1);
@@ -141,6 +175,10 @@ class PersistentIslandCheckpointTest {
         assertThat(Files.readAllBytes(copy)).isEqualTo(Files.readAllBytes(checkpoint));
     }
 
+    /**
+     * Checks random initialization for two 13-bit singleton islands with known genomes; restored runs must agree, invalid padding must fail without replacing the valid file or leaving extra files, and advancing one restore must not advance another or the global stream.
+     * @throws Exception if fixture or checkpoint I/O fails
+     */
     @Test
     void randomSingletonsRoundTripWithoutMigrationAndRestoresOwnTheirPaddedArrays() throws Exception {
         Settings settings = new Settings(2, 13, 2, 0, 1, 0, 1, 0, "bitflip", 0);
@@ -174,6 +212,10 @@ class PersistentIslandCheckpointTest {
         assertThat(RandomUtils.snapshot()).containsExactly(global);
     }
 
+    /**
+     * Requires incompatible manual initialization and both directions of legacy-format incompatibility to fail while preserving a pre-existing live runner boundary and the global RNG state.
+     * @throws Exception if fixture or checkpoint I/O fails
+     */
     @Test
     void incompatibleInitializationAndLegacyFormatsCannotMutateAnExistingRun() throws Exception {
         PersistentIslandRunner live = PersistentIslandRunner.manual(BITFLIP, MANUAL);
@@ -194,10 +236,21 @@ class PersistentIslandCheckpointTest {
         assertThat(RandomUtils.snapshot()).containsExactly(global);
     }
 
+    /**
+     * Creates a minimal configuration file for checkpoint output path guards.
+     * @return configuration path
+     * @throws IOException if writing fails
+     */
     private Path configPath() throws IOException {
         return Files.writeString(directory.resolve("config.properties"), "# checkpoint path guard\n");
     }
 
+    /**
+     * Writes a malformed input and requires an IOException containing the expected diagnostic, with input text unchanged.
+     * @param text checkpoint fixture
+     * @param error expected diagnostic substring
+     * @throws IOException if fixture writing fails
+     */
     private void assertRejected(String text, String error) throws IOException {
         Path path = directory.resolve("bad.chk");
         Files.writeString(path, text);
@@ -206,14 +259,29 @@ class PersistentIslandCheckpointTest {
         assertThat(Files.readString(path)).isEqualTo(text);
     }
 
+    /**
+     * Removes the END record from the literal canonical checkpoint.
+     * @return exact payload body
+     */
     private static String body() {
         return CANONICAL.substring(0, CANONICAL.indexOf("END "));
     }
 
+    /**
+     * Appends a canonical END record with SHA-256 over UTF-8 payload bytes and a final newline.
+     * @param body checkpoint payload including its final newline
+     * @return signed checkpoint text
+     */
     private static String sign(String body) {
         return body + "END " + sha256(body.getBytes(StandardCharsets.UTF_8)) + "\n";
     }
 
+    /**
+     * Computes lower-case hexadecimal SHA-256 for the supplied bytes.
+     * @param bytes data to hash
+     * @return SHA-256 digest
+     * @throws AssertionError if SHA-256 is unavailable
+     */
     static String sha256(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
@@ -222,6 +290,11 @@ class PersistentIslandCheckpointTest {
         }
     }
 
+    /**
+     * Compares epoch, aggregate statistics, best provenance, island ordering, island statistics, RNG words and each member's width, packed bytes, raw and adjusted fitness and dirty flag. This is a full boundary-value oracle, not a reference identity assertion.
+     * @param expected reference boundary
+     * @param actual observed boundary
+     */
     static void assertSameBoundary(Boundary expected, Boundary actual) {
         assertThat(actual.completedEpoch()).isEqualTo(expected.completedEpoch());
         assertThat(actual.statistics()).isEqualTo(expected.statistics());
@@ -247,6 +320,12 @@ class PersistentIslandCheckpointTest {
         }
     }
 
+    /**
+     * Extracts logical genomes from an island in member order.
+     * @param boundary observed boundary
+     * @param id island index
+     * @return ordered logical bit strings
+     */
     static List<String> genomes(Boundary boundary, int id) {
         return boundary.islands().get(id).population().getAll().stream()
                 .map(member -> DebugUtils.toBinaryString(member.getGene(), member.getGeneLength())).toList();

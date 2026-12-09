@@ -7,8 +7,14 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Cross-domain regression fixtures for the list-based optimization problems and immutable expression representation. Exercises literal objective values, input rejection, variation shape and selected stopping predicates; these tests are not comparative algorithm benchmarks.
+ */
 class OptimizationProblemsTest {
 
+    /**
+     * Checks OneMax score minus four and solved status, a feasible knapsack score minus five and worse overweight selection, complete set-cover cost five, and one satisfied MAX-SAT clause yielding minus one.
+     */
     @Test
     void binaryAndConstraintBenchmarksScoreFeasibleSolutions() {
         OneMaxProblem oneMax = new OneMaxProblem(4);
@@ -28,6 +34,9 @@ class OptimizationProblemsTest {
         assertThat(maxSat.evaluate(List.of(true, false))).isEqualTo(-1);
     }
 
+    /**
+     * Checks a known conflict-free eight-queens permutation, exact triangular tour length two plus square root of two, duplicate-city rejection, 2-opt uncrossing to square perimeter four even at zero mutation rate, and proper triangle coloring score three and solved status.
+     */
     @Test
     void permutationAndGraphProblemsKeepTheirSolutionsValid() {
         NQueensProblem queens = new NQueensProblem(8);
@@ -54,6 +63,9 @@ class OptimizationProblemsTest {
         assertThat(coloring.isSolved(3)).isTrue();
     }
 
+    /**
+     * Rejects invalid graph sizes, missing edges, self-loops and out-of-range endpoints; checks edge accessors, four-color variation domain and invalid assignment rejection. Requires a conflicting coloring to score six and explicitly characterizes the existing stopping threshold at four versus 4.01; this is not a proof of feasibility.
+     */
     @Test
     void graphColoringValidatesGraphAndColoringsAndKeepsVariationInRange() {
         assertThatThrownBy(() -> new GraphColoringProblem(0, List.of()))
@@ -93,6 +105,9 @@ class OptimizationProblemsTest {
         assertThat(problem.isSolved(4.01)).isFalse();
     }
 
+    /**
+     * Checks Sphere score 25, positive job-shop makespan, exact route cost six, packing cost two, negative cut weight minus three, near-zero feature-selection error and finite symbolic-regression and neural-network scores on the supplied fixtures.
+     */
     @Test
     void routingSchedulingPackingAndLearningObjectivesAreFinite() {
         ContinuousFunctionProblem sphere = new ContinuousFunctionProblem(
@@ -128,6 +143,9 @@ class OptimizationProblemsTest {
         assertThat(neural.evaluate(neural.randomSolution(new java.util.Random(2)))).isFinite();
     }
 
+    /**
+     * Checks variable and constant evaluation, generated tree size and depth, root identity and replacement, subtree replacement and constant formatting. Rejects nonfinite constants, invalid generation depth, null random source, negative node index and null replacement; does not individually evaluate all generated operators here.
+     */
     @Test
     void expressionTreesEvaluateEveryOperatorAndSupportImmutableTreeEdits() {
         Expression x = Expression.variable();
@@ -151,6 +169,9 @@ class OptimizationProblemsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Scans 2,000 seeded depth-three expressions for the textual presence of all six operators, variable and constant terminals, then checks root replacement and a nonnull generated tree. This tests grammar reachability in the selected sample, not uniform grammar probabilities or protected-division numerical behavior.
+     */
     @Test
     void expressionRandomGrammarCoversUnaryBinaryAndProtectedDivisionOperators() {
         boolean add = false;
@@ -185,6 +206,9 @@ class OptimizationProblemsTest {
         assertThat(Expression.random(2, new java.util.Random(1))).isNotNull();
     }
 
+    /**
+     * Checks the known zero minima of Rastrigin and Rosenbrock, documents that Rosenbrock stopping is false even at zero, exercises Sphere stopping and verifies bounded crossover and mutation. Rejects invalid construction, dimensions, null and nonfinite values and out-of-range coordinates.
+     */
     @Test
     void continuousBenchmarksValidateInputsAndClampVariationToBounds() {
         ContinuousFunctionProblem rastrigin = new ContinuousFunctionProblem(
@@ -218,6 +242,9 @@ class OptimizationProblemsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Rejects malformed clauses, zero variables, absent clauses and invalid signed literals; checks exact scores minus two and zero, stopping at minus two, correct variation shape and full-rate complement of a two-bit assignment.
+     */
     @Test
     void maxSatValidatesClausesAssignmentsAndVariation() {
         assertThatThrownBy(() -> new MaxSatProblem(0, List.of(new MaxSatProblem.Clause(1))))
@@ -252,6 +279,9 @@ class OptimizationProblemsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Rejects invalid training matrices, topology and targets, and invalid weight-vector shape and nonfinite entries. Checks that finite extreme weights 100 are clamped to five even at rate zero, and mutation preserves genome length.
+     */
     @Test
     void neuralNetworkValidatesDataAndGenomeAndKeepsMutatedWeightsBounded() {
         assertThatThrownBy(() -> new NeuralNetworkWeightProblem(null, new double[][]{{1}}, 1))
@@ -293,6 +323,9 @@ class OptimizationProblemsTest {
                 new java.util.Random(6))).hasSize(weightCount);
     }
 
+    /**
+     * Rejects malformed duration and machine matrices, zero machines, invalid durations and machine IDs. Checks positive makespan on a four-operation fixture, variation preserving the operation permutation and invalid permutation rejection.
+     */
     @Test
     void jobShopSchedulingValidatesInstancesAndSchedulesEveryEligibleOperation() {
         assertThatThrownBy(() -> new JobShopSchedulingProblem(null, new int[][]{{0}}, 1))
@@ -328,6 +361,9 @@ class OptimizationProblemsTest {
         }
     }
 
+    /**
+     * Rejects invalid depot/customer data, demand shape, capacity and vehicle count, including a customer exceeding capacity. Requires a penalty on the two-customer one-vehicle fixture, preserves customer permutations during variation and rejects malformed permutations.
+     */
     @Test
     void vehicleRoutingValidatesCustomersAndPenalizesExcessVehicles() {
         List<TspProblem.City> locations = List.of(new TspProblem.City(0, 0),
@@ -365,6 +401,9 @@ class OptimizationProblemsTest {
         }
     }
 
+    /**
+     * Rejects invalid universe, missing or malformed sets and weights, invalid elements and nonpositive or nonfinite costs. Checks feasible cost six and cost two plus eight for one uncovered element, and verifies variation length and invalid mask rejection.
+     */
     @Test
     void setCoverValidatesSetsAndPenalizesEachUncoveredElement() {
         assertThatThrownBy(() -> new SetCoverProblem(0, List.of(List.of(0)), new double[]{1}))
@@ -400,6 +439,9 @@ class OptimizationProblemsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Rejects absent, empty or mismatched item data, invalid weights, capacity and values, including overflowing total value. Checks empty and single-item scores zero and minus three, worse overweight selection, expected variation lengths and null mask element rejection.
+     */
     @Test
     void knapsackValidatesItemsAndHandlesFeasibleAndInfeasibleGenomes() {
         assertThatThrownBy(() -> new KnapsackProblem(null, new double[]{1}, 1))
@@ -435,6 +477,9 @@ class OptimizationProblemsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Rejects invalid weight arrays, capacities and overweight individual items; checks two occupied bins for a feasible assignment, worse overloaded score, solved status at volume lower bound two but not three, variation length and invalid assignment rejection.
+     */
     @Test
     void binPackingValidatesAssignmentsAndReportsTheLowerBound() {
         assertThatThrownBy(() -> new BinPackingProblem(null, 5)).isInstanceOf(IllegalArgumentException.class);
@@ -464,6 +509,9 @@ class OptimizationProblemsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Rejects invalid graph shape, missing edges, self-loops, endpoint range and nonpositive or nonfinite weights. Checks uncut score zero and cut score minus five on a three-vertex instance, expected variation length and wrong mask length rejection.
+     */
     @Test
     void maxCutValidatesGraphAndEvaluatesBothCutAndUncutEdges() {
         assertThatThrownBy(() -> new MaxCutProblem(1, List.of(
@@ -496,6 +544,9 @@ class OptimizationProblemsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Rejects invalid sample shape, labels and nonfinite features; checks empty-subset score one and positive leave-one-out score for tied nearest neighbors. Checks variation length and rejects a wrong-width mask.
+     */
     @Test
     void featureSelectionHandlesEmptySubsetNearestNeighborTiesAndInvalidData() {
         assertThatThrownBy(() -> new FeatureSelectionProblem(null, new int[]{0, 1}))
@@ -524,6 +575,9 @@ class OptimizationProblemsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Rejects malformed sample data and depth bounds; verifies saturation at Double.MAX_VALUE when the squared error overflows, rejects null and overdeep trees, and checks zero-rate mutation preserves expression identity and initialization and crossover return nonnull trees.
+     */
     @Test
     void symbolicRegressionValidatesTreesAndBoundsNonFiniteFitness() {
         assertThatThrownBy(() -> new SymbolicRegressionProblem(null, new double[]{1}, 1, 2))

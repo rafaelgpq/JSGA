@@ -15,12 +15,24 @@ import java.util.random.RandomGenerator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Deterministic regression fixture for consensus replacement. Checks strict cutoff, first-best preservation, exact byte-draw ordering, padding, pre-draw validation and separation of injected and legacy random streams. The resource lock protects the shared global stream during reseeding tests.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class CrowdingRngTest {
 
+    /**
+     * Thirteen logical loci require two storage bytes, with three unused high bits in the second byte.
+     */
     private static final int GENE_LENGTH = 13;
+    /**
+     * Scores with tied minima at slots one and two; used to test first-best protection.
+     */
     private static final double[] TIED_FITNESS = {3, 1, 1, 5};
 
+    /**
+     * All four zero genomes qualify; the first minimum-fitness slot one survives. Requires six bound-256 integer draws, no doubles, exact replacement bytes at slots zero, two and three, dirty immigrants and unchanged original genomes.
+     */
     @Test
     void suppliedGeneratorReplacesEligibleMembersExceptFirstBestInAscendingOrder() {
         Population population = zeroPopulation(TIED_FITNESS);
@@ -55,6 +67,9 @@ class CrowdingRngTest {
         }
     }
 
+    /**
+     * For logical length two and cutoff two, the all-one member is exactly at the cutoff and remains unchanged; the zero member is replaced by byte 2 using one integer draw.
+     */
     @Test
     void strictCutoffKeepsDistanceEqualToThresholdAndReplacesOnlyEligibleMember() {
         Population population = PopulationFactory.create(2, 2);
@@ -81,6 +96,9 @@ class CrowdingRngTest {
         assertThat(population.get(1).needsEvaluation()).isFalse();
     }
 
+    /**
+     * Checks no draws for an empty population, disabled threshold or singleton protected by first-best retention. Disabled and singleton members keep identity.
+     */
     @Test
     void emptyThresholdZeroAndSingletonEligibleCasesDrawNothing() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0], new int[0]);
@@ -104,6 +122,9 @@ class CrowdingRngTest {
         assertThat(singleton.get(0).needsEvaluation()).isFalse();
     }
 
+    /**
+     * Checks rejection of invalid length, nonfinite/out-of-range threshold, null generator/population, malformed shape, nonfinite current fitness and null member, with zero integer and double draws.
+     */
     @Test
     void invalidConfigurationAndPopulationRejectWithoutConsumingDraws() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(
@@ -146,6 +167,9 @@ class CrowdingRngTest {
         random.assertDoubleConsumption(0);
     }
 
+    /**
+     * Uses global reseed and restoration scenarios to require an injected stream to remain independent; restores the original global state in finally.
+     */
     @Test
     void injectedStrategyIgnoresGlobalReseedAndRestore() {
         long[] saved = RandomUtils.snapshot();
@@ -158,6 +182,9 @@ class CrowdingRngTest {
         }
     }
 
+    /**
+     * Constructs the legacy strategy before global reseeds and restore, then checks it uses the new current stream in each scenario. Restores the original global state in finally.
+     */
     @Test
     void legacyStrategyFollowsLateGlobalReseedAndRestore() {
         long[] saved = RandomUtils.snapshot();
@@ -172,6 +199,10 @@ class CrowdingRngTest {
         }
     }
 
+    /**
+     * Runs an injected seed-42 strategy after changing the global stream, compares exact genomes and dirty flags with an independent seed-42 reference, and requires the global snapshot to remain unchanged.
+     * @param replaceGlobal operation replacing shared generator state
+     */
     private static void assertInjectedOwnership(Runnable replaceGlobal) {
         StatefulRandom supplied = new StatefulRandom(42L);
         CrowdingStrategy injected = new CrowdingStrategy(GENE_LENGTH, 0.5, supplied);
@@ -190,6 +221,12 @@ class CrowdingRngTest {
         assertThat(RandomUtils.snapshot()).containsExactly(globalBefore);
     }
 
+    /**
+     * Changes the shared stream, runs the already constructed legacy strategy, and compares population state and final RNG snapshot with an explicit reference stream.
+     * @param legacy strategy under test
+     * @param replaceGlobal global stream replacement
+     * @param referenceFactory factory for equivalent independent generator
+     */
     private static void assertLegacyScenario(CrowdingStrategy legacy, Runnable replaceGlobal,
                                              Supplier<StatefulRandom> referenceFactory) {
         replaceGlobal.run();
@@ -204,6 +241,12 @@ class CrowdingRngTest {
         assertThat(RandomUtils.snapshot()).containsExactly(reference.snapshot());
     }
 
+    /**
+     * Advances a seeded generator by a specified number of unbounded integer calls.
+     * @param seed starting seed
+     * @param draws number of calls
+     * @return resulting generator snapshot
+     */
     private static long[] advancedSnapshot(long seed, int draws) {
         StatefulRandom random = new StatefulRandom(seed);
         for (int i = 0; i < draws; i++) {
@@ -212,6 +255,11 @@ class CrowdingRngTest {
         return random.snapshot();
     }
 
+    /**
+     * Creates a population of clean zero-genome individuals with supplied current and raw fitness values.
+     * @param fitness cached scores in slot order
+     * @return initialized population
+     */
     private static Population zeroPopulation(double[] fitness) {
         Population population = PopulationFactory.create(fitness.length, GENE_LENGTH);
         for (int i = 0; i < fitness.length; i++) {
@@ -224,6 +272,11 @@ class CrowdingRngTest {
         return population;
     }
 
+    /**
+     * Captures references to the current slots for identity assertions.
+     * @param population source population
+     * @return array of original member references
+     */
     private static Individual[] individuals(Population population) {
         Individual[] result = new Individual[population.size()];
         for (int i = 0; i < result.length; i++) {
@@ -232,6 +285,11 @@ class CrowdingRngTest {
         return result;
     }
 
+    /**
+     * Requires equal size, exact packed bytes and matching evaluation flags in corresponding slots.
+     * @param actual observed population
+     * @param expected reference population
+     */
     private static void assertSameState(Population actual, Population expected) {
         assertThat(actual.size()).isEqualTo(expected.size());
         for (int i = 0; i < actual.size(); i++) {
@@ -240,6 +298,11 @@ class CrowdingRngTest {
         }
     }
 
+    /**
+     * Casts unsigned byte literals to Java bytes and requires the exact packed array.
+     * @param individual member under test
+     * @param unsignedBytes expected byte values
+     */
     private static void assertGene(Individual individual, int... unsignedBytes) {
         byte[] expected = new byte[unsignedBytes.length];
         for (int i = 0; i < expected.length; i++) {

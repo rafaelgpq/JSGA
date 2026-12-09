@@ -1,0 +1,117 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/Selection.java",
+    "declaration": "void select(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/TournamentSelector.java",
+    "declaration": "public void select(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/RankSelector.java",
+    "declaration": "public void select(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/RouletteSelector.java",
+    "declaration": "public void select(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/StochasticUniversalSamplingSelector.java",
+    "declaration": "public void select(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/TournamentSelector.java",
+    "declaration": "private final double selectionPressure;",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/TournamentSelector.java",
+    "declaration": "public TournamentSelector(double selectionPressure)",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionSupport.java",
+    "declaration": "static boolean isEmptyTarget(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionSupport.java",
+    "declaration": "static void copySelected(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/SelectionWeights.java",
+    "declaration": "static double[] forMinimization(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/FitnessWeights.java",
+    "declaration": "private static final double MINIMUM_WEIGHT",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/GapHandler.java",
+    "declaration": "private static int replacementCount(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/GapHandler.java",
+    "declaration": "private static List<Integer> shuffledIndices(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/GapHandler.java",
+    "declaration": "public int applyGap(Population",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/optimization/operator/permutation/SwapMutation.java",
+    "declaration": "public Permutation mutate(",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/Permutation.java",
+    "declaration": "private final int[] values;",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/Permutation.java",
+    "declaration": "private Permutation(int[] input)",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/RealVector.java",
+    "declaration": "private final double[] values;",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/RealVector.java",
+    "declaration": "private RealVector(double[] values)",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/RealVector.java",
+    "declaration": "public double get(int index)",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/IntegerAssignment.java",
+    "declaration": "private final int upperBoundExclusive;",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/IntegerAssignment.java",
+    "declaration": "private final int[] values;",
+    "review": "implementation inspected; comment revised"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/representation/IntegerAssignment.java",
+    "declaration": "private IntegerAssignment(int upperBoundExclusive, int[] input)",
+    "review": "implementation inspected; comment revised"
+  }
+]

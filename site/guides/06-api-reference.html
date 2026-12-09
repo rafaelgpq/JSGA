@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Rafael Padron"><meta name="description" content="JSGA documentation by Rafael Padron"><title>API reference | JSGA</title><link rel="stylesheet" href="../style.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="topbar"><div class="topbar-inner"><a href="../index.html" class="brand"><span class="brand-mark" aria-hidden="true">J·G</span><span><strong>JSGA</strong><small>Documentation · By Rafael Padron</small></span></a><div class="top-actions"><a href="../visual-atlas.html">Visual atlas</a><a href="../../api/public/index.html">JavaDoc</a><button type="button" id="theme-toggle" aria-pressed="false">Dark mode</button><button type="button" class="mobile-nav" id="nav-toggle" aria-controls="navigation" aria-expanded="false">Menu</button></div></div></header><div class="layout"><nav id="navigation" class="sidebar" aria-label="Documentation navigation" data-collapsed="true"><p class="side-label">Explore</p><a href="../index.html">Overview</a><a href="../visual-atlas.html">Visual atlas</a><a href="01-getting-started.html">Getting started</a><p class="side-label">Verification &amp; research</p><a href="09-verification-research-center.html">Research center</a><a href="10-scientific-study-register.html">Scientific experiment register</a><a href="11-software-engineering-verification.html">Software engineering tests</a><a href="12-java-test-catalog.html">Complete test catalog</a><a href="13-verification-history.html">Development history</a><a href="14-native-instrumentation-evidence.html">Native research</a><p class="side-label">Learn JSGA</p><a href="02-user-guide.html">Concepts and usage</a><a href="03-problems-and-examples.html">Problems and examples</a><a href="07-advanced-examples.html">Advanced examples</a><a href="08-algorithm-workbook.html">Algorithm workbook</a><p class="side-label">Reference</p><a href="04-architecture.html">Architecture</a><a href="05-scientific-evaluation.html">Scientific evaluation</a><a href="06-api-reference.html" aria-current="page">API guide</a><a href="../../api/public/index.html">Public JavaDoc</a><a href="../../api/developer/index.html">Developer JavaDoc</a><a href="configuration.html">Configuration</a><a href="glossary.html">Glossary</a><a href="support-matrix.html">Support matrix</a><a href="../reference/INDEX.html">Original references</a><p class="side-label">Maintainer</p><a href="../evidence/INDEX.html">Evidence</a><a href="../maintainer/MISSING-JSGA-FEATURES-PROJECTS-MANAGER.html">Future projects</a><a href="../maintainer/PUBLICATION-PREPARATION.html">Publication preparation</a><a href="../maintainer/STEP3-STATUS.html">Review status</a><div class="side-note">Private working edition<br>Phase 12 · Documentation only<br>Public distribution not authorized</div><a href="../../api/test/index.html">Test JavaDoc</a></nav><main id="main"><p class="crumb"><strong>Private Phase 12 acceptance:</strong> Checkpoint L independently accepted; the Phase 12 private integration records this verified documentation edition. Public redistribution and native qualification remain locked. Historical statements below describe earlier checkpoints, not current outstanding editorial work. <a href="../../api/test/index.html">Test JavaDoc</a> · <a href="../../documentation/maintainer/PHASE12-PRIVATE-ACCEPTANCE.md">Acceptance record</a></p><p class="crumb"><a href="../index.html">JSGA documentation</a> / API reference</p><section aria-label="Documentation search" class="search"><label for="q">Search the guides and maintainer documents</label><input autocomplete="off" id="q" placeholder="e.g. mutation, restart, selection" type="search"/><p aria-live="polite" id="summary" role="status"></p><ul id="results"></ul><noscript>Search requires JavaScript; navigation links remain available.</noscript></section><article class="page-content"><h1 id="api-reference">API reference</h1><p class="byline">By Rafael Padron</p>
+<p><a href="../index.html">Home</a> · <a href="05-scientific-evaluation.html">Previous</a></p>
+<p>The actual generated API is the reference, not a manually replicated signature listing. Checkpoint L regenerated <a href="../../api/public/index.html">public API JavaDoc</a> and <a href="../../api/developer/index.html">developer JavaDoc</a> from a comment-only source snapshot. Both are local searchable working editions. The source-level editorial batches and declaration reconciliation are recorded; final Maven-backed test-scope generation is pending. See <a href="../maintainer/JAVADOC-REVIEW-AND-GATES.html">review and gates</a>.</p>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Entry point</th>
+<th scope="col">What to learn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>com.rafaelgpq.jsga.MainSimulator#main</code></td>
+<td>Packed configuration-driven execution</td>
+</tr>
+<tr>
+<td><code>com.rafaelgpq.jsga.optimization.OptimizationProblem&lt;S&gt;</code></td>
+<td>Domain and variation contract</td>
+</tr>
+<tr>
+<td><code>com.rafaelgpq.jsga.optimization.GeneticAlgorithm</code></td>
+<td><code>solve</code> and <code>solveWithReplacement</code> overloads</td>
+</tr>
+<tr>
+<td><code>OptimizationConfig</code>, <code>OptimizationResult</code>, <code>ObjectiveDirection</code></td>
+<td>Settings, termination, score direction, result and accounting</td>
+</tr>
+<tr>
+<td><code>ParentSelection</code>, <code>ParentSampler</code>, <code>ReplacementPolicy</code>, <code>ObjectiveStatistics</code></td>
+<td>Custom mating/survival, preparation, cached score snapshots</td>
+</tr>
+<tr>
+<td><code>Permutation</code>, <code>RealVector</code>, <code>IntegerAssignment</code></td>
+<td>Representation ownership and invariants</td>
+</tr>
+<tr>
+<td><code>CheckpointReader</code>, <code>CheckpointWriter</code>, <code>PersistentIslandCheckpoint</code></td>
+<td>Exact supported persistence boundaries</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <a href="../../documentation/maintainer/SOURCE-INVENTORY.tsv">source inventory</a> lists production and test/helper files to document. For each applicable declaration write its intent, contract, parameter/result/exception semantics, range/units, ownership and mutability, RNG behavior, accounting, ties, restart and compatibility limitations. For tests, explain the fixture, expected oracle and behavior it guards. Cover package-info, nested declarations, records/components, fields, constants, constructors and private helpers. Use inherited docs only where the inherited contract really matches. Avoid comments that merely restate names.</p>
+<p>Use JDK 21 Javadoc in strict doclint mode; public edition should contain public API, developer edition includes private production members, and a separate test edition can use the actual test-scope classpath. Record and resolve actionable warnings. Link to actual generated anchors, not guessed URL fragments. No production method or signature changes are authorized. A Java token/AST comparison, build and full test/coverage run are required after source-comment changes. Adding package-info with no runtime annotations is within scope; changing annotations or build behavior is not automatically authorized.</p>
+<h2 id="core-contracts-before-writing-an-extension">Core contracts before writing an extension</h2>
+<ul>
+<li><a href="../../api/public/com/rafaelgpq/jsga/optimization/GeneticAlgorithm.html">GeneticAlgorithm</a>: initializes and scores every population slot once, admits a complete offspring batch or no batch, requests two parent indices per child, validates survivor identity, tracks the best evaluated candidate even if a replacement policy discards it. The observer sees actual survivors, not a separate best-ever archive.</li>
+<li><a href="../../api/public/com/rafaelgpq/jsga/optimization/OptimizationProblem.html">OptimizationProblem</a>: provide non-null immutable candidates, finite objective scores, an explicit direction if maximizing, and variation that respects domain invariants. Return a valid immutable result even when no mutation occurs.</li>
+<li><a href="../../api/public/com/rafaelgpq/jsga/optimization/OptimizationConfig.html">OptimizationConfig</a>: population at least two, tournament size in range, finite probability rates, direct evaluation cap zero or at least the initial population size. The cap does not include user-operator work.</li>
+<li><a href="../../api/public/com/rafaelgpq/jsga/optimization/replacement/ReplacementPolicy.html">ReplacementPolicy</a>: select supplied evaluated wrapper identities, not newly constructed copies; keep exactly N slots. Plan a positive offspring count.</li>
+<li><a href="../../api/public/com/rafaelgpq/jsga/optimization/selection/ParentSelection.html">ParentSelection</a> and <a href="../../api/public/com/rafaelgpq/jsga/optimization/selection/ParentSampler.html">ParentSampler</a>: snapshot scores in population order, sample valid indices lazily, use supplied RNG and enforce the pick budget.</li>
+<li><a href="../../api/public/com/rafaelgpq/jsga/representation/Permutation.html">Permutation</a>, <a href="../../api/public/com/rafaelgpq/jsga/representation/IntegerAssignment.html">IntegerAssignment</a>, <a href="../../api/public/com/rafaelgpq/jsga/representation/RealVector.html">RealVector</a>: immutable typed representations; domain constraints beyond representation invariants belong to the problem.</li>
+</ul>
+<p>The generic API does not automatically inherit packed-engine DPE, schema tracking or checkpoint semantics. Read the separate <a href="04-architecture.html">architecture guide</a> and <a href="07-advanced-examples.html">advanced examples</a>.</p>
+</article><footer class="page-footer"><span><strong>JSGA · By Rafael Padron</strong><br>Private documentation · Frozen implementation</span><a href="../maintainer/STEP3-STATUS.html">Review status & limitations</a></footer></main><aside class="outline" aria-label="Page outline"><nav aria-label="On this page" class="toc"><strong>On this page</strong><ul><li><a href="#core-contracts-before-writing-an-extension">Core contracts before writing an extension</a></li></ul></nav><p class="outline-note">Read the examples alongside the source and API contracts.</p></aside></div><script src="../search-index.js"></script><script src="../search.js"></script><script src="../ui.js"></script></body></html>

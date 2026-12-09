@@ -11,8 +11,14 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Tests the packed Gaussian mutation's conditional probability gate, Gaussian/uniform call order and preservation of evaluation state.
+ */
 class GaussianMutationRngTest {
 
+    /**
+     * Scripts Gaussian values at and around the magnitude threshold and two uniform draws; checks only eligible loci request uniforms and equality with the rate does not flip.
+     */
     @Test
     void gaussianCallOrderAndThresholdEqualityMatchTheContract() {
         Individual parent = individual(5, new byte[]{0});
@@ -30,6 +36,9 @@ class GaussianMutationRngTest {
         assertThat(parent.getGene()).containsExactly((byte) 0);
     }
 
+    /**
+     * Requires no draws, preserved parent bytes and a clean result at rate zero.
+     */
     @Test
     void zeroRateConsumesNoRandomnessAndKeepsCleanParentUnchanged() {
         Individual parent = individual(5, new byte[]{0x03});
@@ -42,6 +51,9 @@ class GaussianMutationRngTest {
         assertThat(random.events()).isEmpty();
     }
 
+    /**
+     * Uses five magnitudes at or below 0.5 and requires Gaussian draws only, without any changed bits.
+     */
     @Test
     void allPerturbationsAtOrBelowThresholdConsumeGaussiansOnly() {
         Individual parent = individual(5, new byte[]{0});
@@ -55,6 +67,9 @@ class GaussianMutationRngTest {
         assertThat(mutated.needsEvaluation()).isFalse();
     }
 
+    /**
+     * Requires conditional uniform draws even at rate one when Gaussian magnitudes exceed the threshold.
+     */
     @Test
     void rateOneRetainsConditionalDoubleDraws() {
         Individual parent = individual(3, new byte[]{0});
@@ -68,6 +83,9 @@ class GaussianMutationRngTest {
         random.assertDoubleConsumption(2);
     }
 
+    /**
+     * Starts with a dirty parent and no effective perturbation; requires unchanged genome and preservation of its dirty flag.
+     */
     @Test
     void dirtyParentWithoutPerturbationKeepsGeneAndState() {
         Individual parent = individual(5, new byte[]{0x1f});
@@ -82,6 +100,9 @@ class GaussianMutationRngTest {
         assertThat(parent.needsEvaluation()).isTrue();
     }
 
+    /**
+     * Checks invalid inputs and null random streams are rejected before any configured draws.
+     */
     @Test
     void invalidInputsRejectBeforeAnyDrawAndNullRandomIsRejected() {
         RecordingGaussianRandom random = new RecordingGaussianRandom(new double[0], new double[0]);
@@ -102,18 +123,36 @@ class GaussianMutationRngTest {
     }
 
     /**
-     * Records Gaussian and probability draws in call order and fails clearly when a script is exhausted.
+     * Extends the uniform script fixture with independently scripted Gaussian values and a chronological event trace.
      */
     static final class RecordingGaussianRandom extends ScriptedRandomGenerator {
+        /**
+         * Private copy of Gaussian script.
+         */
         private final double[] gaussians;
+        /**
+         * Recorded Gaussian and uniform call types.
+         */
         private final List<String> events = new ArrayList<>();
+        /**
+         * Index of the next Gaussian value.
+         */
         private int gaussianIndex;
 
+        /**
+         * Copies Gaussian values and delegates uniform scripting to the superclass.
+         * @param gaussians scripted Gaussian variates
+         * @param doubles scripted uniforms
+         */
         RecordingGaussianRandom(double[] gaussians, double[] doubles) {
             super(doubles);
             this.gaussians = gaussians.clone();
         }
 
+        /**
+         * Checks availability, appends G and returns the next scripted Gaussian.
+         * @return scripted Gaussian value
+         */
         @Override
         public double nextGaussian() {
             if (gaussianIndex >= gaussians.length) {
@@ -123,21 +162,39 @@ class GaussianMutationRngTest {
             return gaussians[gaussianIndex++];
         }
 
+        /**
+         * Appends D and delegates to the uniform script.
+         * @return scripted uniform value
+         */
         @Override
         public double nextDouble() {
             events.add("D");
             return super.nextDouble();
         }
 
+        /**
+         * Returns a detached immutable event list in call order.
+         * @return recorded events
+         */
         List<String> events() {
             return List.copyOf(events);
         }
 
+        /**
+         * Returns count of consumed Gaussian draws.
+         * @return Gaussian draw count
+         */
         int gaussianConsumption() {
             return gaussianIndex;
         }
     }
 
+    /**
+     * Creates a clean individual with cached fitness -2 and the supplied genome.
+     * @param geneLength logical width
+     * @param gene packed fixture
+     * @return test individual
+     */
     private static Individual individual(int geneLength, byte[] gene) {
         Individual individual = PopulationFactory.create(1, geneLength).get(0);
         individual.setGene(gene);

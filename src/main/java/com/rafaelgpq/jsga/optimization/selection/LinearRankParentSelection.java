@@ -7,21 +7,18 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Linear-rank selection with replacement over finite raw objective scores.
- *
- * <p>Best-to-worst ordinal positions have weights N, N-1, ..., 1. Equal-score groups receive
- * the average of the weights they occupy, so equal scores have equal selection probability;
- * signed zeros are equal. Ranking uses the objective direction without scaling score magnitudes.
- * Samples scan weights in original population-index order, not sorted-rank order.
- *
- * <p>Preparation is O(N log N) and consumes no randomness. Each successful pick draws exactly one
- * nextDouble, including singleton populations, multiplies it by N*(N+1)/2, then advances
- * while the pointer is at or above each original-index weight, subtracting passed weights. The final
- * index is the rounding fallback.
- * Prepared samplers have independent private snapshots and long budgets, are thread-confined,
- * and retain no RNG or caller list. The policy has no mutable state.
+ * Generic linear-rank parent selection with replacement. Assigns ordinal weights N through 1 from best to worst; equal scores (including signed zeros) share their group's mean weight. Unlike packed rank selection, ties receive equal probability. Sampling scans original population indices. Preparation costs O(N log N) time, stores O(N) data and draws no randomness. Each pick uses one nextDouble, even for a singleton. Independent samplers are thread-confined; the policy is stateless.
  */
 public final class LinearRankParentSelection implements ParentSelection {
+    /**
+     * Snapshots finite raw objective scores, ranks in the requested direction and assigns tied groups the average rank weight. Creates a sampler that uses one uniform pointer in the total rank weight per successful pick, subtracting weights in original index order; exact boundaries move to the next interval and the last index is the rounding fallback. The sampler does not retain the caller's list or RNG and rejects exhausted picks before drawing.
+     * @param fitness nonempty finite objective scores, in population order
+     * @param direction objective improvement direction
+     * @param parentCount nonnegative long pick budget, including zero
+     * @return independent thread-confined sampler over original population indices
+     * @throws NullPointerException if the list, direction or an element is null
+     * @throws IllegalArgumentException if the count is negative, list empty or a score nonfinite
+     */
     @Override
     public ParentSampler prepare(List<Double> fitness, ObjectiveDirection direction, long parentCount) {
         Objects.requireNonNull(fitness, "Fitness values must not be null.");

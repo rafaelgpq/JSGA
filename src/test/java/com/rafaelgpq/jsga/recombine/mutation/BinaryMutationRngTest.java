@@ -13,8 +13,14 @@ import java.util.Arrays;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Scripted packed mutation tests pin down probability gates, exact draw counts, logical widths, dirty-state changes and legacy versus injected randomness.
+ */
 class BinaryMutationRngTest {
 
+    /**
+     * Requires one uniform draw per logical bit at rate 0.5; equality with the rate does not flip, and the original parent is preserved.
+     */
     @Test
     void bitFlipUsesOneDoublePerBitAndStrictlyLessThanRate() {
         Individual parent = individual(13, new byte[]{0, 0});
@@ -32,6 +38,9 @@ class BinaryMutationRngTest {
         assertThat(parent.needsEvaluation()).isFalse();
     }
 
+    /**
+     * Requires unchanged clean offspring and zero draws at base rate zero.
+     */
     @Test
     void bitFlipRateZeroConsumesNoRandomness() {
         Individual parent = individual(13, new byte[]{0x12, 0x03});
@@ -45,6 +54,9 @@ class BinaryMutationRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * Requires all thirteen logical bits flipped and padding clear after thirteen draws at rate one.
+     */
     @Test
     void bitFlipRateOneStillConsumesOneDoublePerBit() {
         Individual parent = individual(13, new byte[]{0, 0});
@@ -58,6 +70,9 @@ class BinaryMutationRngTest {
         random.assertDoubleConsumption(13);
     }
 
+    /**
+     * Uses adaptation draw 0.5 to obtain effective rate 0.4375; equality does not flip, resulting in byte 05.
+     */
     @Test
     void adaptiveBitFlipAdjustsRateThenFlipsBits() {
         Individual parent = individual(4, new byte[]{0});
@@ -71,6 +86,9 @@ class BinaryMutationRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * Disables adaptation and checks four bit draws at base rate 0.25, producing byte 01.
+     */
     @Test
     void adaptiveBitFlipDisabledUsesNoAdaptationDraw() {
         Individual parent = individual(4, new byte[]{0});
@@ -83,6 +101,9 @@ class BinaryMutationRngTest {
         random.assertDoubleConsumption(4);
     }
 
+    /**
+     * Checks clamping to one still consumes the adaptation draw and all four bit draws.
+     */
     @Test
     void adaptiveBitFlipClampsAdjustedRateToOneWithoutSkippingBitDraws() {
         Individual parent = individual(4, new byte[]{0});
@@ -95,6 +116,9 @@ class BinaryMutationRngTest {
         random.assertDoubleConsumption(5);
     }
 
+    /**
+     * Requires no adaptation or bit draws when the base rate is zero.
+     */
     @Test
     void adaptiveBitFlipBaseRateZeroConsumesNoRandomness() {
         Individual parent = individual(4, new byte[]{0x0a});
@@ -106,6 +130,9 @@ class BinaryMutationRngTest {
         random.assertDoubleConsumption(0);
     }
 
+    /**
+     * Scripts a successful gate and positions selecting logical indices zero and twelve; expects bytes 00 and 10 and exact ordered bounds.
+     */
     @Test
     void swapMovesBitsToScriptedPositionsAndKeepsOrderedDraws() {
         Individual parent = individual(13, new byte[]{0x01, 0x00});
@@ -119,6 +146,9 @@ class BinaryMutationRngTest {
         random.assertRequestedBounds(13, 12);
     }
 
+    /**
+     * Requires gate equality to leave the genome unchanged without integer draws.
+     */
     @Test
     void swapGateEqualityRejectsWithoutIntegerDraws() {
         Individual parent = individual(13, new byte[]{0x01, 0x00});
@@ -132,6 +162,9 @@ class BinaryMutationRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * Checks a second raw position below the first is not shifted; swapping two equal bits leaves the genome unchanged.
+     */
     @Test
     void swapRawSecondPositionBelowFirstIsUsedAsIs() {
         Individual parent = individual(13, new byte[]{0x01, 0x00});
@@ -144,6 +177,9 @@ class BinaryMutationRngTest {
         random.assertRequestedBounds(13, 12);
     }
 
+    /**
+     * Checks equal-bit swapping yields an unchanged clean detached copy despite consuming the scripted draws.
+     */
     @Test
     void swapIdenticalBitValuesLeaveCleanCloneWithoutGenotypeChange() {
         Individual parent = individual(13, new byte[]{0x00, 0x00});
@@ -156,6 +192,9 @@ class BinaryMutationRngTest {
         random.assertIntConsumption(2);
     }
 
+    /**
+     * Requires no draws for rate zero and for a singleton genome where distinct positions cannot be selected.
+     */
     @Test
     void swapRateZeroAndSingletonConsumeNoRandomness() {
         Individual parent = individual(13, new byte[]{0x01, 0x00});
@@ -173,6 +212,9 @@ class BinaryMutationRngTest {
         single.assertIntConsumption(0);
     }
 
+    /**
+     * Rejects invalid streams, rates, widths or input shapes before consuming randomness.
+     */
     @Test
     void injectedOperatorsRejectInvalidInputsBeforeConsumingRandomness() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0], new int[0]);
@@ -203,6 +245,9 @@ class BinaryMutationRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * Compares legacy bit-flip against a seeded reference stream and checks the injected path is independent of the global state; restores prior state.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void injectedBitFlipIgnoresGlobalStateAndLegacyBitFlipFollowsGlobalStream() {
@@ -235,6 +280,12 @@ class BinaryMutationRngTest {
         }
     }
 
+    /**
+     * Creates a one-member population with supplied packed bytes and clean cached fitness -2.
+     * @param geneLength logical width
+     * @param gene packed fixture
+     * @return test individual
+     */
     private static Individual individual(int geneLength, byte[] gene) {
         Individual individual = PopulationFactory.create(1, geneLength).get(0);
         individual.setGene(gene);

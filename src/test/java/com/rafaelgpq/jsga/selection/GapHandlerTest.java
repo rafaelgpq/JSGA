@@ -16,14 +16,23 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression tests for population and legacy index-array generation-gap replacement, including truncation, validation, cloned survivors and exact scripted Fisher-Yates sequences.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class GapHandlerTest {
 
+    /**
+     * Reseeds the shared legacy stream before each test.
+     */
     @BeforeEach
     void seedRandomGenerator() {
         RandomUtils.initialize(901L);
     }
 
+    /**
+     * Uses five parents and five selected candidates at gap 0.4; checks two selected members and three unique parent survivors, with independent objects and unchanged parent genes.
+     */
     @Test
     void partialGapCombinesSelectedOffspringWithUniqueClonedSurvivors() {
         Population parents = populationWithGenes(5, 0);
@@ -47,6 +56,9 @@ class GapHandlerTest {
         assertThat(survivorGenes).hasSize(3).allMatch(gene -> gene >= 0 && gene < 5);
     }
 
+    /**
+     * Checks zero gap retains the parent genomes and full gap retains all selected genomes, with the expected replacement counts.
+     */
     @Test
     void zeroAndFullGapHaveExpectedReplacementCounts() {
         Population parents = populationWithGenes(3, 0);
@@ -64,6 +76,9 @@ class GapHandlerTest {
                 .containsExactly((byte) 20, (byte) 21, (byte) 22);
     }
 
+    /**
+     * Requires truncation of fractional replacement counts and verifies zero or full replacement for singleton populations.
+     */
     @Test
     void fractionalGapTruncatesLikeGAucsdAndSupportsSingletonPopulations() {
         Population parents = populationWithGenes(3, 0);
@@ -80,6 +95,9 @@ class GapHandlerTest {
         assertThat(singletonSelected.get(0).getGene()[0]).isEqualTo((byte) 20);
     }
 
+    /**
+     * Rejects invalid gap values, null or aliased populations, malformed genomes or nonfinite fitness and invalid legacy sample dimensions.
+     */
     @Test
     void rejectsInvalidGapInputsAndMalformedLegacySamples() {
         GapHandler handler = new GapHandler();
@@ -124,6 +142,9 @@ class GapHandlerTest {
                 .hasMessageContaining("greater than zero");
     }
 
+    /**
+     * Checks that the first two of five sample slots come from selected values, the remaining three are valid survivor indices and the sixth sentinel is preserved.
+     */
     @Test
     void legacySampleGapRetainsSelectedPrefixAndFillsTheRemainingSlotsWithSurvivors() {
         int[] sample = {10, 11, 12, 13, 14, 99};
@@ -135,6 +156,9 @@ class GapHandlerTest {
         assertThat(sample[5]).isEqualTo(99);
     }
 
+    /**
+     * Requires zero and full legacy replacement behavior, unchanged tail and rejection of null sample, invalid rate or zero population size.
+     */
     @Test
     void legacySampleGapSupportsZeroAndFullReplacementAndValidatesArguments() {
         GapHandler handler = new GapHandler();
@@ -157,6 +181,9 @@ class GapHandlerTest {
                 .hasMessageContaining("greater than zero");
     }
 
+    /**
+     * Requires the legacy overload to reject a null random generator.
+     */
     @Test
     void legacySampleGapRejectsNullRandomGenerator() {
         GapHandler handler = new GapHandler();
@@ -168,13 +195,7 @@ class GapHandlerTest {
     }
 
     /**
-     * Population overload, hand-traced against the scripted draws {0,1,1,0,4,0,2,1}.
-     *
-     * Parents genes {0..4}, selected genes {20..24}, gap 0.4, replacement count int(0.4 * 5) = 2.
-     * Offspring shuffle (bounds 5,4,3,2; draws 0,1,1,0) yields order [2,4,3,1,0], so the first two
-     * offspring are 22 and 24.
-     * Survivor shuffle (bounds 5,4,3,2; draws 4,0,2,1) yields order [3,1,2,0,4], so the three
-     * survivors are parents 3, 1 and 2.
+     * Scripts two Fisher-Yates shuffles, requiring output genes [22,24,3,1,2], eight bounded draws with bounds 5,4,3,2 twice, no uniforms, detached identities and unchanged source/global state.
      */
     @Test
     void populationGapHandlerFisherYatesExactSequence() {
@@ -205,6 +226,9 @@ class GapHandlerTest {
         assertThat(RandomUtils.snapshot()).containsExactly(globalStateBefore);
     }
 
+    /**
+     * Requires the scripted population result to be identical under global seeds one and 987654321.
+     */
     @Test
     void populationGapResultIsIndependentOfGlobalRandomUtilsSeed() {
         RandomUtils.initialize(1L);
@@ -217,12 +241,7 @@ class GapHandlerTest {
     }
 
     /**
-     * Array overload, hand-traced against the same scripted draws as the population overload.
-     *
-     * Sample {10,11,12,13,14,99}, populationSize 5, gap 0.4, replacement count 2.
-     * Offspring order [2,4,3,1,0] places sample values 12,14,13,11,10 in the front slots;
-     * slots 0 and 1 keep 12 and 14. Survivor order [3,1,2,0,4] fills slots 2..4 with 2,0,4.
-     * The tail value 99 is untouched.
+     * Checks exact legacy index result [12,14,2,0,4,99], eight bounded draws, no uniforms and unchanged global state.
      */
     @Test
     void arrayGapHandlerFisherYatesExactSequence() {
@@ -240,6 +259,9 @@ class GapHandlerTest {
         assertThat(RandomUtils.snapshot()).containsExactly(globalStateBefore);
     }
 
+    /**
+     * Requires the scripted array result to remain identical under two different global seeds.
+     */
     @Test
     void arrayGapResultIsIndependentOfGlobalRandomUtilsSeed() {
         RandomUtils.initialize(1L);
@@ -251,6 +273,9 @@ class GapHandlerTest {
         assertThat(second).containsExactly(first);
     }
 
+    /**
+     * Requires null-generator rejection for singleton population and array inputs at gap zero, 0.5 and one, preserving both inputs.
+     */
     @Test
     void nullGeneratorIsRejectedForSingletonPopulationsOnBothOverloads() {
         GapHandler handler = new GapHandler();
@@ -270,6 +295,10 @@ class GapHandlerTest {
         assertThat(sample).containsExactly(5);
     }
 
+    /**
+     * Executes the fixed population shuffle script and collects output genes in slot order.
+     * @return resulting first packed bytes
+     */
     private static List<Byte> populationGapGenesWithScript() {
         Population parents = populationWithGenes(5, 0);
         Population selected = populationWithGenes(5, 20);
@@ -282,6 +311,10 @@ class GapHandlerTest {
         return genes;
     }
 
+    /**
+     * Executes the fixed legacy index shuffle script including a trailing sentinel.
+     * @return resulting index array
+     */
     private static int[] arrayGapWithScript() {
         int[] sample = {10, 11, 12, 13, 14, 99};
         new GapHandler().applyGap(sample, 0.4, 5,
@@ -289,6 +322,11 @@ class GapHandlerTest {
         return sample;
     }
 
+    /**
+     * Checks that every result is a different object from every forbidden original.
+     * @param results output individuals
+     * @param forbidden original individuals
+     */
     private static void assertNoIdentityOverlap(List<Individual> results, List<Individual> forbidden) {
         for (Individual result : results) {
             for (Individual original : forbidden) {
@@ -297,10 +335,20 @@ class GapHandlerTest {
         }
     }
 
+    /**
+     * Checks population genomes against a saved snapshot.
+     * @param population population to inspect
+     * @param expectedGenes expected packed arrays
+     */
     private static void assertGenesUnchanged(Population population, byte[][] expectedGenes) {
         assertGenesUnchanged(population.getAll(), expectedGenes);
     }
 
+    /**
+     * Checks size and every packed genome in slot order.
+     * @param individuals individuals to inspect
+     * @param expectedGenes expected packed arrays
+     */
     private static void assertGenesUnchanged(List<Individual> individuals, byte[][] expectedGenes) {
         assertThat(individuals).hasSize(expectedGenes.length);
         for (int i = 0; i < expectedGenes.length; i++) {
@@ -308,6 +356,9 @@ class GapHandlerTest {
         }
     }
 
+    /**
+     * Checks both non-singleton overloads reject a null random generator with the expected diagnostic.
+     */
     @Test
     void gapHandlerRejectsNullRandomGenerator() {
         GapHandler handler = new GapHandler();
@@ -324,6 +375,12 @@ class GapHandlerTest {
                 .hasMessageContaining("Random generator");
     }
 
+    /**
+     * Creates clean eight-bit individuals with consecutive packed byte values and cached fitness minus their slot index.
+     * @param size population size
+     * @param firstGene first packed byte value
+     * @return fixture population
+     */
     private static Population populationWithGenes(int size, int firstGene) {
         Population population = PopulationFactory.create(size, 8);
         for (int i = 0; i < size; i++) {
@@ -334,6 +391,11 @@ class GapHandlerTest {
         return population;
     }
 
+    /**
+     * Clones every member's packed genome for later mutation detection.
+     * @param population source population
+     * @return detached genome snapshot
+     */
     private static byte[][] parentGenes(Population population) {
         byte[][] genes = new byte[population.size()][];
         for (int i = 0; i < population.size(); i++) {

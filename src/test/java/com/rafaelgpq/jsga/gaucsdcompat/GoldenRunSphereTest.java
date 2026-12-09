@@ -18,50 +18,22 @@ import java.util.Properties;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Golden Run Test for Sphere Problem (Phase 0B Compatibility Baseline).
- *
- * This test executes the actual MainSimulator with deterministic Sphere
- * problem configuration and verifies that the produced canonical state
- * exactly matches the expected fixture.
- *
- * The fixture represents the authoritative production behavior: all future JSGA
- * versions must produce identical output when executed with this configuration.
- *
- * Configuration:
- *  - Problem: Sphere (minimization via DPE)
- *  - Seed: 42 (deterministic)
- *  - Population: 4 individuals
- *  - Genotype: 13 bits
- *  - Generations: 3 (snapshots 0, 1, 2)
- *  - Gap: 0.25 (25% replacement)
- *  - Elitism: enabled
- *  - Selection: Rank
- *  - Mutation rate: 0.01
- *  - Crossover rate: 0.0
- *  - DPE: enabled (positions 7,13; factors 0.1,0.1)
- *
- * Evidence:
- * - Exact byte-for-byte canonical state comparison after normalizing line endings
- * - Locale.US is the canonical human-readable format; the fixture is authored in it
- * - Locale.GERMANY is a hostile regression environment only, not a supported output format
- * - Fixture corruption (field changes) causes test failure
+ * Golden-output regression for a seeded manual packed Sphere run with DPE. Compares entire captured console output across US and German locales, normalizing only line endings. Locks shared locale, stdout and random resources.
  */
 @ResourceLock(Resources.LOCALE)
 @ResourceLock(Resources.SYSTEM_OUT)
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class GoldenRunSphereTest {
 
+    /**
+     * Classpath location of the historical seed-42 output oracle.
+     */
     private static final String FIXTURE_CLASSPATH = "/gaucsd/golden-run-sphere-seed-42.txt";
 
     /**
-     * Main regression test: the complete production output must equal the fixture, and a
-     * German-environment run must produce exactly the same output as the US run.
-     *
-     * Locale.US is the canonical human-readable format, and the fixture is authored in it.
-     * Locale.GERMANY is a hostile regression environment only; it is not a supported output format.
-     *
-     * Each run executes the real MainSimulator with the golden configuration and captures the
-     * complete System.out stream. The default locale and System.out are restored in finally blocks.
+     * Requires nonempty fixture and exact equality between both locale captures and the fixture. This is a reproducibility test, not a performance benchmark.
+     * @param tempDir isolated directory containing separate locale runs
+     * @throws Exception for fixture or run failure
      */
     @Test
     void goldenRunProducesExactFixtureOutputInUsAndGermanLocales(@TempDir Path tempDir) throws Exception {
@@ -81,6 +53,11 @@ class GoldenRunSphereTest {
                 .isEqualTo(expectedCanonical);
     }
 
+    /**
+     * Reads UTF-8 fixture, asserts resource presence and replaces CRLF with LF.
+     * @return canonical fixture text
+     * @throws IOException for read failure
+     */
     private String readFixture() throws IOException {
         try (InputStream input = GoldenRunSphereTest.class
                 .getResourceAsStream(FIXTURE_CLASSPATH)) {
@@ -92,6 +69,13 @@ class GoldenRunSphereTest {
         }
     }
 
+    /**
+     * Writes a four-member, 13-bit, seed-42 configuration for three generations with rank selection and DPE, captures stdout and restores original locale and output in finally.
+     * @param locale environment to emulate
+     * @param runDir directory for configuration
+     * @return captured text with LF line endings
+     * @throws Exception for fixture or simulator failure
+     */
     private String runMainSimulatorAndCaptureCanonical(Locale locale, Path runDir) throws Exception {
         Files.createDirectories(runDir);
         Properties config = new Properties();

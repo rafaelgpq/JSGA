@@ -1,0 +1,1 @@
+tour=[3, 0, 1, 2] distance=4.00 calls=962

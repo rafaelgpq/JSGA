@@ -1,0 +1,7 @@
+{
+  "java_maven": "PASS",
+  "native_qualification": "LOCKED",
+  "phase11_acceptance": "NOT_ESTABLISHED",
+  "external_consumer": "PASS",
+  "inputs_preserved": true
+}

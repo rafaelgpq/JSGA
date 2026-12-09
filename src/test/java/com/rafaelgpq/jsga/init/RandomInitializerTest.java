@@ -9,8 +9,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression checks for seeded initialization, packed-array dimensions and zeroed padding.
+ */
 class RandomInitializerTest {
 
+    /**
+     * Initializes two eight-member ten-bit populations with seed 17, checks each logical genome matches its counterpart, checks high padding bits of the second byte are zero and confirms dirty flags.
+     */
     @Test
     void initializationIsRepeatableAndClearsUnusedPaddingBits() {
         Population first = PopulationFactory.create(8, 10);
@@ -27,6 +33,9 @@ class RandomInitializerTest {
         }
     }
 
+    /**
+     * Exercises lengths 1, 7, 8, 9, 16 and 17; checks rounded-up byte counts, exact logical string length and zero padding wherever applicable.
+     */
     @Test
     void producesExactlyTheRequestedNumberOfBitsForAlignedAndUnalignedLengths() {
         for (int geneLength : new int[]{1, 7, 8, 9, 16, 17}) {
@@ -47,6 +56,9 @@ class RandomInitializerTest {
         }
     }
 
+    /**
+     * Checks null population and null RNG are rejected, then forces a zero logical length in a member and checks initialization rejects it.
+     */
     @Test
     void rejectsNullInputsAndInvalidIndividualGeneLength() {
         RandomInitializer initializer = new RandomInitializer(1L);

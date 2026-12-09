@@ -13,8 +13,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
 
+/**
+ * Checks dirty-state evaluation accounting, statistics callbacks and reapplication of sharing from raw objective caches.
+ */
 class FitnessEvaluatorTest {
 
+    /**
+     * Marks the middle of three members clean and requires exactly two objective calls and all three members clean afterward.
+     */
     @Test
     void evaluatesOnlyDirtyIndividualsAndReturnsTheNumberOfObjectiveCalls() {
         Population population = PopulationFactory.create(3, 8);
@@ -33,6 +39,9 @@ class FitnessEvaluatorTest {
         assertThat(population.get(2).needsEvaluation()).isFalse();
     }
 
+    /**
+     * Uses a mock tracker with alternating save/dump decisions; verifies two evaluations, two updates of each running statistic, one first-member save and one dump.
+     */
     @Test
     void countsAndReportsEverySuccessfulEvaluationToStatistics() {
         Population population = PopulationFactory.create(2, 8);
@@ -54,6 +63,9 @@ class FitnessEvaluatorTest {
         verify(stats).dumpCheckpoint();
     }
 
+    /**
+     * Requires zero evaluations for an empty population and NullPointerException for a null population.
+     */
     @Test
     void returnsZeroForEmptyPopulationAndRejectsNullPopulation() {
         FitnessEvaluator evaluator = new FitnessEvaluator(gene -> 0.0, false, 0.0);
@@ -64,6 +76,9 @@ class FitnessEvaluatorTest {
                 .hasMessageContaining("Population");
     }
 
+    /**
+     * Requires nonfinite objective rejection while retaining the dirty flag, permitting later reevaluation.
+     */
     @Test
     void rejectsNonFiniteFitnessAndLeavesIndividualDirty() {
         Population population = PopulationFactory.create(1, 8);
@@ -75,6 +90,9 @@ class FitnessEvaluatorTest {
         assertThat(population.get(0).needsEvaluation()).isTrue();
     }
 
+    /**
+     * Rejects enabled sharing with radius zero and construction with a null fitness function.
+     */
     @Test
     void validatesFitnessSharingRadius() {
         assertThatThrownBy(() -> new FitnessEvaluator(gene -> 0.0, true, 0.0))
@@ -84,6 +102,9 @@ class FitnessEvaluatorTest {
                 .isInstanceOf(NullPointerException.class);
     }
 
+    /**
+     * Starts with two identical zero genomes and a third distinct genome, requiring adjusted scores -6,-6,-4. Changes only the third to zero and requires one new evaluation, four cumulative calls and all raw and adjusted scores -8.
+     */
     @Test
     void fitnessSharingRecalculatesEveryAdjustedScoreFromCachedRawFitness() {
         Population population = PopulationFactory.create(3, 8);

@@ -1,0 +1,7 @@
+# 04 — JVM, CPU and memory optimization (deferred Phase 11-III)
+
+Status: functional optimized candidate validated but not accepted into production. Priority P2 after profiling.
+
+Inputs: Step1 candidate/baseline source diff; Step2 exact patched candidate, 1,024 Java tests and coverage; Windows evidence and independent audit; original Phase 10 baseline and Phase 11 final acceptance. Candidate changes include packed MaxOnes, primitive real vectors, integer assignments, graph coloring, neural weights and thesis objective additions. Six test-only portability files belong to candidate evidence; not merged. No qualified speedup, so unchanged production accepted. Preserve candidate separately; do not characterize unmerged features as supported.
+
+Resume: verify baseline/candidate inputs, select one workload and one measured target, profile repeated warmup/forks and stable runtime, CPU, allocation and memory. Use same quality budgets and seeds; measure overhead separately. JFR/JMH when justified, with JDK/toolchain and hardware metadata. Native counters only if independently qualified by roadmap 05; otherwise use accurately labeled portable metrics. Isolate optimization from new problem additions; review code diff, semantic compatibility and maintenance cost. Full regression, golden/restart and consumer evidence plus before/after distributions and agreed regression bounds. Accept only demonstrably useful changes; unchanged is legitimate. No new JVM settings or production mutation without approval.

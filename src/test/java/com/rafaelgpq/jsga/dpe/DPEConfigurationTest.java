@@ -10,11 +10,21 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Verifies parsing and validation of signed DPE segment endpoints, scale factors and bases, including engine construction.
+ */
 class DPEConfigurationTest {
 
+    /**
+     * JUnit-managed temporary directory isolating file fixtures from the working repository.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Loads endpoints -4 and 8 with scales 0.5 and 1.25, decodes an all-zero byte to bases -2 and 3, and rejects an invalid zero engine parameter.
+     * @throws Exception for fixture or configuration failure
+     */
     @Test
     void createsValidatedEngineFromDisabledAndEnabledSegments() throws Exception {
         DPEConfiguration configuration = DPEConfiguration.from(config(
@@ -30,6 +40,10 @@ class DPEConfigurationTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Requires diagnostics for missing arrays, mismatched lengths, malformed integers and doubles, and nonfinite scale or base.
+     * @throws Exception for fixture failure
+     */
     @Test
     void rejectsMissingMismatchedAndMalformedArrays() throws Exception {
         assertInvalid("", 8, "required");
@@ -40,6 +54,10 @@ class DPEConfigurationTest {
         assertInvalid("dpe.positions=4\ndpe.factors=1\ndpe.bases=Infinity\n", 8, "must be finite");
     }
 
+    /**
+     * Rejects repeated endpoints, endpoints beyond genome width, one-bit segments and zero or negative scale factors.
+     * @throws Exception for fixture failure
+     */
     @Test
     void rejectsNonIncreasingOutOfRangeAndTooNarrowSegments() throws Exception {
         assertInvalid("dpe.positions=4,4\ndpe.factors=1,1\ndpe.bases=0,0\n", 8, "must increase");
@@ -49,12 +67,25 @@ class DPEConfigurationTest {
         assertInvalid("dpe.positions=4\ndpe.factors=-1\ndpe.bases=0\n", 8, "greater than zero");
     }
 
+    /**
+     * Asserts construction from a generated settings file throws IllegalArgumentException with the requested diagnostic.
+     * @param settings property-file contents
+     * @param geneLength logical genome width
+     * @param message expected diagnostic fragment
+     * @throws Exception for file failure
+     */
     private void assertInvalid(String settings, int geneLength, String message) throws Exception {
         assertThatThrownBy(() -> DPEConfiguration.from(config(settings), geneLength))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(message);
     }
 
+    /**
+     * Writes settings to an isolated hash-derived filename and constructs the flag reader.
+     * @param settings property-file contents
+     * @return parsed flag configuration
+     * @throws Exception for file or parsing failure
+     */
     private FlagConfigurator config(String settings) throws Exception {
         Path path = tempDir.resolve("dpe-" + Math.abs(settings.hashCode()) + ".properties");
         Files.writeString(path, settings);

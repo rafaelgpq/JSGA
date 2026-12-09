@@ -1,0 +1,50 @@
+[
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/DiversityStrategy.java",
+    "comments_reviewed": 2,
+    "before_sha256": "cd8dd419abf32ca2492e49281169b3c613fff638b2aaad49aeda14e50c8f2c6b",
+    "after_sha256": "d8e817575dc9ed74fe43cfa6d6000026ee2a9217fed3927440ccb62a891002a0"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/CrowdingStrategy.java",
+    "comments_reviewed": 12,
+    "before_sha256": "ada99e3fabd88284e47a7fa7bdbc377c718e22b6d4f0cfaf6b90ef4d0009b854",
+    "after_sha256": "77471b91ea0f6062397451d613daeda5c7b6b07b4fa29d8f96589513af5a988f"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/DeterministicCrowding.java",
+    "comments_reviewed": 6,
+    "before_sha256": "20a3d0c70964f52dc6c5dbb047f71cd49e7bde004efbae4a0da816a07f5e408d",
+    "after_sha256": "853618d5173c3bfa9205059ca574f908c863c7d780726d273956ee152c824328"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/IslandModelStrategy.java",
+    "comments_reviewed": 9,
+    "before_sha256": "de8c27736735a0297826066a0e273cbc3dd66754a0586fd28c68eb732b604c19",
+    "after_sha256": "fc88653d50e0d6ea10f90ede693c8f3e523ce776277084fc722370f77c19d2a0"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/diversity/RandomImmigrantsStrategy.java",
+    "comments_reviewed": 9,
+    "before_sha256": "324aec9923d730918b6b22a43cdb15f888cd76fb9bb3f5e7f0bfa394b16b42f2",
+    "after_sha256": "52fd05f1511db7112b0ab3251c85224d2ae127259bf3583aad78d1fd94292ab7"
+  },
+  {
+    "path": "src/main/java/com/rafaelgpq/jsga/selection/GapHandler.java",
+    "comments_reviewed": 9,
+    "before_sha256": "a6fbb57bcbe4b0b01fc7ce0553fa8e8ac85c9395b0019e565c516019817db01e",
+    "after_sha256": "97f832df0169b0121950b98a491ca4a237684eb71415cd15f3f372510bcfcf34"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/diversity/CrowdingRngTest.java",
+    "comments_reviewed": 16,
+    "before_sha256": "0c286edb4093d75367ded49f5597895e890681ac6c63948c4140f131f43ab78e",
+    "after_sha256": "feed605f1101b36e1c6dd47d42cf8ec63b0dbfcb9884c59d759807cb5d64f13d"
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/diversity/RandomImmigrantsRngTest.java",
+    "comments_reviewed": 17,
+    "before_sha256": "c3442fabe47b3205c2a2a6d9163e9a68deec8a374672f62e92c820c65c960feb",
+    "after_sha256": "7e7138491cc9c9e55a65c99ef8a50dca6ce9109b6af72e33d25d236b5565238c"
+  }
+]

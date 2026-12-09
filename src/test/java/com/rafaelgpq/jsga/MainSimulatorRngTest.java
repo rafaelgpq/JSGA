@@ -32,28 +32,50 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
+/**
+ * Packed simulator reproducibility tests with an archived literal checkpoint oracle, unrelated global RNG states, operator integration, DPE diagnostics and legacy checkpoint fallback. Locks stdout, default locale and the global random stream.
+ */
 @ResourceLock(Resources.SYSTEM_OUT)
 @ResourceLock(Resources.LOCALE)
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class MainSimulatorRngTest {
 
+    /**
+     * Four-word frozen RNG oracle after the seeded generation-three run: state, primitive draw count 330, absent Gaussian cache and zero cached bits.
+     */
     private static final long[] EXPECTED_ORACLE_RNG = {-899900660093029572L, 330L, 0L, 0L};
 
+    /**
+     * Temporary fixture directory for configuration, logs and checkpoints.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Saved global RNG snapshot restored after each test.
+     */
     private long[] savedGlobalState;
 
+    /**
+     * Captures the legacy global RNG state before each test so fixtures can deliberately replace it without leaking changes.
+     */
     @BeforeEach
     void saveGlobalRng() {
         savedGlobalState = RandomUtils.snapshot();
     }
 
+    /**
+     * Restores the saved global RNG state even when the test fails under JUnit lifecycle execution.
+     */
     @AfterEach
     void restoreGlobalRng() {
         RandomUtils.restore(savedGlobalState);
     }
 
+    /**
+     * Runs seed 42 and checks the exact five ordered thirteen-bit genomes, raw and adjusted objective scores, clean flags, generation three, 17 evaluations and frozen RNG words; the unrelated global stream remains unchanged.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void retainedPreChangeOracleCheckpointIsReproduced() throws Exception {
         Path checkpoint = tempDir.resolve("oracle.chk");
@@ -82,6 +104,10 @@ class MainSimulatorRngTest {
         }
     }
 
+    /**
+     * Executes seed 42 twice around an unrelated seed-seven run and three different global states; requires equal normalized stdout and decoded checkpoints, while preserving each global state.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void repeatedRunsAreIdenticalAcrossUnrelatedRunsAndGlobalReplacement() throws Exception {
         Path firstA = tempDir.resolve("a1.chk");
@@ -109,6 +135,10 @@ class MainSimulatorRngTest {
         assertCheckpointsEqual(readState(firstA, 13, 5), readState(secondA, 13, 5));
     }
 
+    /**
+     * Uses four zero genomes, two-point crossover, zero swap mutation and consensus crowding; requires at least one nonzero genome at generation one and no change to the unrelated global RNG.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void twoPointSwapCrowdingReplacesZeroPopulationWithNonzeroGenome() throws Exception {
         Path checkpoint = tempDir.resolve("crowding.chk");
@@ -140,6 +170,10 @@ class MainSimulatorRngTest {
         assertThat(anyNonzero).isTrue();
     }
 
+    /**
+     * Exercises uniform crossover at rate one and Gaussian mutation at rate 0.2; shared fixture requires a generation-one report and checkpoint with unchanged global state.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void uniformCrossoverWithGaussianMutationCompletesAndCheckpoints() throws Exception {
         assertVariantCompletes(variant -> {
@@ -150,6 +184,10 @@ class MainSimulatorRngTest {
         }, 21L);
     }
 
+    /**
+     * Exercises adaptive bit-flip mutation with base rate 0.2 and amplification enabled, checking successful generation-one completion and global stream isolation.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void adaptiveBitFlipAdaptiveCompletesAndCheckpoints() throws Exception {
         assertVariantCompletes(variant -> {
@@ -159,6 +197,10 @@ class MainSimulatorRngTest {
         }, 31L);
     }
 
+    /**
+     * Exercises adaptive-bit-flip operator with amplification disabled at base rate 0.2, checking successful generation-one completion and global stream isolation.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void adaptiveBitFlipNonAdaptiveCompletesAndCheckpoints() throws Exception {
         assertVariantCompletes(variant -> {
@@ -168,6 +210,10 @@ class MainSimulatorRngTest {
         }, 41L);
     }
 
+    /**
+     * Uses two four-bit segments in a uniform eight-bit Sphere population with Gray coding, range factors 0.1 and zoom frequency one; requires two generation-one zoom records for segments zero and one with new factors 0.05 within 1e-12, a checkpoint and unchanged global RNG.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void dpeZoomRecordsSegmentsAndFactorsForGenerationOne() throws Exception {
         Path dpeLog = tempDir.resolve("zoom.log");
@@ -211,6 +257,10 @@ class MainSimulatorRngTest {
         }
     }
 
+    /**
+     * Requires a Gaussian cache flag in the first checkpoint, resumes with a different configured seed and compares the decoded state against the uninterrupted seed-42 execution; all runs leave the global stream untouched.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void gaussianCacheSurvivesRestartAndMatchesUninterruptedRun() throws Exception {
         Path firstSegment = tempDir.resolve("segment1.chk");
@@ -245,6 +295,10 @@ class MainSimulatorRngTest {
         assertCheckpointsEqual(readState(uninterrupted, 13, 5), readState(resumed, 13, 5));
     }
 
+    /**
+     * Writes a legacy checkpoint without RNG state, then restarts at seed 773; requires the new checkpoint to contain the initial seed-773 state and the unrelated global RNG to remain unchanged. This is fallback compatibility, not exact historical replay.
+     * @throws Exception if fixture or execution fails
+     */
     @Test
     void oldCheckpointWithoutRngSnapshotFallsBackToConfiguredSeed() throws Exception {
         Path oldCheckpoint = tempDir.resolve("old.chk");
@@ -271,6 +325,10 @@ class MainSimulatorRngTest {
                 .containsExactly(new StatefulRandom(773L).snapshot());
     }
 
+    /**
+     * Configures a nonexistent problem class after random setup, requires the diagnostic to identify the failure and class name, and checks the global RNG is unchanged.
+     * @throws Exception if fixture or execution fails unexpectedly
+     */
     @Test
     void failureAfterSetupLeavesGlobalRngUntouched() throws Exception {
         Properties properties = baseProperties();
@@ -287,6 +345,12 @@ class MainSimulatorRngTest {
         assertThat(RandomUtils.snapshot()).containsExactly(global);
     }
 
+    /**
+     * Applies the supplied variant to the common fixture, enables checkpointing and checks the generation-one report, decoded checkpoint generation and unchanged global stream.
+     * @param variant modifications to the common configuration
+     * @param seed seed for the unrelated global stream and fixture filename
+     * @throws Exception if fixture or execution fails
+     */
     private void assertVariantCompletes(java.util.function.Consumer<Properties> variant, long seed)
             throws Exception {
         Path checkpoint = tempDir.resolve("variant-" + seed + ".chk");
@@ -306,6 +370,11 @@ class MainSimulatorRngTest {
         assertThat(readState(checkpoint, 13, 4).getGeneration()).isEqualTo(1);
     }
 
+    /**
+     * Compares decoded checkpoint generation, evaluation count, all RNG words, population cardinality, genome bytes, both fitness values and dirty flags slot by slot. Does not assert raw file equality.
+     * @param expected reference checkpoint
+     * @param actual candidate checkpoint
+     */
     private static void assertCheckpointsEqual(CheckpointState expected, CheckpointState actual) {
         assertThat(actual.getGeneration()).isEqualTo(expected.getGeneration());
         assertThat(actual.getEvaluationCount()).isEqualTo(expected.getEvaluationCount());
@@ -321,10 +390,20 @@ class MainSimulatorRngTest {
         }
     }
 
+    /**
+     * Normalizes CRLF to LF for platform-independent text comparison; other characters remain unchanged.
+     * @param text captured output
+     * @return normalized text
+     */
     private static String normalizeLineEndings(String text) {
         return text.replace("\r\n", "\n");
     }
 
+    /**
+     * Replaces the global stream with the supplied seed, consumes 100 uniform draws and returns its snapshot for isolation assertions.
+     * @param seed global stream seed
+     * @return advanced state words
+     */
     private static long[] advancedGlobalState(long seed) {
         RandomUtils.initialize(seed);
         for (int i = 0; i < 100; i++) {
@@ -333,10 +412,23 @@ class MainSimulatorRngTest {
         return RandomUtils.snapshot();
     }
 
+    /**
+     * Reads and validates checkpoint state against the expected packed genome width and population size.
+     * @param path checkpoint file
+     * @param geneLength logical bit width
+     * @param populationSize expected number of members
+     * @return decoded state
+     * @throws Exception if reading or validation fails
+     */
     private CheckpointState readState(Path path, int geneLength, int populationSize) throws Exception {
         return new CheckpointReader().readCheckpointState(path.toString(), geneLength, populationSize);
     }
 
+    /**
+     * Builds the frozen five-member thirteen-bit MaxOnes experiment: random initialization, rank pressure 0.2, gap 0.6, one-point crossover 0.9, bit flip 0.2 and one random immigrant per transition.
+     * @param seed run-owned seed
+     * @return fresh mutable properties
+     */
     private Properties oracleProperties(long seed) {
         Properties properties = new Properties();
         properties.setProperty("population.size", "5");
@@ -367,6 +459,10 @@ class MainSimulatorRngTest {
         return properties;
     }
 
+    /**
+     * Builds the common four-member thirteen-bit manual population, seed 193, two generations, rank selection and disabled variation and unrelated termination.
+     * @return fresh mutable properties
+     */
     private Properties baseProperties() {
         Properties properties = new Properties();
         properties.setProperty("population.size", "4");
@@ -385,6 +481,12 @@ class MainSimulatorRngTest {
         return properties;
     }
 
+    /**
+     * Stores the supplied properties in a unique temporary configuration file.
+     * @param properties configuration to serialize
+     * @return created file path
+     * @throws Exception if writing fails
+     */
     private Path writeConfig(Properties properties) throws Exception {
         Path config = Files.createTempFile(tempDir, "config", ".properties");
         try (OutputStream output = Files.newOutputStream(config)) {
@@ -393,6 +495,12 @@ class MainSimulatorRngTest {
         return config;
     }
 
+    /**
+     * Runs the simulator with the supplied file under US locale, captures UTF-8 stdout and restores both original stdout and locale even on failure.
+     * @param config configuration file path
+     * @return captured UTF-8 text
+     * @throws Exception if execution fails
+     */
     private String runSimulator(Path config) throws Exception {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOut = System.out;

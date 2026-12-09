@@ -1,0 +1,2198 @@
+--- a/src/main/java/com/rafaelgpq/jsga/model/Individual.java
++++ b/src/main/java/com/rafaelgpq/jsga/model/Individual.java
+@@ -1,78 +1,68 @@
+ package com.rafaelgpq.jsga.model;
+ 
+ /**
+- * Represents an individual in the genetic population.
++ * Mutable packed-binary candidate contract. Genome edits, objective values and evaluation validity are separate state; the caller must keep them consistent. The supplied implementation uses least-significant-bit-first packing and exposes mutable genome storage.
+  */
+ public interface Individual {
+     /**
+-     * Returns gene.
+-     * 
+-     * @return the result of this operation
++     * Returns the packed genome. Do not assume a defensive copy: {@link SimpleIndividual} returns its backing array.
++     * @return packed genome bytes
+      */
+     byte[] getGene();
+     /**
+-     * Updates gene.
+-     * 
+-     * @param gene the gene supplied to this operation
++     * Replaces the packed genome; callers must maintain the logical length and evaluation validity.
++     * @param gene replacement packed bytes
+      */
+     void setGene(byte[] gene);
+ 
+     /**
+-     * Returns fitness.
+-     * 
+-     * @return the result of this operation
++     * Returns the selection-facing fitness, which can differ from the raw objective after diversity adjustment.
++     * @return cached selection-facing fitness (lower is better in the packed engine)
+      */
+     double getFitness();
+     /**
+-     * Updates fitness.
+-     * 
+-     * @param value the value supplied to this operation
++     * Sets selection-facing fitness without changing the raw objective or dirty flag in the supplied implementation.
++     * @param value replacement selection fitness
+      */
+     void setFitness(double value);
+ 
+     /**
+-     * Returns raw fitness.
+-     * 
+-     * @return the result of this operation
++     * Returns the last cached objective value before diversity adjustment.
++     * @return raw objective value
+      */
+     double getRawFitness();
+     /**
+-     * Updates raw fitness.
+-     * 
+-     * @param value the value supplied to this operation
++     * Stores the raw objective independently of selection-facing fitness.
++     * @param value replacement raw objective value
+      */
+     void setRawFitness(double value);
+ 
+     /**
+-     * Needs evaluation.
+-     * 
+-     * @return true if the tested condition holds; otherwise false
++     * Reports whether the cached objective needs recomputation.
++     * @return true when evaluation is required
+      */
+     boolean needsEvaluation();
+     /**
+-     * Updates needs evaluation.
+-     * 
+-     * @param value the value supplied to this operation
++     * Sets the objective-cache validity flag independently of the genome.
++     * @param value true to require evaluation, false to mark the cached value usable
+      */
+     void setNeedsEvaluation(boolean value);
+ 
+     /**
+-     * Returns gene length.
+-     * 
+-     * @return the result of this operation
++     * Returns the number of logical genome bits, not the capacity of the backing array.
++     * @return logical bit count
+      */
+     int getGeneLength();
+     /**
+-     * Flip bit.
+-     * 
+-     * @param bitIndex the bit index supplied to this operation
++     * Toggles one logical bit in the genome. The supplied implementation does not mark the individual dirty automatically.
++     * @param bitIndex zero-based logical bit index
++     * @throws IndexOutOfBoundsException if the index lies outside the logical genome in the supplied implementation
+      */
+     void flipBit(int bitIndex);
+ 
+     /**
+-     * Clone.
+-     * 
+-     * @return the result of this operation
++     * Copies the candidate, including cached fitness and evaluation state. The supplied implementation also copies the genome array.
++     * @return candidate copy
+      */
+     Individual clone();
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/model/Population.java
++++ b/src/main/java/com/rafaelgpq/jsga/model/Population.java
+@@ -3,55 +3,49 @@
+ import java.util.List;
+ 
+ /**
+- * Represents a population of individuals in the genetic algorithm.
++ * Ordered collection of packed-binary individuals. The engine uses slot indices for selection and replacement; implementations may expose mutable storage. See {@link SimplePopulation} for ownership and swap semantics.
+  */
+ public interface Population {
+     /**
+-     * Size.
+-     * 
+-     * @return the result of this operation
++     * Reports the number of occupied slots.
++     * @return population size
+      */
+     int size();
+     /**
+-     * Get.
+-     * 
+-     * @param index the index supplied to this operation
+-     * @return the result of this operation
++     * Accesses the individual occupying a slot.
++     * @param index zero-based slot index
++     * @return individual at that index
+      */
+     Individual get(int index);
+     /**
+-     * Returns best individual.
+-     * 
+-     * @return the result of this operation
++     * Finds the individual with the lowest cached selection fitness in the supplied implementation; no objective evaluation is performed.
++     * @return best individual reference
++     * @throws IllegalStateException if the supplied implementation is empty
+      */
+     Individual getBestIndividual();
+     /**
+-     * Set.
+-     * 
+-     * @param index the index supplied to this operation
+-     * @param individual the individual supplied to this operation
++     * Replaces the individual at a slot.
++     * @param index zero-based slot index
++     * @param individual replacement individual
+      */
+     void set(int index, Individual individual);
+     /**
+-     * Mark all for evaluation.
++     * Marks every member as requiring objective evaluation without changing its genome.
+      */
+     void markAllForEvaluation();
+     /**
+-     * Swap with.
+-     * 
+-     * @param other other value to compare
++     * Exchanges population contents with another compatible population.
++     * @param other population with which to exchange contents
+      */
+     void swapWith(Population other);
+     /**
+-     * Returns all.
+-     * 
+-     * @return the result of this operation
++     * Exposes the collection of members. The supplied implementation returns a mutable backing list.
++     * @return ordered member list
+      */
+     List<Individual> getAll();
+     /**
+-     * Updates individuals.
+-     * 
+-     * @param individuals the individuals supplied to this operation
++     * Replaces the collection of members. The supplied implementation copies the list structure but retains member references.
++     * @param individuals replacement members in slot order
+      */
+     void setIndividuals(List<Individual> individuals);
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java
++++ b/src/main/java/com/rafaelgpq/jsga/model/SimplePopulation.java
+@@ -5,52 +5,48 @@
+ import java.util.List;
+ 
+ /**
+- * Mutable collection of packed-binary individuals used by the generation engine.
++ * Mutable ordered population backed by an array list. The list structure is copied on construction and replacement, but individual objects are shared until explicitly cloned. The live list is exposed by {@link #getAll()}; this class does not enforce fitness validity or synchronization.
+  */
+ public class SimplePopulation implements Population {
+     /**
+-     * The individuals state used by {@code SimplePopulation}.
++     * Backing list containing the individual references in slot order.
+      */
+     private List<Individual> individuals;
+ 
+     /**
+-     * Constructs {@code SimplePopulation} from {@code individuals}. Stores {@code individuals}.
+-     * 
+-     * @param individuals the individuals supplied to this operation
++     * Constructs a population with a shallow copy of the supplied list.
++     * @param individuals initial ordered member references
++     * @throws NullPointerException if the list is null
+      */
+     public SimplePopulation(List<Individual> individuals) {
+         this.individuals = new ArrayList<>(individuals);
+     }
+ 
+     /**
+-     * Constructs {@code SimplePopulation}. Stores {@code individuals}.
++     * Constructs an empty population with its own mutable list.
+      */
+     public SimplePopulation() {
+         this.individuals = new ArrayList<>();
+     }
+ 
+     /**
+-     * Size. The implementation returns {@code individuals.size()}.
+-     * 
+-     * @return {@code individuals.size()}
++     * {@inheritDoc}
+      */
+     @Override
+     public int size() { return individuals.size(); }
+ 
+     /**
+-     * Get. The implementation returns {@code individuals.get(index)}.
+-     * 
+-     * @param index the index supplied to this operation
+-     * @return {@code individuals.get(index)}
++     * {@inheritDoc}
++     * @throws IndexOutOfBoundsException if the index is outside the current list
+      */
+     @Override
+     public Individual get(int index) { return individuals.get(index); }
+ 
+     /**
+-     * Set.
+-     * 
+-     * @param index the index supplied to this operation
+-     * @param individual the individual supplied to this operation
++     * Replaces a slot with the supplied reference; does not clone it or update its evaluation flag.
++     * @param index zero-based slot index
++     * @param individual replacement member reference
++     * @throws IndexOutOfBoundsException if the index is outside the current list
+      */
+     @Override
+     public void set(int index, Individual individual) {
+@@ -58,7 +54,7 @@
+     }
+ 
+     /**
+-     * Mark all for evaluation.
++     * {@inheritDoc}
+      */
+     @Override
+     public void markAllForEvaluation() {
+@@ -66,10 +62,9 @@
+     }
+ 
+     /**
+-     * Swap with. Stores {@code individuals}.
+-     * 
+-     * @param other other value to compare
+-     * @throws IllegalArgumentException if the following check fails: Population type mismatch during swap.
++     * Exchanges backing lists in constant time, without cloning or evaluating the members.
++     * @param other another simple population
++     * @throws IllegalArgumentException if the other population is not a {@code SimplePopulation}
+      */
+     @Override
+     public void swapWith(Population other) {
+@@ -83,17 +78,16 @@
+     }
+ 
+     /**
+-     * Returns all. The implementation returns {@code individuals}.
+-     * 
+-     * @return {@code individuals}
++     * Returns the live mutable list; structural changes through it immediately affect the population.
++     * @return backing list, not a snapshot
+      */
+     @Override
+     public List<Individual> getAll() { return individuals; }
+ 
+     /**
+-     * Updates individuals. Stores {@code individuals}.
+-     * 
+-     * @param individuals the individuals supplied to this operation
++     * Replaces the backing list with a shallow copy. Empty lists are allowed; members are not cloned.
++     * @param individuals replacement member references
++     * @throws NullPointerException if the list is null
+      */
+     @Override
+     public void setIndividuals(List<Individual> individuals) {
+@@ -101,9 +95,9 @@
+     }
+ 
+     /**
+-     * Returns best individual.
+-     * 
+-     * @return the result of this operation
++     * Selects the minimum cached selection fitness, returning the actual member reference. Does not check evaluation validity.
++     * @return member with minimum fitness
++     * @throws IllegalStateException if the population is empty
+      */
+     @Override
+     public Individual getBestIndividual() {
+--- a/src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java
++++ b/src/main/java/com/rafaelgpq/jsga/model/SimpleIndividual.java
+@@ -3,36 +3,35 @@
+ import java.util.Arrays;
+ 
+ /**
+- * Basic implementation of the Individual interface using a packed byte array for genes.
++ * Mutable packed-binary candidate. Logical bit zero occupies the least significant bit of byte zero. Genome access is by reference; changing a bit or replacing the array does not invalidate the cached objective automatically. Cloning detaches the genome and retains both cached fitness values and the dirty flag.
+  */
+ public class SimpleIndividual implements Individual {
+ 
+     /**
+-     * The gene state used by {@code SimpleIndividual}.
++     * Backing packed genome array; may include unused high bits in its last byte.
+      */
+     private byte[] gene;
+     /**
+-     * The gene length state used by {@code SimpleIndividual}.
++     * Logical number of bits, independent of array capacity.
+      */
+     private int geneLength;
+     /**
+-     * Stores fitness, initialized to {@code 0.0}.
++     * Cached selection-facing fitness, initially zero; meaningful only when the caller maintains validity.
+      */
+     private double fitness = 0.0;
+     /**
+-     * Stores raw fitness, initialized to {@code 0.0}.
++     * Cached objective before diversity adjustment, initially zero.
+      */
+     private double rawFitness = 0.0;
+     /**
+-     * Stores needs evaluation, initialized to {@code true}.
++     * Evaluation validity flag; initially true because the objective has not been evaluated.
+      */
+     private boolean needsEvaluation = true;
+ 
+     /**
+-     * Constructs {@code SimpleIndividual} from {@code gene}, {@code geneLength}. Stores {@code gene}, {@code geneLength}.
+-     * 
+-     * @param gene the gene supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
++     * Constructs a candidate retaining the supplied genome reference and logical length. No length or padding validation occurs here.
++     * @param gene packed genome storage
++     * @param geneLength logical number of bits
+      */
+     public SimpleIndividual(byte[] gene, int geneLength) {
+         this.gene = gene;
+@@ -40,16 +39,15 @@
+     }
+ 
+     /**
+-     * Constructs {@code SimpleIndividual}.
++     * Constructs an empty genome of length zero, initially requiring evaluation.
+      */
+     public SimpleIndividual() {
+         this(new byte[0], 0);
+     }
+ 
+     /**
+-     * Returns gene. The implementation returns {@code gene}.
+-     * 
+-     * @return {@code gene}
++     * Returns the live packed array; modifications are visible to this candidate.
++     * @return backing genome array
+      */
+     @Override
+     public byte[] getGene() {
+@@ -57,9 +55,8 @@
+     }
+ 
+     /**
+-     * Updates gene. Stores {@code gene}.
+-     * 
+-     * @param gene the gene supplied to this operation
++     * Replaces the array reference without copying, resizing the logical length, or marking fitness dirty.
++     * @param gene replacement packed storage
+      */
+     @Override
+     public void setGene(byte[] gene) {
+@@ -67,9 +64,7 @@
+     }
+ 
+     /**
+-     * Returns fitness. The implementation returns {@code fitness}.
+-     * 
+-     * @return {@code fitness}
++     * {@inheritDoc}
+      */
+     @Override
+     public double getFitness() {
+@@ -77,9 +72,7 @@
+     }
+ 
+     /**
+-     * Updates fitness. Stores {@code fitness}.
+-     * 
+-     * @param value the value supplied to this operation
++     * {@inheritDoc}
+      */
+     @Override
+     public void setFitness(double value) {
+@@ -87,9 +80,7 @@
+     }
+ 
+     /**
+-     * Returns raw fitness. The implementation returns {@code rawFitness}.
+-     * 
+-     * @return {@code rawFitness}
++     * {@inheritDoc}
+      */
+     @Override
+     public double getRawFitness() {
+@@ -97,9 +88,7 @@
+     }
+ 
+     /**
+-     * Updates raw fitness. Stores {@code rawFitness}.
+-     * 
+-     * @param value the value supplied to this operation
++     * {@inheritDoc}
+      */
+     @Override
+     public void setRawFitness(double value) {
+@@ -107,9 +96,7 @@
+     }
+ 
+     /**
+-     * Needs evaluation. The implementation returns {@code needsEvaluation}.
+-     * 
+-     * @return {@code needsEvaluation}
++     * {@inheritDoc}
+      */
+     @Override
+     public boolean needsEvaluation() {
+@@ -117,9 +104,7 @@
+     }
+ 
+     /**
+-     * Updates needs evaluation. Stores {@code needsEvaluation}.
+-     * 
+-     * @param value the value supplied to this operation
++     * {@inheritDoc}
+      */
+     @Override
+     public void setNeedsEvaluation(boolean value) {
+@@ -127,9 +112,7 @@
+     }
+ 
+     /**
+-     * Returns gene length. The implementation returns {@code geneLength}.
+-     * 
+-     * @return {@code geneLength}
++     * {@inheritDoc}
+      */
+     @Override
+     public int getGeneLength() {
+@@ -137,18 +120,17 @@
+     }
+ 
+     /**
+-     * Updates gene length. Stores {@code geneLength}.
+-     * 
+-     * @param length the length supplied to this operation
++     * Changes the logical length only; does not resize or validate the backing array.
++     * @param length new logical bit count
+      */
+     public void setGeneLength(int length) {
+         this.geneLength = length;
+     }
+ 
+     /**
+-     * Flip bit.
+-     * 
+-     * @param index the index supplied to this operation
++     * Toggles the bit at the supplied zero-based index using least-significant-bit-first packing. Cached fitness and the dirty flag are unchanged.
++     * @param index logical bit index
++     * @throws IndexOutOfBoundsException if the index is negative or at least the logical length, or the storage is too short
+      */
+     @Override
+     public void flipBit(int index) {
+@@ -161,9 +143,8 @@
+     }
+ 
+     /**
+-     * Clone. The implementation returns {@code copy}.
+-     * 
+-     * @return {@code copy}
++     * Creates a detached copy of the genome and copies both cached fitness values, logical length and dirty flag.
++     * @return independent candidate with equivalent state
+      */
+     @Override
+     public Individual clone() {
+@@ -176,9 +157,8 @@
+     }
+ 
+     /**
+-     * To string.
+-     * 
+-     * @return the result of this operation
++     * Formats the logical bits in increasing index order, excluding padding when the backing array is consistent with the length.
++     * @return diagnostic chromosome string and logical length
+      */
+     @Override
+     public String toString() {
+--- a/src/main/java/com/rafaelgpq/jsga/model/PopulationFactory.java
++++ b/src/main/java/com/rafaelgpq/jsga/model/PopulationFactory.java
+@@ -4,16 +4,15 @@
+ import java.util.List;
+ 
+ /**
+- * Constructs packed-binary populations using the requested size and initialization strategy.
++ * Factory for zero-filled packed-binary populations and detached copies. Actual random or manual initialization is performed separately by the initialization subsystem.
+  */
+ public class PopulationFactory {
+     /**
+-     * Create. The implementation returns {@code new SimplePopulation(individuals)}.
+-     * 
+-     * @param size the size supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @return {@code new SimplePopulation(individuals)}
+-     * @throws IllegalArgumentException if the following check fails: Population size must not be negative.
++     * Allocates independently stored, zero-filled genomes of the requested logical length. Every new individual initially requires evaluation. Zero population size is allowed.
++     * @param size nonnegative number of individuals
++     * @param geneLength positive logical bits per genome
++     * @return new population with independently allocated arrays
++     * @throws IllegalArgumentException if size is negative or gene length is not positive
+      */
+     public static Population create(int size, int geneLength) {
+         if (size < 0) {
+@@ -31,10 +30,10 @@
+     }
+ 
+     /**
+-     * Copy. The implementation returns {@code new SimplePopulation(clones)}.
+-     * 
+-     * @param original the original supplied to this operation
+-     * @return {@code new SimplePopulation(clones)}
++     * Clones each member in iteration order into a new simple population. With simple individuals this also detaches the genome arrays while preserving cached objective and dirty state.
++     * @param original source population
++     * @return new population containing member clones
++     * @throws NullPointerException if the source is null
+      */
+     public static Population copy(Population original) {
+         List<Individual> clones = new ArrayList<>(original.size());
+--- a/src/main/java/com/rafaelgpq/jsga/init/PopulationInitializer.java
++++ b/src/main/java/com/rafaelgpq/jsga/init/PopulationInitializer.java
+@@ -3,14 +3,13 @@
+ import com.rafaelgpq.jsga.model.Population;
+ 
+ /**
+- * Contract for filling a packed-binary population before evaluation.
++ * Contract for supplying initial genomes to an existing packed-binary population. The supplied implementations replace packed arrays and mark affected members for evaluation.
+  */
+ @FunctionalInterface
+ public interface PopulationInitializer {
+     /**
+-     * Initialize.
+-     * 
+-     * @param population the population supplied to this operation
++     * Initializes genome contents in place according to the strategy.
++     * @param population allocated destination population
+      */
+     void initialize(Population population);
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/init/ManualInitializer.java
++++ b/src/main/java/com/rafaelgpq/jsga/init/ManualInitializer.java
+@@ -9,21 +9,19 @@
+ import java.util.List;
+ 
+ /**
+- * Initializes a population using predefined gene strings (e.g., for testing or controlled experiments).
++ * Initializes packed genomes from a cyclic list of binary strings. Useful for deterministic fixtures and controlled initial populations; no random numbers are consumed. All supplied string lengths are checked before any member is changed.
+  */
+ public class ManualInitializer implements PopulationInitializer {
+ 
+     /**
+-     * The gene strings state used by {@code ManualInitializer}.
++     * Private copy of the supplied binary strings, in cycling order.
+      */
+     private final List<String> geneStrings;
+ 
+     /**
+-     * Constructs a manual initializer with a list of binary strings.
+-     * Each string must consist only of 0s and 1s.
+-     
+-     * @param geneStrings the gene strings supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: At least one gene string is required.
++     * Copies and validates a nonempty list of binary strings. Length agreement with the population is checked during initialization.
++     * @param geneStrings binary strings used in order, repeating as necessary
++     * @throws IllegalArgumentException if the list is null or empty, or contains a null or malformed binary string
+      */
+     public ManualInitializer(List<String> geneStrings) {
+         if (geneStrings == null || geneStrings.isEmpty()) {
+@@ -38,10 +36,9 @@
+     }
+ 
+     /**
+-     * Initialize.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Population must not be null.
++     * Packs each selected string into the destination member's genome and marks that member dirty. Uses the first member's logical length for all strings; assumes a consistently allocated population.
++     * @param population nonempty allocated population
++     * @throws IllegalArgumentException if the population is null or empty, its first logical length is not positive, or any configured string has a different length
+      */
+     @Override
+     public void initialize(Population population) {
+--- a/src/main/java/com/rafaelgpq/jsga/init/RandomInitializer.java
++++ b/src/main/java/com/rafaelgpq/jsga/init/RandomInitializer.java
+@@ -6,29 +6,27 @@
+ import java.util.Random;
+ 
+ /**
+- * Initializes a population with random genes.
++ * Fills each packed genome from a {@link Random} stream, clearing unused high bits in the final byte and marking each individual dirty. Repeatability requires the same starting RNG state, population sizes and logical lengths.
+  */
+ public class RandomInitializer implements PopulationInitializer {
+ 
+     /**
+-     * The random state used by {@code RandomInitializer}.
++     * Random stream retained across initialization calls.
+      */
+     private final Random random;
+ 
+     /**
+-     * Constructs {@code RandomInitializer} from {@code seed}.
+-     * 
+-     * @param seed seed used to initialize the random stream
++     * Constructs an initializer with a new random stream seeded by the supplied value.
++     * @param seed initial seed for {@link Random}
+      */
+     public RandomInitializer(long seed) {
+         this(new Random(seed));
+     }
+ 
+     /**
+-     * Constructs {@code RandomInitializer} from {@code random}. Stores {@code random}.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @throws IllegalArgumentException if the following check fails: Random generator must not be null.
++     * Constructs an initializer sharing the caller's random stream; its state advances during initialization.
++     * @param random nonnull random source
++     * @throws IllegalArgumentException if the source is null
+      */
+     public RandomInitializer(Random random) {
+         if (random == null) {
+@@ -38,10 +36,9 @@
+     }
+ 
+     /**
+-     * Randomizes each individual's gene in the population.
+-     
+-     * @param population the population supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Population must not be null.
++     * Allocates and fills a fresh packed array for each member using {@link Random#nextBytes(byte[])}. Clears unused padding bits and marks the member dirty. Empty populations are a no-op; a later invalid member may leave earlier members initialized.
++     * @param population destination population
++     * @throws IllegalArgumentException if the population is null or a member has nonpositive logical length
+      */
+     public void initialize(Population population) {
+         if (population == null) {
+@@ -64,9 +61,8 @@
+     }
+ 
+     /**
+-     * Returns random. The implementation returns {@code random}.
+-     * 
+-     * @return {@code random}
++     * Exposes the actual random stream, not a copy; external draws affect later initialization.
++     * @return retained random generator
+      */
+     public Random getRandom() {
+         return random;
+--- a/src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java
++++ b/src/main/java/com/rafaelgpq/jsga/core/DoneChecker.java
+@@ -1,47 +1,46 @@
+ package com.rafaelgpq.jsga.core;
+ 
+ /**
+- * Checks if the genetic algorithm run should be terminated.
++ * Tracks packed-engine termination from successive finite minimization best values, cumulative objective trials and an explicit stop flag. This is a boundary check, not a mechanism that prevents objective calls mid-generation. Once done, it remains done.
+  */
+ public class DoneChecker {
+ 
+     /**
+-     * The plateau limit state used by {@code DoneChecker}.
++     * Maximum consecutive non-improving updates; zero disables the plateau condition.
+      */
+     private final int plateauLimit;
+     /**
+-     * The trial limit state used by {@code DoneChecker}.
++     * Cumulative trial threshold; zero disables this condition.
+      */
+     private final long trialLimit;
+     /**
+-     * The last flag state used by {@code DoneChecker}.
++     * Explicit stop flag checked on each update.
+      */
+     private final boolean lastFlag;
+ 
+     /**
+-     * Stores plateau counter, initialized to {@code 0}.
++     * Consecutive updates without a strict improvement since the last recorded best.
+      */
+     private int plateauCounter = 0;
+     /**
+-     * The previous best state used by {@code DoneChecker}.
++     * Lowest finite best value observed so far; initially the Java default zero before the first observation.
+      */
+     private double previousBest;
+     /**
+-     * The has previous best state used by {@code DoneChecker}.
++     * Whether the first best value has been observed.
+      */
+     private boolean hasPreviousBest;
+     /**
+-     * Stores done, initialized to {@code false}.
++     * Latched termination state.
+      */
+     private boolean done = false;
+ 
+     /**
+-     * Constructs {@code DoneChecker} from {@code plateauLimit}, {@code trialLimit}, {@code lastFlag}. Stores {@code plateauLimit}, {@code trialLimit}, {@code lastFlag}.
+-     * 
+-     * @param plateauLimit the plateau limit supplied to this operation
+-     * @param trialLimit the trial limit supplied to this operation
+-     * @param lastFlag the last flag supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Plateau limit must not be negative.
++     * Configures the stopping conditions. Zero thresholds disable their respective conditions.
++     * @param plateauLimit nonnegative non-improving update threshold
++     * @param trialLimit nonnegative cumulative trial threshold
++     * @param lastFlag stop on the first valid update when true
++     * @throws IllegalArgumentException if either threshold is negative
+      */
+     public DoneChecker(int plateauLimit, long trialLimit, boolean lastFlag) {
+         if (plateauLimit < 0) {
+@@ -56,11 +55,10 @@
+     }
+ 
+     /**
+-     * Call this method after each generation with the best fitness found.
+-     
+-     * @param currentBest the current best supplied to this operation
+-     * @param totalTrials the total trials supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Best fitness must be finite.
++     * Records a generation-boundary observation. The first value or a strict decrease resets the plateau count; equal or worse values increment it. Any enabled threshold reached, or the stop flag, latches completion.
++     * @param currentBest finite minimization best value
++     * @param totalTrials nonnegative cumulative objective trials
++     * @throws IllegalArgumentException if the best is nonfinite or trials are negative
+      */
+     public void update(double currentBest, long totalTrials) {
+         if (!Double.isFinite(currentBest)) {
+@@ -85,27 +83,24 @@
+     }
+ 
+     /**
+-     * Is done. The implementation returns {@code done}.
+-     * 
+-     * @return {@code done}
++     * Reports whether a previous valid update has triggered a stopping condition.
++     * @return latched completion flag
+      */
+     public boolean isDone() {
+         return done;
+     }
+ 
+     /**
+-     * Returns plateau counter. The implementation returns {@code plateauCounter}.
+-     * 
+-     * @return {@code plateauCounter}
++     * Returns consecutive non-improving updates since the first observation or latest improvement.
++     * @return plateau count
+      */
+     public int getPlateauCounter() {
+         return plateauCounter;
+     }
+ 
+     /**
+-     * Returns previous best. The implementation returns {@code previousBest}.
+-     * 
+-     * @return {@code previousBest}
++     * Returns the lowest best value observed; zero before any observation.
++     * @return tracked minimization best
+      */
+     public double getPreviousBest() {
+         return previousBest;
+--- a/src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java
++++ b/src/main/java/com/rafaelgpq/jsga/evaluation/FitnessEvaluator.java
+@@ -10,33 +10,32 @@
+     import java.util.function.Function;
+ 
+     /**
+-     * Evaluates fitness of individuals using a user-defined fitness function,
+-     * with optional Fitness Sharing for diversity preservation.
++     * Evaluates dirty packed-binary candidates and maintains their cached objective and selection fitness. Optionally reports successful evaluations to a statistics tracker or applies Hamming-distance fitness sharing. These two public construction paths are separate.
+      */
+     public class FitnessEvaluator {
+ 
+         /**
+-         * The fitness function state used by {@code FitnessEvaluator}.
++         * Objective callback accepting the packed genome array.
+          */
+         private final FitnessFunction fitnessFunction;
+         /**
+-         * The stats state used by {@code FitnessEvaluator}.
++         * Optional observer of successful objective calls; null disables callbacks.
+          */
+         private final StatisticsTracker stats;
+         /**
+-         * The sharing enabled state used by {@code FitnessEvaluator}.
++         * Whether to recompute selection-facing fitness using niche sharing after evaluation.
+          */
+         private final boolean sharingEnabled;
+         /**
+-         * The niche radius state used by {@code FitnessEvaluator}.
++         * Positive finite Hamming-distance radius when sharing is enabled.
+          */
+         private final double nicheRadius;
+ 
+         /**
+-         * Constructs {@code FitnessEvaluator} from {@code fitnessFunction}, {@code stats}. Stores {@code fitnessFunction}, {@code stats}, {@code sharingEnabled}, {@code nicheRadius}.
+-         * 
+-         * @param fitnessFunction the fitness function supplied to this operation
+-         * @param stats the stats supplied to this operation
++         * Creates an evaluator with optional statistics reporting and no fitness sharing.
++         * @param fitnessFunction nonnull objective callback
++         * @param stats statistics observer or null
++         * @throws NullPointerException if the callback is null
+          */
+         public FitnessEvaluator(FitnessFunction fitnessFunction, StatisticsTracker stats) {
+             this.fitnessFunction = Objects.requireNonNull(fitnessFunction, "Fitness function must not be null.");
+@@ -46,12 +45,12 @@
+         }
+ 
+         /**
+-         * Constructs {@code FitnessEvaluator} from {@code fitnessFunction}, {@code sharingEnabled}, {@code nicheRadius}. Stores {@code fitnessFunction}, {@code stats}, {@code sharingEnabled}, {@code nicheRadius}.
+-         * 
+-         * @param fitnessFunction the fitness function supplied to this operation
+-         * @param sharingEnabled the sharing enabled supplied to this operation
+-         * @param nicheRadius the niche radius supplied to this operation
+-         * @throws IllegalArgumentException if the following check fails: Niche radius must be a finite value greater than zero.
++         * Creates an evaluator with optional fitness sharing and no statistics observer.
++         * @param fitnessFunction nonnull boxed objective callback; must return a nonnull finite value
++         * @param sharingEnabled whether to apply fitness sharing
++         * @param nicheRadius Hamming-distance radius, positive and finite when sharing is enabled
++         * @throws NullPointerException if the callback is null
++         * @throws IllegalArgumentException if sharing is enabled with an invalid radius
+          */
+         public FitnessEvaluator(Function<byte[], Double> fitnessFunction, boolean sharingEnabled, double nicheRadius) {
+             Objects.requireNonNull(fitnessFunction, "Fitness function must not be null.");
+@@ -66,11 +65,11 @@
+         }
+ 
+         /**
+-         * Evaluates all dirty individuals and returns the number of objective calls made.
+-         
+-         * @param population the population supplied to this operation
+-         * @return the result of this operation
+-         * @throws IllegalArgumentException if the following check fails: Gene length must be greater than zero.
++         * Validates common positive logical length and packed-array sizes before invoking the objective. Evaluates only dirty individuals, stores the finite result in both fitness fields, clears the dirty flag and optionally updates statistics. Sharing, if enabled, adjusts selection fitness after the loop without additional objective calls. An empty population returns zero. A later objective failure may leave earlier individuals evaluated; the batch does not return a count in that case.
++         * @param population allocated packed population
++         * @return number of successful objective evaluations in this completed call
++         * @throws NullPointerException if the population, a member, or a boxed objective result is null
++         * @throws IllegalArgumentException if a genome shape is invalid or an objective value is nonfinite
+          */
+         public int evaluate(Population population) {
+             Objects.requireNonNull(population, "Population must not be null.");
+@@ -127,14 +126,13 @@
+         }
+ 
+         /**
+-         * Functional interface for evaluating individuals.
++         * Primitive objective callback for packed-binary candidates.
+          */
+         public interface FitnessFunction {
+             /**
+-             * Evaluate.
+-             * 
+-             * @param gene the gene supplied to this operation
+-             * @return the result of this operation
++             * Computes the objective from packed genome storage supplied by the evaluator.
++             * @param gene packed genome bytes, not a defensive copy
++             * @return finite raw objective value (minimized by the packed engine)
+              */
+             double evaluate(byte[] gene);
+         }
+--- a/src/main/java/com/rafaelgpq/jsga/diversity/FitnessSharingStrategy.java
++++ b/src/main/java/com/rafaelgpq/jsga/diversity/FitnessSharingStrategy.java
+@@ -7,19 +7,18 @@
+ import java.util.Objects;
+ 
+ /**
+- * Adjusts minimization fitness using Hamming-distance niche sharing.
++ * Adjusts cached selection fitness to discourage crowded niches in the packed minimization engine. Uses linear Hamming-distance sharing over logical bits and scales fitness to reduce overflow risk. Raw objective values and dirty flags are preserved; this operation performs no objective evaluations.
+  */
+ public class FitnessSharingStrategy implements DiversityStrategy {
+     /**
+-     * The niche radius state used by {@code FitnessSharingStrategy}.
++     * Positive finite niche radius measured in differing logical bits.
+      */
+     private final double nicheRadius;
+ 
+     /**
+-     * Constructs {@code FitnessSharingStrategy} from {@code nicheRadius}. Stores {@code nicheRadius}.
+-     * 
+-     * @param nicheRadius the niche radius supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Niche radius must be finite and greater than zero.
++     * Constructs the sharing strategy with a positive finite radius.
++     * @param nicheRadius distance at which sharing contribution falls to zero
++     * @throws IllegalArgumentException if radius is nonpositive or nonfinite
+      */
+     public FitnessSharingStrategy(double nicheRadius) {
+         if (!Double.isFinite(nicheRadius) || nicheRadius <= 0.0) {
+@@ -29,11 +28,11 @@
+     }
+ 
+     /**
+-     * Apply.
+-     * 
+-     * @param nextGen the next gen supplied to this operation
+-     * @param generation the generation supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Fitness sharing requires a non-empty population.
++     * Computes each individual's sharing sum over the population, including itself. A neighbor at distance d contributes 1 - d/radius when d is smaller than the radius. In scaled fitness space, adjusts each value toward the maximum by dividing its improvement over the maximum by the sharing sum, then clamps within the original range. Commits adjusted selection fitness only after all values are calculated.
++     * @param nextGen nonempty packed population with consistent positive lengths and finite raw objectives
++     * @param generation generation index (unused by this strategy)
++     * @throws NullPointerException if the population or its first member is null
++     * @throws IllegalArgumentException if the population shape or objective values are invalid, or an adjusted value is nonfinite
+      */
+     @Override
+     public void apply(Population nextGen, int generation) {
+@@ -91,12 +90,11 @@
+     }
+ 
+     /**
+-     * Hamming distance. The implementation returns {@code distance}.
+-     * 
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @return {@code distance}
++     * Counts differing logical bits without including unused padding.
++     * @param first first packed individual
++     * @param second second packed individual
++     * @param geneLength common logical length
++     * @return number of differing bits
+      */
+     private int hammingDistance(Individual first, Individual second, int geneLength) {
+         int distance = 0;
+--- a/src/test/java/com/rafaelgpq/jsga/model/SimplePopulationTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/model/SimplePopulationTest.java
+@@ -10,12 +10,12 @@
+ import static org.mockito.Mockito.mock;
+ 
+ /**
+- * Regression fixture for simple population. The test methods specify the expected behavior and failure cases.
++ * Regression checks for ordering, ownership and mutable-list behavior in the packed population implementation.
+  */
+ class SimplePopulationTest {
+ 
+     /**
+-     * Verifies that best individual is the minimum fitness regardless of population order. The assertions below define the regression oracle.
++     * Assigns fitness values 2, -6 and -1 and checks that the exact second member is selected, establishing minimization and reference identity rather than ordering assumptions.
+      */
+     @Test
+     void bestIndividualIsTheMinimumFitnessRegardlessOfPopulationOrder() {
+@@ -28,7 +28,7 @@
+     }
+ 
+     /**
+-     * Verifies that best individual rejects an empty population. The assertions below define the regression oracle.
++     * Checks that requesting the best member of an empty population raises an illegal-state error mentioning emptiness.
+      */
+     @Test
+     void bestIndividualRejectsAnEmptyPopulation() {
+@@ -38,7 +38,7 @@
+     }
+ 
+     /**
+-     * Verifies that mutates and exposes the backing individuals list and marks them dirty. The assertions below define the regression oracle.
++     * Clears two dirty flags, marks all members dirty, then replaces a slot and removes a member through the exposed list. Checks reference identity and the resulting size.
+      */
+     @Test
+     void mutatesAndExposesTheBackingIndividualsListAndMarksThemDirty() {
+@@ -56,7 +56,7 @@
+     }
+ 
+     /**
+-     * Verifies that swaps backing storage with another simple population and rejects other implementations. The assertions below define the regression oracle.
++     * Swaps populations of sizes one and two; asserts exchanged sizes and original member identities, then checks that a mocked incompatible population is rejected.
+      */
+     @Test
+     void swapsBackingStorageWithAnotherSimplePopulationAndRejectsOtherImplementations() {
+@@ -76,7 +76,7 @@
+     }
+ 
+     /**
+-     * Verifies that set individuals copies the supplied list and allows empty population. The assertions below define the regression oracle.
++     * Replaces the member list, clears the caller's list and checks that the population retains its entry. Also checks that an empty replacement is accepted.
+      */
+     @Test
+     void setIndividualsCopiesTheSuppliedListAndAllowsEmptyPopulation() {
+--- a/src/test/java/com/rafaelgpq/jsga/model/SimpleIndividualTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/model/SimpleIndividualTest.java
+@@ -6,12 +6,12 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for simple individual. The test methods specify the expected behavior and failure cases.
++ * Regression checks for packed bit order, logical bounds, mutable state and clone isolation.
+  */
+ class SimpleIndividualTest {
+ 
+     /**
+-     * Verifies that stores fields flips logical bits and clones all state. The assertions below define the regression oracle.
++     * Flips bits 1 and 8 of a nine-bit candidate and checks the resulting bytes and logical string. Confirms that cloning copies cached fitness, raw objective and dirty state but detaches the array by mutating the clone.
+      */
+     @Test
+     void storesFieldsFlipsLogicalBitsAndClonesAllState() {
+@@ -38,7 +38,7 @@
+     }
+ 
+     /**
+-     * Verifies that empty individual has empty genome and setters update state. The assertions below define the regression oracle.
++     * Checks that the default constructor starts with no bits and requires evaluation, then verifies independent genome, length and dirty-flag setters.
+      */
+     @Test
+     void emptyIndividualHasEmptyGenomeAndSettersUpdateState() {
+@@ -55,7 +55,7 @@
+     }
+ 
+     /**
+-     * Verifies that rejects negative and out of range logical bit indices. The assertions below define the regression oracle.
++     * Checks negative indices, an index equal to an eight-bit length and an index in padding of a seven-bit genome all throw index errors.
+      */
+     @Test
+     void rejectsNegativeAndOutOfRangeLogicalBitIndices() {
+--- a/src/test/java/com/rafaelgpq/jsga/model/PopulationFactoryTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/model/PopulationFactoryTest.java
+@@ -6,12 +6,12 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for population factory. The test methods specify the expected behavior and failure cases.
++ * Regression checks for packed allocation, input validation and copy isolation.
+  */
+ class PopulationFactoryTest {
+ 
+     /**
+-     * Verifies that creates requested population and gene dimensions. The assertions below define the regression oracle.
++     * Creates three nine-bit members and checks the population size, two-byte packed storage, logical length and initial dirty flag for every member.
+      */
+     @Test
+     void createsRequestedPopulationAndGeneDimensions() {
+@@ -26,7 +26,7 @@
+     }
+ 
+     /**
+-     * Verifies that rejects negative population size and non positive gene length. The assertions below define the regression oracle.
++     * Checks negative population size and zero or negative genome lengths are rejected with the relevant diagnostics.
+      */
+     @Test
+     void rejectsNegativePopulationSizeAndNonPositiveGeneLength() {
+@@ -42,7 +42,7 @@
+     }
+ 
+     /**
+-     * Verifies that copies individuals without sharing mutable genome state. The assertions below define the regression oracle.
++     * Copies a two-member population, replaces the first clone's genome and fitness and confirms original values and dirty flag remain unchanged. Checks distinct population and member identities.
+      */
+     @Test
+     void copiesIndividualsWithoutSharingMutableGenomeState() {
+--- a/src/test/java/com/rafaelgpq/jsga/init/ManualInitializerTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/init/ManualInitializerTest.java
+@@ -12,12 +12,12 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for manual initializer. The test methods specify the expected behavior and failure cases.
++ * Regression checks for cyclic manual initialization, validation and protection against partial updates on string-length failure.
+  */
+ class ManualInitializerTest {
+ 
+     /**
+-     * Verifies that initializes configured genes. The assertions below define the regression oracle.
++     * Initializes three five-bit members with two alternating strings and checks the exact cyclic result and first member's dirty flag.
+      */
+     @Test
+     void initializesConfiguredGenes() {
+@@ -32,7 +32,7 @@
+     }
+ 
+     /**
+-     * Verifies that rejects an empty gene list and mismatched population length. The assertions below define the regression oracle.
++     * Checks that an empty string list is rejected and a three-bit string cannot initialize a five-bit population.
+      */
+     @Test
+     void rejectsAnEmptyGeneListAndMismatchedPopulationLength() {
+@@ -46,7 +46,7 @@
+     }
+ 
+     /**
+-     * Verifies that rejects null and malformed genes and does not partially modify population. The assertions below define the regression oracle.
++     * Checks null lists and nonbinary strings are rejected. Supplies one valid-length and one short string and checks that failure leaves the first member's original genome unchanged.
+      */
+     @Test
+     void rejectsNullAndMalformedGenesAndDoesNotPartiallyModifyPopulation() {
+@@ -66,7 +66,7 @@
+     }
+ 
+     /**
+-     * Verifies that rejects null and empty populations. The assertions below define the regression oracle.
++     * Checks null and zero-member destinations are rejected with diagnostic messages.
+      */
+     @Test
+     void rejectsNullAndEmptyPopulations() {
+--- a/src/test/java/com/rafaelgpq/jsga/init/RandomInitializerTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/init/RandomInitializerTest.java
+@@ -10,12 +10,12 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for random initializer. The test methods specify the expected behavior and failure cases.
++ * Regression checks for seeded initialization, packed-array dimensions and zeroed padding.
+  */
+ class RandomInitializerTest {
+ 
+     /**
+-     * Verifies that initialization is repeatable and clears unused padding bits. The assertions below define the regression oracle.
++     * Initializes two eight-member ten-bit populations with seed 17, checks each logical genome matches its counterpart, checks high padding bits of the second byte are zero and confirms dirty flags.
+      */
+     @Test
+     void initializationIsRepeatableAndClearsUnusedPaddingBits() {
+@@ -34,7 +34,7 @@
+     }
+ 
+     /**
+-     * Verifies that produces exactly the requested number of bits for aligned and unaligned lengths. The assertions below define the regression oracle.
++     * Exercises lengths 1, 7, 8, 9, 16 and 17; checks rounded-up byte counts, exact logical string length and zero padding wherever applicable.
+      */
+     @Test
+     void producesExactlyTheRequestedNumberOfBitsForAlignedAndUnalignedLengths() {
+@@ -57,7 +57,7 @@
+     }
+ 
+     /**
+-     * Verifies that rejects null inputs and invalid individual gene length. The assertions below define the regression oracle.
++     * Checks null population and null RNG are rejected, then forces a zero logical length in a member and checks initialization rejects it.
+      */
+     @Test
+     void rejectsNullInputsAndInvalidIndividualGeneLength() {
+--- a/src/test/java/com/rafaelgpq/jsga/core/DoneCheckerTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/core/DoneCheckerTest.java
+@@ -6,12 +6,12 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for done checker. The test methods specify the expected behavior and failure cases.
++ * Regression checks for boundary termination under minimization, trial limits and invalid inputs.
+  */
+ class DoneCheckerTest {
+ 
+     /**
+-     * Verifies that plateau counts from first observed best and resets on minimizing improvement. The assertions below define the regression oracle.
++     * Checks that the first best initializes the tracker, equal fitness increments the plateau, a decrease from -4 to -5 resets it, and two further equal observations stop the run.
+      */
+     @Test
+     void plateauCountsFromFirstObservedBestAndResetsOnMinimizingImprovement() {
+@@ -35,7 +35,7 @@
+     }
+ 
+     /**
+-     * Verifies that trial limit terminates at or above limit and zero disables it. The assertions below define the regression oracle.
++     * Checks that a trial threshold of three stops at three but not two; verifies that zero disables the threshold even at Long.MAX_VALUE.
+      */
+     @Test
+     void trialLimitTerminatesAtOrAboveLimitAndZeroDisablesIt() {
+@@ -51,7 +51,7 @@
+     }
+ 
+     /**
+-     * Verifies that last flag stops and invalid inputs are rejected. The assertions below define the regression oracle.
++     * Checks that the explicit stop flag triggers completion and that negative thresholds, a NaN best and negative trial count are rejected.
+      */
+     @Test
+     void lastFlagStopsAndInvalidInputsAreRejected() {
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/GeneticOperatorSupport.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/GeneticOperatorSupport.java
+@@ -6,22 +6,21 @@
+ import java.util.Objects;
+ 
+ /**
+- * Shared validation and offspring handling for binary genetic operators.
++ * Shared packed-genome validation and copy helpers for crossover, mutation and recombination. Uses logical bit lengths and clears unused high bits in copied storage.
+  */
+ public final class GeneticOperatorSupport {
+ 
+     /**
+-     * Constructs {@code GeneticOperatorSupport}.
++     * Prevents instantiation of this stateless utility.
+      */
+     private GeneticOperatorSupport() {
+     }
+ 
+     /**
+-     * Require gene length. The implementation returns {@code geneLength}.
+-     * 
+-     * @param geneLength the gene length supplied to this operation
+-     * @return {@code geneLength}
+-     * @throws IllegalArgumentException if the following check fails: Gene length must be greater than zero.
++     * Validates the logical bit count used by packed genetic operators.
++     * @param geneLength logical bits per genome
++     * @return the validated length
++     * @throws IllegalArgumentException if length is not positive
+      */
+     public static int requireGeneLength(int geneLength) {
+         if (geneLength <= 0) {
+@@ -31,11 +30,11 @@
+     }
+ 
+     /**
+-     * Require probability. The implementation returns {@code probability}.
+-     * 
+-     * @param name the name supplied to this operation
+-     * @param probability the probability supplied to this operation
+-     * @return {@code probability}
++     * Validates a finite probability in the closed interval from zero to one.
++     * @param name parameter label used in error messages
++     * @param probability proposed probability
++     * @return the validated probability
++     * @throws IllegalArgumentException if probability is nonfinite or outside the interval
+      */
+     public static double requireProbability(String name, double probability) {
+         if (!Double.isFinite(probability) || probability < 0.0 || probability > 1.0) {
+@@ -45,12 +44,12 @@
+     }
+ 
+     /**
+-     * Copy gene. The implementation returns {@code copy}.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @param expectedGeneLength the expected gene length supplied to this operation
+-     * @return {@code copy}
+-     * @throws IllegalArgumentException if the following check fails: Individual gene must not be null.
++     * Validates the expected logical length, the individual's declared length and exact packed-array size. Returns a detached copy with zeroed padding.
++     * @param individual source candidate
++     * @param expectedGeneLength required positive logical length
++     * @return canonical packed copy
++     * @throws NullPointerException if the individual is null
++     * @throws IllegalArgumentException if the length or packed storage is invalid
+      */
+     public static byte[] copyGene(Individual individual, int expectedGeneLength) {
+         Objects.requireNonNull(individual, "Individual must not be null.");
+@@ -74,11 +73,10 @@
+     }
+ 
+     /**
+-     * Offspring. The implementation returns {@code child}.
+-     * 
+-     * @param parent the parent supplied to this operation
+-     * @param gene the gene supplied to this operation
+-     * @return {@code child}
++     * Clones the parent and copies the proposed genome into the child. The child needs evaluation if the parent was dirty or the full packed bytes differ. This helper assumes the caller has already validated the genome.
++     * @param parent source candidate and cached state
++     * @param gene proposed packed genome
++     * @return offspring with detached genome storage
+      */
+     public static Individual offspring(Individual parent, byte[] gene) {
+         Individual child = parent.clone();
+@@ -89,10 +87,9 @@
+     }
+ 
+     /**
+-     * Clear padding bits.
+-     * 
+-     * @param gene the gene supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
++     * Clears unused high bits of the last byte for a non-byte-aligned logical length. The supplied array is modified in place; the caller is responsible for a consistent positive length and array size.
++     * @param gene packed storage to canonicalize
++     * @param geneLength logical bit length
+      */
+     public static void clearPaddingBits(byte[] gene, int geneLength) {
+         int usedBitsInLastByte = geneLength % 8;
+--- a/src/main/java/com/rafaelgpq/jsga/core/Recombination.java
++++ b/src/main/java/com/rafaelgpq/jsga/core/Recombination.java
+@@ -17,45 +17,41 @@
+ import java.util.stream.IntStream;
+ 
+ /**
+- * Coordinates packed-binary parent selection and variation while honoring the configured crossover and mutation operators.
++ * Applies crossover and mutation to an already selected prefix of a packed-binary population. Parent selection is performed elsewhere. Pairing and mutation order are separately shuffled; the remaining suffix is not replaced. Genetic operators receive clones and the stage tracks genome changes to invalidate cached objectives.
+  */
+ public class Recombination {
+ 
+     /**
+-     * The random source state used by {@code Recombination}.
++     * Supplies the random generator for this stage's pairing shuffles and crossover gates.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+     /**
+-     * The crossover state used by {@code Recombination}.
++     * Configured pairwise crossover implementation.
+      */
+     private Crossover crossover;
+     /**
+-     * The mutation state used by {@code Recombination}.
++     * Configured mutation implementation, which owns its own mutation probability and random draws.
+      */
+     private Mutation mutation;
+     /**
+-     * The crossover rate state used by {@code Recombination}.
++     * Probability of applying crossover to each shuffled pair.
+      */
+     private double crossoverRate;
+     /**
+-     * The configured state used by {@code Recombination}.
++     * Whether all required operator settings have been successfully installed.
+      */
+     private boolean configured;
+ 
+     /**
+-     * Creates a stage whose pairing shuffles and crossover gates use the global {@link RandomUtils} generator,
+-     * resolved on each apply call.
++     * Creates a stage whose pairing shuffles and crossover gates use the global {@link RandomUtils} generator, resolved on each apply call.
+      */
+     public Recombination() {
+         randomSource = RandomUtils::getInstance;
+     }
+ 
+     /**
+-     * Creates a stage whose pairing shuffles and crossover gates use the supplied generator exclusively.
+-     * Configured operators own their own randomness; a pipeline built from legacy global-backed operators
+-     * is therefore not independent of global state.
+-     *
+-     * @param random generator for this stage's own draws; must not be null
++     * Creates a stage using the supplied generator for its own shuffles and crossover gates. Configured operators own their own random streams; legacy global-backed operators may still depend on global state.
++     * @param random nonnull generator for this stage
+      * @throws NullPointerException if random is null
+      */
+     public Recombination(RandomGenerator random) {
+@@ -64,11 +60,12 @@
+     }
+ 
+     /**
+-     * Configure. Stores {@code crossover}, {@code crossoverRate}, {@code mutation}.
+-     * 
+-     * @param crossover the crossover supplied to this operation
+-     * @param crossoverRate the crossover rate supplied to this operation
+-     * @param mutation the mutation supplied to this operation
++     * Validates both operators and the crossover probability before installing the configuration. A failed validation leaves the prior configuration unchanged.
++     * @param crossover nonnull pairwise crossover
++     * @param crossoverRate finite probability in the closed interval from zero to one
++     * @param mutation nonnull mutation operator
++     * @throws NullPointerException if either operator is null
++     * @throws IllegalArgumentException if crossoverRate is nonfinite or outside the interval
+      */
+     public void configure(Crossover crossover, double crossoverRate, Mutation mutation) {
+         Crossover validatedCrossover = Objects.requireNonNull(crossover, "Crossover must not be null.");
+@@ -82,10 +79,10 @@
+     }
+ 
+     /**
+-     * Validate population.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Population individuals must have matching gene lengths.
++     * Checks every member, including the untouched suffix, for a common logical length and valid packed storage. The validation copies are discarded; empty populations are accepted.
++     * @param population destination population
++     * @throws NullPointerException if any member is null
++     * @throws IllegalArgumentException if a member has inconsistent length or invalid storage
+      */
+     private void validatePopulation(Population population) {
+         if (population.size() == 0) {
+@@ -105,11 +102,10 @@
+     }
+ 
+     /**
+-     * Shuffled indices. The implementation returns {@code indices}.
+-     * 
+-     * @param size the size supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return {@code indices}
++     * Creates a Fisher-Yates permutation of the indices from zero through size minus one, making one bounded integer draw for each position except the first.
++     * @param size number of indices
++     * @param random generator for shuffle draws
++     * @return independently allocated shuffled list
+      */
+     private static List<Integer> shuffledIndices(int size, RandomGenerator random) {
+         List<Integer> indices = IntStream.range(0, size).boxed().collect(Collectors.toList());
+@@ -120,13 +116,12 @@
+     }
+ 
+     /**
+-     * Apply crossover.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @param offspringCount the offspring count supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @throws IllegalArgumentException if the following check fails: Crossover parents must have matching gene lengths.
+-     * @throws IllegalStateException if the following check fails: Crossover must return exactly two offspring.
++     * Shuffles the offspring prefix, then tests one crossover gate per complete pair. An unpaired last member is not crossed. Passes clones to the operator, validates exactly two nonnull children, copies their canonical packed genomes, and retains dirty status or marks changed genomes dirty. Earlier pairs may already have been replaced if a later operator fails.
++     * @param population population to modify
++     * @param offspringCount size of the replaceable prefix
++     * @param random generator for shuffles and pair gates
++     * @throws IllegalArgumentException if parent or child genome validation fails
++     * @throws IllegalStateException if the operator does not return exactly two nonnull children
+      */
+     private void applyCrossover(Population population, int offspringCount, RandomGenerator random) {
+         int size = offspringCount;
+@@ -169,12 +164,12 @@
+     }
+ 
+     /**
+-     * Apply mutation.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @param offspringCount the offspring count supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @throws IllegalStateException if the following check fails: Mutation offspring must not be null.
++     * Shuffles the offspring prefix independently of crossover, invokes mutation once on a clone of each member, and replaces the slot with the returned individual after copying its canonical genome. Preserves dirty status or marks changed genomes dirty. Earlier slots may be replaced before a later failure.
++     * @param population destination population
++     * @param offspringCount size of the replaceable prefix
++     * @param random generator for the mutation-order shuffle
++     * @throws IllegalStateException if the mutation returns null
++     * @throws IllegalArgumentException if genome validation fails
+      */
+     private void applyMutation(Population population, int offspringCount, RandomGenerator random) {
+         int size = offspringCount;
+@@ -198,11 +193,12 @@
+     }
+ 
+     /**
+-     * Apply.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @param generation the generation supplied to this operation
+-     * @param maxGenerations maximum number of completed reproduction cycles (nonnegative)
++     * Runs crossover then mutation over the entire population.
++     * @param population destination population
++     * @param generation generation index (currently unused)
++     * @param maxGenerations generation limit (currently unused)
++     * @throws NullPointerException if population is null
++     * @throws IllegalStateException if the stage is not configured or an operator returns invalid offspring
+      */
+     public void apply(Population population, int generation, int maxGenerations) {
+         Objects.requireNonNull(population, "Population must not be null.");
+@@ -210,14 +206,14 @@
+     }
+ 
+     /**
+-     * Apply.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @param generation the generation supplied to this operation
+-     * @param maxGenerations maximum number of completed reproduction cycles (nonnegative)
+-     * @param offspringCount the offspring count supplied to this operation
+-     * @throws IllegalStateException if the following check fails: Recombination must be configured before use.
+-     * @throws IllegalArgumentException if the following check fails: Offspring count must be between zero and population size.
++     * Validates the population and applies crossover followed by mutation to the requested prefix. Even when the prefix is empty, configuration and population validation still occur. The stage does not evaluate fitness or guarantee transactional rollback.
++     * @param population destination population
++     * @param generation generation index (currently unused)
++     * @param maxGenerations generation limit (currently unused)
++     * @param offspringCount number of replaceable slots, from zero through population size
++     * @throws NullPointerException if population is null or contains a null member
++     * @throws IllegalStateException if not configured or an operator returns invalid offspring
++     * @throws IllegalArgumentException if offspringCount is outside the allowed range or genome validation fails
+      */
+     public void apply(Population population, int generation, int maxGenerations, int offspringCount) {
+         Objects.requireNonNull(population, "Population must not be null.");
+--- a/src/main/java/com/rafaelgpq/jsga/problem/Problem.java
++++ b/src/main/java/com/rafaelgpq/jsga/problem/Problem.java
+@@ -1,15 +1,14 @@
+ package com.rafaelgpq.jsga.problem;
+ 
+ /**
+- * A minimization objective evaluated from a packed logical-bit genome.
++ * Objective function for the packed-binary minimization path. Unlike the typed optimization API, this interface does not carry an independent objective direction. Implementations should interpret only the logical genome bits.
+  */
+ public interface Problem {
+     /**
+-     * Evaluate.
+-     * 
+-     * @param gene the gene supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @return the result of this operation
++     * Evaluates the packed candidate's objective.
++     * @param gene packed genome bytes
++     * @param geneLength logical number of bits to interpret
++     * @return raw objective value, with smaller values preferred by the packed engine
+      */
+     double evaluate(byte[] gene, int geneLength);
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/problem/ProblemFactory.java
++++ b/src/main/java/com/rafaelgpq/jsga/problem/ProblemFactory.java
+@@ -4,27 +4,26 @@
+ import java.lang.reflect.InvocationTargetException;
+ 
+ /**
+- * Creates objective implementations named in the runtime configuration.
++ * Reflectively constructs packed-engine objective implementations identified by fully qualified class name. Classes must implement {@link Problem} and provide an accessible no-argument constructor. Configuration should name trusted implementations.
+  */
+ public final class ProblemFactory {
+ 
+     /**
+-     * The default problem constant used by {@code ProblemFactory}.
++     * Fully qualified class name of the default negative-one-count objective.
+      */
+     public static final String DEFAULT_PROBLEM = "com.rafaelgpq.jsga.problem.MaxOnesProblem";
+ 
+     /**
+-     * Constructs {@code ProblemFactory}.
++     * Prevents instantiation of this static factory.
+      */
+     private ProblemFactory() {
+     }
+ 
+     /**
+-     * Create. The implementation returns {@code (Problem)instance}.
+-     * 
+-     * @param className the class name supplied to this operation
+-     * @return {@code (Problem)instance}
+-     * @throws IllegalArgumentException if the following check fails: Problem class name must not be empty.
++     * Trims the configured class name, loads the class, checks assignability to {@link Problem}, and invokes its declared no-argument constructor.
++     * @param className fully qualified name of a trusted problem implementation
++     * @return newly constructed objective instance
++     * @throws IllegalArgumentException if the name is blank, type is incompatible, or reflective construction fails
+      */
+     public static Problem create(String className) {
+         if (className == null || className.trim().isEmpty()) {
+--- a/src/main/java/com/rafaelgpq/jsga/problem/MaxOnesProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/problem/MaxOnesProblem.java
+@@ -3,17 +3,16 @@
+ import com.rafaelgpq.jsga.util.DecodeUtils;
+ 
+ /**
+- * Minimization objective that returns the negative number of logical one bits.
++ * Packed-binary OneMax expressed as a minimization objective: negative count of logical one bits. The all-ones genome is optimal with objective equal to the negative logical length. Padding bits do not contribute.
+  */
+ public class MaxOnesProblem implements Problem {
+ 
+     /**
+-     * Evaluate. The implementation returns {@code -ones}.
+-     * 
+-     * @param gene the gene supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @return {@code -ones}
+-     * @throws IllegalArgumentException if the following check fails: Genome must be non-null and have positive length.
++     * Unpacks the logical bits, counts ones and negates the count.
++     * @param gene packed genome storage
++     * @param geneLength positive logical bit count
++     * @return negative number of one bits
++     * @throws IllegalArgumentException if the genome is null or logical length is nonpositive
+      */
+     @Override
+     public double evaluate(byte[] gene, int geneLength) {
+--- a/src/main/java/com/rafaelgpq/jsga/problem/SphereProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/problem/SphereProblem.java
+@@ -1,16 +1,15 @@
+ package com.rafaelgpq.jsga.problem;
+ 
+ /**
+- * Continuous minimization benchmark: sum of squared parameter values.
++ * Continuous Sphere benchmark with objective equal to the sum of squared coordinates. The unconstrained real-valued optimum is zero at the origin; attainability in a packed run depends on the decoder and bounds.
+  */
+ public class SphereProblem implements ParameterizedProblem {
+ 
+     /**
+-     * Evaluate parameters. The implementation returns {@code sum}.
+-     * 
+-     * @param parameters the parameters supplied to this operation
+-     * @return {@code sum}
+-     * @throws IllegalArgumentException if the following check fails: At least one parameter is required.
++     * Computes the squared Euclidean norm of the supplied decoded vector. Rejects nonfinite coordinates and overflow rather than returning an invalid objective.
++     * @param parameters nonempty vector of finite decoded values
++     * @return nonnegative sum of squares
++     * @throws IllegalArgumentException if the vector is null, empty, contains nonfinite coordinates, or the sum overflows
+      */
+     @Override
+     public double evaluateParameters(double[] parameters) {
+--- a/src/main/java/com/rafaelgpq/jsga/problem/ParameterizedProblem.java
++++ b/src/main/java/com/rafaelgpq/jsga/problem/ParameterizedProblem.java
+@@ -1,25 +1,23 @@
+ package com.rafaelgpq.jsga.problem;
+ 
+ /**
+- * An objective whose phenotype is a vector of decoded real-valued parameters.
++ * Packed-engine objective whose phenotype is a decoded real-valued parameter vector. The engine must use the parameter-decoding path rather than call the raw packed-genome overload.
+  */
+ public interface ParameterizedProblem extends Problem {
+ 
+     /**
+-     * Evaluate parameters.
+-     * 
+-     * @param parameters the parameters supplied to this operation
+-     * @return the result of this operation
++     * Evaluates the decoded parameter vector.
++     * @param parameters decoded real-valued phenotype
++     * @return raw minimization objective
+      */
+     double evaluateParameters(double[] parameters);
+ 
+     /**
+-     * Evaluate.
+-     * 
+-     * @param gene the gene supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @return the result of this operation
+-     * @throws IllegalStateException if the following check fails: A parameterized problem requires DPE parameter decoding.
++     * Rejects direct packed-genome evaluation by default because parameter decoding is required.
++     * @param gene packed genome (unused)
++     * @param geneLength logical length (unused)
++     * @return no value; the default implementation always throws
++     * @throws IllegalStateException because parameter decoding is required
+      */
+     @Override
+     default double evaluate(byte[] gene, int geneLength) {
+--- a/src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java
++++ b/src/main/java/com/rafaelgpq/jsga/schema/SchemaAnalyzer.java
+@@ -13,54 +13,54 @@
+ import java.util.Objects;
+ 
+ /**
+- * Analyzes how many individuals match a predefined schema.
++ * Tracks an observed packed-binary schema across increasing generation indices. A schema uses fixed zero/one loci and # wildcards. The report contains observed matches, a ratio to the previous nonzero match count, a proportional-selection expectation and fitness summaries. These observations do not establish a schema theorem guarantee or predict crossover and mutation effects.
+  */
+ public class SchemaAnalyzer {
+ 
+     /**
+-     * The schema state used by {@code SchemaAnalyzer}.
++     * Fixed schema loci and wildcards loaded from the first input line.
+      */
+     private final char[] schema;
+     /**
+-     * The worst fitness state used by {@code SchemaAnalyzer}.
++     * Finite minimization fitness reference used to compute relative weights as worst minus observed fitness.
+      */
+     private final double worstFitness;
+     /**
+-     * The output file state used by {@code SchemaAnalyzer}.
++     * Normalized absolute path of the report file, initialized when the analyzer is constructed.
+      */
+     private final Path outputFile;
+     /**
+-     * The last count state used by {@code SchemaAnalyzer}.
++     * Most recent strictly positive match count, used as the denominator for the next increment.
+      */
+     private int lastCount;
+     /**
+-     * Stores last generation, initialized to {@code -1}.
++     * Most recently recorded generation index; initially minus one.
+      */
+     private int lastGeneration = -1;
+     /**
+-     * The has prior match count state used by {@code SchemaAnalyzer}.
++     * Whether a nonzero match count has previously been observed.
+      */
+     private boolean hasPriorMatchCount;
+ 
+     /**
+-     * Constructs {@code SchemaAnalyzer} from {@code schemaFile}, {@code worstFitness}.
+-     * 
+-     * @param schemaFile the schema file supplied to this operation
+-     * @param worstFitness the worst fitness supplied to this operation
+-     * @throws IOException if the operation fails with this exception
++     * Creates an analyzer writing to the schema filename followed by .analysis.
++     * @param schemaFile path to the UTF-8 schema input
++     * @param worstFitness finite upper bound for observed selection fitness
++     * @throws IOException if reading the schema or initializing the output fails
++     * @throws IllegalArgumentException if the schema or fitness bound is invalid
+      */
+     public SchemaAnalyzer(String schemaFile, double worstFitness) throws IOException {
+         this(schemaFile, schemaFile + ".analysis", worstFitness);
+     }
+ 
+     /**
+-     * Constructs {@code SchemaAnalyzer} from {@code schemaFile}, {@code outputFile}, {@code worstFitness}. Stores {@code outputFile}, {@code worstFitness}, {@code schema}.
+-     * 
+-     * @param schemaFile the schema file supplied to this operation
+-     * @param outputFile the output file supplied to this operation
+-     * @param worstFitness the worst fitness supplied to this operation
+-     * @throws IOException if the operation fails with this exception
+-     * @throws IllegalArgumentException if the following check fails: Worst fitness must be finite.
++     * Loads the schema and initializes the separate report file, creating parent directories and truncating existing output. Rejects identical normalized input/output paths; callers must also avoid aliases such as symlinks.
++     * @param schemaFile input filename
++     * @param outputFile report filename, distinct from input
++     * @param worstFitness finite upper bound for selection fitness
++     * @throws IOException if input or output I/O fails
++     * @throws NullPointerException if either filename is null
++     * @throws IllegalArgumentException if paths coincide or the schema or fitness bound is invalid
+      */
+     public SchemaAnalyzer(String schemaFile, String outputFile, double worstFitness) throws IOException {
+         Objects.requireNonNull(schemaFile, "Schema file must not be null.");
+@@ -79,12 +79,11 @@
+     }
+ 
+     /**
+-     * Load schema. The implementation returns {@code parsed}.
+-     * 
+-     * @param path the path supplied to this operation
+-     * @return {@code parsed}
+-     * @throws IOException if the operation fails with this exception
+-     * @throws IllegalArgumentException if the following check fails: Schema file must contain a non-empty schema.
++     * Reads and trims only the first UTF-8 line, validating that it contains at least one character and uses only zero, one and #.
++     * @param path schema input path
++     * @return parsed locus array
++     * @throws IOException if the input cannot be read
++     * @throws IllegalArgumentException if the schema is empty or malformed
+      */
+     private char[] loadSchema(Path path) throws IOException {
+         try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+@@ -103,9 +102,8 @@
+     }
+ 
+     /**
+-     * Initialize output.
+-     * 
+-     * @throws IOException if the operation fails with this exception
++     * Creates output parents if necessary and writes the schema and column headings, truncating previous contents.
++     * @throws IOException if directories or report cannot be created or written
+      */
+     private void initializeOutput() throws IOException {
+         Path parent = outputFile.getParent();
+@@ -122,12 +120,12 @@
+     }
+ 
+     /**
+-     * Analyze.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @param generation the generation supplied to this operation
+-     * @throws IOException if the operation fails with this exception
+-     * @throws IllegalArgumentException if the following check fails: Generation must be non-negative and strictly increasing.
++     * Appends a row for a nonempty population at a strictly increasing nonnegative generation. Computes count by matching fixed loci, relative weights as worstFitness minus cached selection fitness, expected count as population size times schema relative weight divided by total relative weight (or observed count if total weight is zero), and average matched selection fitness (NaN if no matches). PopAve is the mean relative weight, not the mean raw objective. Incr is the ratio to the most recent positive count, or one for the first positive count and zero before any positive count. State is advanced before the row is written, so I/O failure is not transactional.
++     * @param population packed members with matching logical length and finite selection fitness no greater than the bound
++     * @param generation nonnegative strictly increasing observation index
++     * @throws NullPointerException if population or a member is null
++     * @throws IllegalArgumentException if generation, population shape or fitness is invalid
++     * @throws IOException if appending the report fails
+      */
+     public void analyze(Population population, int generation) throws IOException {
+         Objects.requireNonNull(population, "Population must not be null.");
+@@ -191,9 +189,8 @@
+     }
+ 
+     /**
+-     * Returns output file. The implementation returns {@code outputFile}.
+-     * 
+-     * @return {@code outputFile}
++     * Returns the normalized absolute report path.
++     * @return output file path
+      */
+     public Path getOutputFile() {
+         return outputFile;
+--- a/src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java
++++ b/src/main/java/com/rafaelgpq/jsga/analysis/ConvergenceChecker.java
+@@ -7,64 +7,64 @@
+ import static com.rafaelgpq.jsga.util.MeasureUtils.calculateSigma;
+ 
+ /**
+- * Evaluates the configured convergence condition for a packed population using its measured statistics.
++ * Measures fixed and near-fixed binary loci and tracks best-fitness stagnation for the packed minimization path. Genotypic convergence statistics and the fitness-stagnation stopping condition are distinct; neither establishes discovery of a global optimum.
+  */
+ public class ConvergenceChecker {
+ 
+     /**
+-     * The gene length state used by {@code ConvergenceChecker}.
++     * Configured logical bits per individual.
+      */
+     private final int geneLength;
+     /**
+-     * The few threshold state used by {@code ConvergenceChecker}.
++     * Maximum count of the rarer allele for a locus to qualify as near-fixed.
+      */
+     private final int fewThreshold;
+     /**
+-     * The enabled state used by {@code ConvergenceChecker}.
++     * Enables population analysis and stagnation checking.
+      */
+     private final boolean enabled;
+     /**
+-     * The min generations before check state used by {@code ConvergenceChecker}.
++     * Earliest generation index eligible for stagnation checks.
+      */
+     private final int minGenerationsBeforeCheck;
+     /**
+-     * The convergence threshold state used by {@code ConvergenceChecker}.
++     * Absolute fitness-difference tolerance for stagnation.
+      */
+     private final double convergenceThreshold;
+     /**
+-     * The max consecutive stagnant generations state used by {@code ConvergenceChecker}.
++     * Number of consecutive qualifying stagnant checks required to report convergence; zero disables this stop.
+      */
+     private final int maxConsecutiveStagnantGenerations;
+ 
+     /**
+-     * The lost bits state used by {@code ConvergenceChecker}.
++     * Number of loci with only one observed allele in the last analysis.
+      */
+     private int lostBits;
+     /**
+-     * The converged bits state used by {@code ConvergenceChecker}.
++     * Number of loci whose minor allele count is at most the configured threshold.
+      */
+     private int convergedBits;
+     /**
+-     * The bias state used by {@code ConvergenceChecker}.
++     * Mean majority-allele frequency across logical loci; zero when analysis is disabled or empty.
+      */
+     private double bias;
+ 
+     /**
+-     * Stores last best fitness, initialized to {@code Double.NEGATIVE_INFINITY}.
++     * Reference best value for the stagnation comparison, initialized to negative infinity so the first finite eligible check sets it.
+      */
+     private double lastBestFitness = Double.NEGATIVE_INFINITY;
+     /**
+-     * Stores stagnant generations, initialized to {@code 0}.
++     * Consecutive eligible checks within tolerance of the reference best fitness.
+      */
+     private int stagnantGenerations = 0;
+ 
+     /**
+-     * Constructs {@code ConvergenceChecker} from {@code geneLength}, {@code fewThreshold}, {@code enabled}, {@code minGenerationsBeforeCheck}.
+-     * 
+-     * @param geneLength the gene length supplied to this operation
+-     * @param fewThreshold the few threshold supplied to this operation
+-     * @param enabled the enabled supplied to this operation
+-     * @param minGenerationsBeforeCheck the min generations before check supplied to this operation
++     * Constructs a checker using the constants for default fitness tolerance and maximum stagnant checks.
++     * @param geneLength positive logical genome length
++     * @param fewThreshold nonnegative minor-allele count threshold
++     * @param enabled whether to enable analysis and stopping
++     * @param minGenerationsBeforeCheck nonnegative earliest eligible generation
++     * @throws IllegalArgumentException if lengths or thresholds are invalid
+      */
+     public ConvergenceChecker(int geneLength, int fewThreshold, boolean enabled, int minGenerationsBeforeCheck) {
+         this(geneLength, fewThreshold, enabled, minGenerationsBeforeCheck,
+@@ -72,15 +72,14 @@
+     }
+ 
+     /**
+-     * Constructs {@code ConvergenceChecker} from {@code geneLength}, {@code fewThreshold}, {@code enabled}, {@code minGenerationsBeforeCheck}, {@code convergenceThreshold}, {@code maxConsecutiveStagnantGenerations}. Stores {@code geneLength}, {@code fewThreshold}, {@code enabled}, {@code minGenerationsBeforeCheck}, {@code convergenceThreshold}, {@code maxConsecutiveStagnantGenerations}.
+-     * 
+-     * @param geneLength the gene length supplied to this operation
+-     * @param fewThreshold the few threshold supplied to this operation
+-     * @param enabled the enabled supplied to this operation
+-     * @param minGenerationsBeforeCheck the min generations before check supplied to this operation
+-     * @param convergenceThreshold the convergence threshold supplied to this operation
+-     * @param maxConsecutiveStagnantGenerations the max consecutive stagnant generations supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Gene length must be greater than zero.
++     * Constructs a checker with explicit genotype and fitness-stagnation settings.
++     * @param geneLength positive logical genome length
++     * @param fewThreshold nonnegative minor-allele count threshold
++     * @param enabled whether to enable analysis and stopping
++     * @param minGenerationsBeforeCheck nonnegative earliest eligible generation
++     * @param convergenceThreshold finite nonnegative absolute fitness tolerance
++     * @param maxConsecutiveStagnantGenerations nonnegative consecutive-check threshold (zero disables stop)
++     * @throws IllegalArgumentException if any numeric argument is outside its allowed domain
+      */
+     public ConvergenceChecker(int geneLength, int fewThreshold, boolean enabled, int minGenerationsBeforeCheck,
+                               double convergenceThreshold, int maxConsecutiveStagnantGenerations) {
+@@ -108,10 +107,9 @@
+     }
+ 
+     /**
+-     * Analyze.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Population must not be null.
++     * Resets and recomputes locus statistics from the current population without invoking the objective. Counts fixed loci, loci with minor-allele count at most fewThreshold, and mean majority-allele frequency. Disabled analysis and empty populations leave all three statistics zero.
++     * @param population packed members with the configured logical length
++     * @throws IllegalArgumentException if population is null or an analyzed member has invalid genome shape
+      */
+     public void analyze(Population population) {
+         if (population == null) {
+@@ -148,12 +146,11 @@
+     }
+ 
+     /**
+-     * Has converged.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @param generation the generation supplied to this operation
+-     * @return true if the tested condition holds; otherwise false
+-     * @throws IllegalArgumentException if the following check fails: Generation must not be negative.
++     * Checks fitness stagnation only when enabled, at or after the minimum generation, with a nonzero consecutive-check threshold and nonempty population. Recomputes locus statistics, validates finite cached selection fitness and compares minimum fitness to the stored reference. A difference within tolerance increments the counter without moving the reference; a larger difference resets the counter and reference. The return value depends on the counter, not on the locus counts.
++     * @param population packed population at the observation boundary
++     * @param generation nonnegative generation index
++     * @return true when the stagnant-check threshold is reached
++     * @throws IllegalArgumentException if generation is negative or an eligible population is null or invalid
+      */
+     public boolean hasConverged(Population population, int generation) {
+         if (generation < 0) {
+@@ -190,39 +187,34 @@
+     }
+ 
+     /**
+-     * Returns lost bits. The implementation returns {@code lostBits}.
+-     * 
+-     * @return {@code lostBits}
++     * Returns the last number of fully fixed loci.
++     * @return count of lost loci
+      */
+     public int getLostBits() { return lostBits; }
+     /**
+-     * Returns converged bits. The implementation returns {@code convergedBits}.
+-     * 
+-     * @return {@code convergedBits}
++     * Returns the last number of loci at or beyond the configured near-fixation threshold.
++     * @return count of near-fixed loci
+      */
+     public int getConvergedBits() { return convergedBits; }
+     /**
+-     * Returns bias. The implementation returns {@code bias}.
+-     * 
+-     * @return {@code bias}
++     * Returns the last mean majority-allele frequency; zero before active nonempty analysis.
++     * @return mean locus bias
+      */
+     public double getBias() { return bias; }
+ 
+     /**
+-     * Is bias exceeded. The implementation returns {@code Constants.BIAS_CHECK_ENABLED && calculateGeneticBias(population) > Constants.DEFAULT_MAXBIAS}.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @return true if the tested condition holds; otherwise false
++     * Checks the separate global bias flag and threshold using MeasureUtils, not this object's stagnation configuration.
++     * @param population population to measure if the global flag is enabled
++     * @return true when the global check is enabled and calculated genetic bias exceeds its threshold
+      */
+     public boolean isBiasExceeded(Population population) {
+         return Constants.BIAS_CHECK_ENABLED && calculateGeneticBias(population) > Constants.DEFAULT_MAXBIAS;
+     }
+ 
+     /**
+-     * Is sigma too low. The implementation returns {@code Constants.SIGMA_CHECK_ENABLED && calculateSigma(population) < Constants.DEFAULT_SIGMA_FACTOR}.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @return true if the tested condition holds; otherwise false
++     * Checks the separate global sigma flag and threshold using MeasureUtils.
++     * @param population population to measure if the global flag is enabled
++     * @return true when the global check is enabled and calculated sigma is below its threshold
+      */
+     public boolean isSigmaTooLow(Population population) {
+         return Constants.SIGMA_CHECK_ENABLED && calculateSigma(population) < Constants.DEFAULT_SIGMA_FACTOR;
+--- a/src/main/java/com/rafaelgpq/jsga/elitism/ElitismHandler.java
++++ b/src/main/java/com/rafaelgpq/jsga/elitism/ElitismHandler.java
+@@ -10,39 +10,37 @@
+ import java.util.stream.IntStream;
+ 
+ /**
+- * Ensures the best individual survives into the new generation.
++ * Preserves a previous generation's minimum-fitness elite in the next packed population. Uses cached selection-facing fitness and full packed-genome equality. Assumes supplied fitness values are valid; this handler does not reevaluate the elite.
+  */
+ public class ElitismHandler {
+ 
+     /**
+-     * The enabled state used by {@code ElitismHandler}.
++     * Whether elite preservation is enabled.
+      */
+     private final boolean enabled;
+ 
+     /**
+-     * Constructs {@code ElitismHandler} from {@code enabled}. Stores {@code enabled}.
+-     * 
+-     * @param enabled the enabled supplied to this operation
++     * Constructs a handler with the chosen policy flag.
++     * @param enabled true to preserve the previous elite
+      */
+     public ElitismHandler(boolean enabled) {
+         this.enabled = enabled;
+     }
+ 
+     /**
+-     * Is enabled. The implementation returns {@code enabled}.
+-     * 
+-     * @return {@code enabled}
++     * Reports whether the handler is active.
++     * @return configured policy flag
+      */
+     public boolean isEnabled() {
+         return enabled;
+     }
+ 
+     /**
+-     * Apply.
+-     * 
+-     * @param oldPopulation the old population supplied to this operation
+-     * @param newPopulation the new population supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Elitism requires non-empty old and new populations.
++     * When enabled, locates the previous minimum-fitness member. If the first matching packed genome is already present, replaces it only if its cached selection fitness is worse. Otherwise inserts an elite copy in a maximum-fitness slot. Disabled calls return immediately even for null populations.
++     * @param oldPopulation previous nonempty population
++     * @param newPopulation next nonempty population, modified in place when necessary
++     * @throws NullPointerException if an enabled call receives a null population
++     * @throws IllegalArgumentException if an enabled call receives an empty population
+      */
+     public void apply(Population oldPopulation, Population newPopulation) {
+         if (!enabled) return;
+@@ -78,10 +76,9 @@
+     }
+ 
+     /**
+-     * Copy elite. The implementation returns {@code eliteCopy}.
+-     * 
+-     * @param elite the elite supplied to this operation
+-     * @return {@code eliteCopy}
++     * Copies the elite and detaches its packed genome; explicitly marks the copy as already evaluated.
++     * @param elite previous member with valid cached fitness
++     * @return elite copy for insertion into the next population
+      */
+     private Individual copyElite(Individual elite) {
+         Individual eliteCopy = elite.clone();
+--- a/src/test/java/com/rafaelgpq/jsga/elitism/ElitismHandlerTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/elitism/ElitismHandlerTest.java
+@@ -11,13 +11,13 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for elitism handler. The test methods specify the expected behavior and failure cases.
++ * Regression checks for minimization-based elite preservation, duplicate-genome handling and disabled behavior.
+  */
+ @ResourceLock(Resources.SYSTEM_OUT)
+ class ElitismHandlerTest {
+ 
+     /**
+-     * Verifies that preserves lowest fitness individual regardless of its position and replaces worst child. The assertions below define the regression oracle.
++     * Uses parent fitnesses 10 and -3 and child fitnesses -1 and 7. Checks that the worst child receives the genome and fitness of the second parent as a distinct, clean individual.
+      */
+     @Test
+     void preservesLowestFitnessIndividualRegardlessOfItsPositionAndReplacesWorstChild() {
+@@ -37,7 +37,7 @@
+     }
+ 
+     /**
+-     * Verifies that does not replace existing elite or modify population when disabled. The assertions below define the regression oracle.
++     * Checks a matching elite with equal fitness retains the expected fitness and that a disabled handler leaves an unrelated child's genome and fitness unchanged.
+      */
+     @Test
+     void doesNotReplaceExistingEliteOrModifyPopulationWhenDisabled() {
+@@ -56,7 +56,7 @@
+     }
+ 
+     /**
+-     * Verifies that restores elite fitness when matching genome has worse adjusted fitness. The assertions below define the regression oracle.
++     * Supplies the elite genome with worse cached fitness in the child and checks that the old elite value is restored using a distinct individual.
+      */
+     @Test
+     void restoresEliteFitnessWhenMatchingGenomeHasWorseAdjustedFitness() {
+@@ -73,7 +73,7 @@
+     }
+ 
+     /**
+-     * Verifies that rejects null and empty populations when enabled. The assertions below define the regression oracle.
++     * Checks that enabled handling rejects null old and empty old or new populations; verifies disabled handling accepts null arguments without error.
+      */
+     @Test
+     void rejectsNullAndEmptyPopulationsWhenEnabled() {
+@@ -89,11 +89,10 @@
+     }
+ 
+     /**
+-     * Updates individual.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @param gene the gene supplied to this operation
+-     * @param fitness the fitness supplied to this operation
++     * Configures a fixture member with one packed byte, cached selection fitness, and a clean evaluation flag.
++     * @param individual fixture member
++     * @param gene byte value
++     * @param fitness cached selection fitness
+      */
+     private static void setIndividual(Individual individual, int gene, double fitness) {
+         individual.setGene(new byte[]{(byte) gene});
+--- a/src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/schema/SchemaAnalyzerTest.java
+@@ -15,20 +15,19 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for schema analyzer. The test methods specify the expected behavior and failure cases.
++ * Regression checks for schema parsing, report generation, input preservation, match-count edge cases and validation.
+  */
+ class SchemaAnalyzerTest {
+ 
+     /**
+-     * The temp dir state used by {@code SchemaAnalyzerTest}.
++     * JUnit-managed directory isolating input schemas and generated reports for each test.
+      */
+     @TempDir
+     Path tempDir;
+ 
+     /**
+-     * Verifies that analyzes schema counts and does not overwrite the input schema. The assertions below define the regression oracle.
+-     * 
+-     * @throws IOException if the operation fails with this exception
++     * Writes schema 1#0 and analyzes three three-bit individuals. Checks the schema input remains unchanged, the output has a header plus one data row and the row contains the expected generation and count text.
++     * @throws IOException if fixture files cannot be read or written
+      */
+     @Test
+     void analyzesSchemaCountsAndDoesNotOverwriteTheInputSchema() throws IOException {
+@@ -50,9 +49,8 @@
+     }
+ 
+     /**
+-     * Verifies that emits zero match rows and uses the explicit output path. The assertions below define the regression oracle.
+-     * 
+-     * @throws IOException if the operation fails with this exception
++     * Uses an explicit output file and two generations with no matches for schema 11##. Checks header and row count plus generation and zero-count text.
++     * @throws IOException if fixture I/O fails
+      */
+     @Test
+     void emitsZeroMatchRowsAndUsesTheExplicitOutputPath() throws IOException {
+@@ -71,9 +69,8 @@
+     }
+ 
+     /**
+-     * Verifies that rejects invalid schema files fitness and population shapes. The assertions below define the regression oracle.
+-     * 
+-     * @throws IOException if the operation fails with this exception
++     * Exercises blank and invalid schemas, nonfinite fitness bounds, equal input/output paths, empty populations, fitness exceeding the bound, NaN fitness, mismatched lengths, null members and malformed storage. Checks exception categories and diagnostics.
++     * @throws IOException if fixture I/O fails
+      */
+     @Test
+     void rejectsInvalidSchemaFilesFitnessAndPopulationShapes() throws IOException {
+@@ -124,9 +121,8 @@
+     }
+ 
+     /**
+-     * Verifies that requires strictly increasing generation numbers. The assertions below define the regression oracle.
+-     * 
+-     * @throws IOException if the operation fails with this exception
++     * Records generation one and checks duplicate generation one and negative generation minus one are rejected.
++     * @throws IOException if fixture I/O fails
+      */
+     @Test
+     void requiresStrictlyIncreasingGenerationNumbers() throws IOException {
+@@ -145,9 +141,8 @@
+     }
+ 
+     /**
+-     * Verifies that first observed schema count has unit increment even after empty generations. The assertions below define the regression oracle.
+-     * 
+-     * @throws IOException if the operation fails with this exception
++     * Records a zero-match generation followed by a matching generation and checks report text includes zero and unit increment values.
++     * @throws IOException if fixture I/O fails
+      */
+     @Test
+     void firstObservedSchemaCountHasUnitIncrementEvenAfterEmptyGenerations() throws IOException {
+@@ -163,9 +158,8 @@
+     }
+ 
+     /**
+-     * Verifies that expected count falls back to observed count when all fitness matches worst value. The assertions below define the regression oracle.
+-     * 
+-     * @throws IOException if the operation fails with this exception
++     * Uses one matching and one nonmatching member whose fitness equals the worst reference, leaving total relative weight zero. Checks output text for count one and a unit-formatted value.
++     * @throws IOException if fixture I/O fails
+      */
+     @Test
+     void expectedCountFallsBackToObservedCountWhenAllFitnessMatchesWorstValue() throws IOException {
+@@ -180,21 +174,19 @@
+     }
+ 
+     /**
+-     * Population. The implementation returns {@code populationOfLength(8, genesAndFitnesses)}.
+-     * 
+-     * @param genesAndFitnesses the genes and fitnesses supplied to this operation
+-     * @return {@code populationOfLength(8, genesAndFitnesses)}
++     * Builds an eight-bit fixture population from alternating byte arrays and double fitness values.
++     * @param genesAndFitnesses alternating packed arrays and cached selection fitness values
++     * @return allocated fixture population
+      */
+     private static Population population(Object... genesAndFitnesses) {
+         return populationOfLength(8, genesAndFitnesses);
+     }
+ 
+     /**
+-     * Population of length. The implementation returns {@code population}.
+-     * 
+-     * @param geneLength the gene length supplied to this operation
+-     * @param genesAndFitnesses the genes and fitnesses supplied to this operation
+-     * @return {@code population}
++     * Allocates one member per array/fitness pair, installs its genome and selection fitness and marks it clean.
++     * @param geneLength common logical genome length
++     * @param genesAndFitnesses alternating packed arrays and double fitness values
++     * @return populated fixture
+      */
+     private static Population populationOfLength(int geneLength, Object... genesAndFitnesses) {
+         Population population = PopulationFactory.create(genesAndFitnesses.length / 2, geneLength);

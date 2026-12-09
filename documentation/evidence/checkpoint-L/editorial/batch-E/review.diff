@@ -1,0 +1,986 @@
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/crossover/Crossover.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/crossover/Crossover.java
+@@ -3,16 +3,15 @@
+ import com.rafaelgpq.jsga.model.Individual;
+ 
+ /**
+- * Contract for packed-binary recombination of parent genomes.
++ * Packed-binary recombination contract. Implementations operate on two compatible logical bit sequences and return two offspring without changing the parents. The packed operators canonicalize unused padding and retain evaluation state only when appropriate. This is distinct from the generic permutation crossover interface.
+  */
+ @FunctionalInterface
+ public interface Crossover {
+     /**
+-     * Creates two offspring without modifying either parent.
+-     
+-     * @param parent1 the parent1 supplied to this operation
+-     * @param parent2 the parent2 supplied to this operation
+-     * @return the result of this operation
++     * Produces two offspring from compatible parental genomes without modifying either input. Individual implementations specify cut selection and random draws; crossover probability gating is outside this interface.
++     * @param parent1 first parent
++     * @param parent2 second parent
++     * @return two offspring in parental order
+      */
+     Individual[] crossover(Individual parent1, Individual parent2);
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/crossover/CrossoverFactory.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/crossover/CrossoverFactory.java
+@@ -7,16 +7,17 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Resolves the configured packed-binary crossover implementation.
++ * Maps packed-binary crossover names to one-point, two-point or uniform operators. Normalizes names with a locale-independent lowercase conversion. Constructors do not consume random draws; each resulting operator defines its own draw schedule.
+  */
+ public class CrossoverFactory {
+ 
+     /**
+-     * Creates operators that resolve the legacy global generator when crossover runs.
+-     
+-     * @param crossoverType the crossover type supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @return the result of this operation
++     * Selects a legacy operator whose random source is resolved at execution time.
++     * @param crossoverType onepoint, twopoint or uniform (case-insensitive, surrounding whitespace ignored)
++     * @param geneLength positive logical chromosome length
++     * @return configured crossover
++     * @throws NullPointerException if crossoverType is null
++     * @throws IllegalArgumentException for nonpositive length or unknown type
+      */
+     public static Crossover create(String crossoverType, int geneLength) {
+         GeneticOperatorSupport.requireGeneLength(geneLength);
+@@ -33,12 +34,13 @@
+     }
+ 
+     /**
+-     * Creates operators that draw exclusively from the supplied generator.
+-     
+-     * @param crossoverType the crossover type supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * Selects an operator that uses the supplied generator rather than the global random stream.
++     * @param crossoverType onepoint, twopoint or uniform
++     * @param geneLength positive logical bit count
++     * @param random nonnull caller-owned generator
++     * @return configured crossover
++     * @throws NullPointerException if random or crossoverType is null
++     * @throws IllegalArgumentException for nonpositive length or unknown type
+      */
+     public static Crossover create(String crossoverType, int geneLength, RandomGenerator random) {
+         Objects.requireNonNull(random, "Random generator must not be null.");
+@@ -56,10 +58,10 @@
+     }
+ 
+     /**
+-     * Normalize type.
+-     * 
+-     * @param crossoverType the crossover type supplied to this operation
+-     * @return the result of this operation
++     * Trims surrounding whitespace and lowercases using Locale.ROOT, avoiding locale-specific name interpretation.
++     * @param crossoverType requested nonnull name
++     * @return normalized lookup key
++     * @throws NullPointerException if the name is null
+      */
+     private static String normalizeType(String crossoverType) {
+         return Objects.requireNonNull(crossoverType, "Crossover type must not be null.")
+@@ -67,10 +69,9 @@
+     }
+ 
+     /**
+-     * Unsupported type.
+-     * 
+-     * @param crossoverType the crossover type supplied to this operation
+-     * @return the result of this operation
++     * Creates a diagnostic exception retaining the original spelling of the unsupported name.
++     * @param crossoverType original requested name
++     * @return exception for the caller to throw
+      */
+     private static IllegalArgumentException unsupportedType(String crossoverType) {
+         return new IllegalArgumentException("Unsupported crossover type: '" + crossoverType + "'.");
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossover.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossover.java
+@@ -9,24 +9,23 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Recombines packed genomes at one crossover boundary.
++ * Exchanges the suffix of two packed genomes at one interior cut. For N greater than one the cut is uniform over 1 through N-1; a singleton has no interior cut and consumes no draws.
+  */
+ public class OnePointCrossover implements Crossover {
+ 
+     /**
+-     * The chromosome length state used by {@code OnePointCrossover}.
++     * Number of logical loci; unused high bits in the last storage byte are excluded.
+      */
+     private final int chromosomeLength;
+     /**
+-     * The random source state used by {@code OnePointCrossover}.
++     * Supplier that resolves the global generator at execution time or returns the injected fixed generator.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+ 
+     /**
+-     * Uses the legacy global generator, resolved each time crossover runs so that
+-     * later seeding or restoration of RandomUtils is respected.
+-     
+-     * @param chromosomeLength the chromosome length supplied to this operation
++     * Constructs a legacy operator without drawing randomness. Later reseeding or restoration of RandomUtils is reflected in subsequent calls.
++     * @param chromosomeLength positive logical chromosome length
++     * @throws IllegalArgumentException if length is nonpositive
+      */
+     public OnePointCrossover(int chromosomeLength) {
+         this.chromosomeLength = GeneticOperatorSupport.requireGeneLength(chromosomeLength);
+@@ -34,10 +33,11 @@
+     }
+ 
+     /**
+-     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+-     
+-     * @param chromosomeLength the chromosome length supplied to this operation
+-     * @param random random source supplied by the caller
++     * Constructs an operator bound to the supplied generator without drawing randomness.
++     * @param chromosomeLength positive logical chromosome length
++     * @param random nonnull caller-owned generator
++     * @throws NullPointerException if random is null
++     * @throws IllegalArgumentException if length is nonpositive
+      */
+     public OnePointCrossover(int chromosomeLength, RandomGenerator random) {
+         RandomGenerator fixed = Objects.requireNonNull(random, "Random generator must not be null.");
+@@ -46,11 +46,12 @@
+     }
+ 
+     /**
+-     * Crossover.
+-     * 
+-     * @param parent1 the parent1 supplied to this operation
+-     * @param parent2 the parent2 supplied to this operation
+-     * @return the result of this operation
++     * Copies and validates both parents before drawing one bounded integer when N exceeds one. Exchanges bits at and after the cut through N-1. A singleton receives detached canonical copies without draws. Children inherit their corresponding parent state but require evaluation if the bytes changed or the parent was already dirty.
++     * @param parent1 first compatible packed parent
++     * @param parent2 second compatible packed parent
++     * @return two detached offspring in parent order
++     * @throws NullPointerException if a parent is null
++     * @throws IllegalArgumentException if logical length or packed storage is invalid
+      */
+     @Override
+     public Individual[] crossover(Individual parent1, Individual parent2) {
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossover.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/crossover/TwoPointCrossover.java
+@@ -9,23 +9,23 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Recombines packed genomes using two crossover boundaries.
++ * Exchanges a nonempty half-open interval between two distinct boundaries drawn from 0 through N, allowing a full-genome exchange. Two bounded integer calls select distinct boundaries without rejection sampling.
+  */
+ public class TwoPointCrossover implements Crossover {
+ 
+     /**
+-     * The chromosome length state used by {@code TwoPointCrossover}.
++     * Number of logical loci; unused high bits in the last storage byte are excluded.
+      */
+     private final int chromosomeLength;
+     /**
+-     * The random source state used by {@code TwoPointCrossover}.
++     * Supplier that resolves the global generator at execution time or returns the injected fixed generator.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+ 
+     /**
+-     * Uses the legacy global generator, resolved each time crossover runs.
+-     
+-     * @param chromosomeLength the chromosome length supplied to this operation
++     * Constructs a legacy operator without drawing randomness. Later reseeding or restoration of RandomUtils is reflected in subsequent calls.
++     * @param chromosomeLength positive logical chromosome length
++     * @throws IllegalArgumentException if length is nonpositive
+      */
+     public TwoPointCrossover(int chromosomeLength) {
+         this.chromosomeLength = GeneticOperatorSupport.requireGeneLength(chromosomeLength);
+@@ -33,10 +33,11 @@
+     }
+ 
+     /**
+-     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+-     
+-     * @param chromosomeLength the chromosome length supplied to this operation
+-     * @param random random source supplied by the caller
++     * Constructs an operator bound to the supplied generator without drawing randomness.
++     * @param chromosomeLength positive logical chromosome length
++     * @param random nonnull caller-owned generator
++     * @throws NullPointerException if random is null
++     * @throws IllegalArgumentException if length is nonpositive
+      */
+     public TwoPointCrossover(int chromosomeLength, RandomGenerator random) {
+         RandomGenerator fixed = Objects.requireNonNull(random, "Random generator must not be null.");
+@@ -45,11 +46,12 @@
+     }
+ 
+     /**
+-     * Crossover.
+-     * 
+-     * @param p1 the p1 supplied to this operation
+-     * @param p2 the p2 supplied to this operation
+-     * @return the result of this operation
++     * Copies and validates both parents, draws bounds N+1 and N, skips the first selected boundary in the second draw, sorts boundaries and swaps the half-open interval. Even N=1 consumes two draws. Offspring are detached and evaluation flags reflect changed bytes or dirty parents.
++     * @param p1 first compatible packed parent
++     * @param p2 second compatible packed parent
++     * @return two detached offspring in parent order
++     * @throws NullPointerException if a parent is null
++     * @throws IllegalArgumentException if logical length or packed storage is invalid
+      */
+     @Override
+     public Individual[] crossover(Individual p1, Individual p2) {
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossover.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossover.java
+@@ -9,23 +9,23 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Combines packed parental genomes using locus-level random choices.
++ * Exchanges each logical locus independently when its uniform draw is strictly below 0.5. Draw count equals logical length even for identical parents; padding is excluded.
+  */
+ public class UniformCrossover implements Crossover {
+ 
+     /**
+-     * The chromosome length state used by {@code UniformCrossover}.
++     * Number of logical loci; unused high bits in the last storage byte are excluded.
+      */
+     private final int chromosomeLength;
+     /**
+-     * The random source state used by {@code UniformCrossover}.
++     * Supplier that resolves the global generator at execution time or returns the injected fixed generator.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+ 
+     /**
+-     * Uses the legacy global generator, resolved each time crossover runs.
+-     
+-     * @param chromosomeLength the chromosome length supplied to this operation
++     * Constructs a legacy operator without drawing randomness. Later reseeding or restoration of RandomUtils is reflected in subsequent calls.
++     * @param chromosomeLength positive logical chromosome length
++     * @throws IllegalArgumentException if length is nonpositive
+      */
+     public UniformCrossover(int chromosomeLength) {
+         this.chromosomeLength = GeneticOperatorSupport.requireGeneLength(chromosomeLength);
+@@ -33,10 +33,11 @@
+     }
+ 
+     /**
+-     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+-     
+-     * @param chromosomeLength the chromosome length supplied to this operation
+-     * @param random random source supplied by the caller
++     * Constructs an operator bound to the supplied generator without drawing randomness.
++     * @param chromosomeLength positive logical chromosome length
++     * @param random nonnull caller-owned generator
++     * @throws NullPointerException if random is null
++     * @throws IllegalArgumentException if length is nonpositive
+      */
+     public UniformCrossover(int chromosomeLength, RandomGenerator random) {
+         RandomGenerator fixed = Objects.requireNonNull(random, "Random generator must not be null.");
+@@ -45,11 +46,12 @@
+     }
+ 
+     /**
+-     * Crossover.
+-     * 
+-     * @param p1 the p1 supplied to this operation
+-     * @param p2 the p2 supplied to this operation
+-     * @return the result of this operation
++     * Copies and validates both parents before taking exactly N double draws in locus order. Exchanges differing bits only on draws below 0.5; equality retains the original bit. Returns detached canonical offspring and preserves clean evaluation flags only if the full bytes remain unchanged.
++     * @param p1 first compatible packed parent
++     * @param p2 second compatible packed parent
++     * @return two detached offspring in parent order
++     * @throws NullPointerException if a parent is null
++     * @throws IllegalArgumentException if logical length or packed storage is invalid
+      */
+     @Override
+     public Individual[] crossover(Individual p1, Individual p2) {
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/mutation/Mutation.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/mutation/Mutation.java
+@@ -3,15 +3,14 @@
+ import com.rafaelgpq.jsga.model.Individual;
+ 
+ /**
+- * Contract for mutating a packed-binary individual.
++ * Contract for packed-genome variation. Operators produce a separate offspring; rate interpretation and draw schedule depend on the implementation. The built-in operators exclude padding loci and use dirty flags to indicate when cached fitness cannot be reused.
+  */
+ @FunctionalInterface
+ public interface Mutation {
+     /**
+-     * Creates an offspring without modifying the input individual.
+-     
+-     * @param individual the individual supplied to this operation
+-     * @return the result of this operation
++     * Produces an offspring without modifying the source individual. An unchanged genome may retain its cached evaluation state; the concrete policy specifies how it uses randomness.
++     * @param individual source candidate
++     * @return resulting offspring
+      */
+     Individual mutate(Individual individual);
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactory.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactory.java
+@@ -7,18 +7,19 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Resolves the configured packed-binary mutation implementation.
++ * Maps normalized packed-binary mutation names to bitflip, swap, gaussian or adaptivebitflip. Validates probability and logical length before constructing an operator. The adaptive flag is used only by adaptivebitflip; the rate is not interpreted identically by every policy.
+  */
+ public class MutationFactory {
+ 
+     /**
+-     * Creates operators that resolve the legacy global generator when mutation runs.
+-     
+-     * @param mutationType the mutation type supplied to this operation
+-     * @param mutationRate the mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param adaptive the adaptive supplied to this operation
+-     * @return the result of this operation
++     * Constructs a legacy mutation policy that resolves the current global RNG when executed.
++     * @param mutationType bitflip, swap, gaussian or adaptivebitflip
++     * @param mutationRate finite base probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @param adaptive whether adaptivebitflip samples an adjusted rate
++     * @return configured mutation
++     * @throws NullPointerException if type is null
++     * @throws IllegalArgumentException if rate, length or type is invalid
+      */
+     public static Mutation create(String mutationType, double mutationRate, int geneLength, boolean adaptive) {
+         GeneticOperatorSupport.requireProbability("Mutation rate", mutationRate);
+@@ -38,14 +39,15 @@
+     }
+ 
+     /**
+-     * Creates operators that draw exclusively from the supplied generator.
+-     
+-     * @param mutationType the mutation type supplied to this operation
+-     * @param mutationRate the mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param adaptive the adaptive supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * Constructs a mutation policy bound to a caller-supplied RNG.
++     * @param mutationType supported mutation name
++     * @param mutationRate finite base probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @param adaptive whether adaptivebitflip samples an adjusted rate
++     * @param random nonnull caller-owned generator
++     * @return configured mutation
++     * @throws NullPointerException if random or type is null
++     * @throws IllegalArgumentException if rate, length or type is invalid
+      */
+     public static Mutation create(String mutationType, double mutationRate, int geneLength,
+                                   boolean adaptive, RandomGenerator random) {
+@@ -67,10 +69,10 @@
+     }
+ 
+     /**
+-     * Normalize type.
+-     * 
+-     * @param mutationType the mutation type supplied to this operation
+-     * @return the result of this operation
++     * Normalizes the requested name by trimming and locale-independent lowercasing.
++     * @param mutationType nonnull requested name
++     * @return normalized key
++     * @throws NullPointerException if type is null
+      */
+     private static String normalizeType(String mutationType) {
+         return Objects.requireNonNull(mutationType, "Mutation type must not be null.")
+@@ -78,10 +80,9 @@
+     }
+ 
+     /**
+-     * Unsupported type.
+-     * 
+-     * @param mutationType the mutation type supplied to this operation
+-     * @return the result of this operation
++     * Constructs an exception preserving the original unsupported name.
++     * @param mutationType original requested name
++     * @return exception for the caller to throw
+      */
+     private static IllegalArgumentException unsupportedType(String mutationType) {
+         return new IllegalArgumentException("Unsupported mutation type: '" + mutationType + "'.");
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/mutation/BitFlipMutation.java
+@@ -9,27 +9,27 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Mutates packed genomes by flipping selected logical bits.
++ * Independent per-locus Bernoulli mutation on packed binary genomes. With rate p greater than zero, N uniform draws are consumed; zero rate takes no draws.
+  */
+ public class BitFlipMutation implements Mutation {
+     /**
+-     * The mutation rate state used by {@code BitFlipMutation}.
++     * Probability of flipping each logical bit.
+      */
+     private final double mutationRate;
+     /**
+-     * The gene length state used by {@code BitFlipMutation}.
++     * Number of logical bits, excluding storage padding.
+      */
+     private final int geneLength;
+     /**
+-     * The random source state used by {@code BitFlipMutation}.
++     * Supplier for the current legacy generator or a fixed injected generator.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+ 
+     /**
+-     * Uses the legacy global generator, resolved each time mutation runs.
+-     
+-     * @param mutationRate the mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
++     * Creates the legacy operator, which resolves the global RNG when mutation executes.
++     * @param mutationRate finite probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @throws IllegalArgumentException for invalid rate or length
+      */
+     public BitFlipMutation(double mutationRate, int geneLength) {
+         this.mutationRate = GeneticOperatorSupport.requireProbability("Mutation rate", mutationRate);
+@@ -38,11 +38,12 @@
+     }
+ 
+     /**
+-     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+-     
+-     * @param mutationRate the mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param random random source supplied by the caller
++     * Creates an operator with a fixed injected RNG; does not consume draws during construction.
++     * @param mutationRate finite probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @param random nonnull caller-owned generator
++     * @throws NullPointerException if random is null
++     * @throws IllegalArgumentException for invalid rate or length
+      */
+     public BitFlipMutation(double mutationRate, int geneLength, RandomGenerator random) {
+         RandomGenerator fixed = Objects.requireNonNull(random, "Random generator must not be null.");
+@@ -52,10 +53,11 @@
+     }
+ 
+     /**
+-     * Mutate. The implementation returns {@code GeneticOperatorSupport.offspring(individual, gene)}.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @return {@code GeneticOperatorSupport.offspring(individual, gene)}
++     * Validates and copies the input, then flips each bit whose uniform draw is below the configured positive rate. At rate one all logical bits flip; at zero no random draw is consumed. Returns a detached child, canonicalizes padding and retains dirty state when the input was dirty or bytes changed.
++     * @param individual compatible packed source candidate
++     * @return detached canonical offspring
++     * @throws NullPointerException if individual is null
++     * @throws IllegalArgumentException if its length or storage is invalid
+      */
+     @Override
+     public Individual mutate(Individual individual) {
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/mutation/SwapMutation.java
+@@ -9,27 +9,27 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Exchanges selected loci in the packed genome.
++ * Single pair-swap mutation for packed binary genomes. A successful exchange preserves the number of one bits, and may leave the genome unchanged when both selected bits are equal.
+  */
+ public class SwapMutation implements Mutation {
+     /**
+-     * The mutation rate state used by {@code SwapMutation}.
++     * Probability of attempting one swap for the entire genome, not per locus.
+      */
+     private final double mutationRate;
+     /**
+-     * The gene length state used by {@code SwapMutation}.
++     * Number of logical bits, excluding storage padding.
+      */
+     private final int geneLength;
+     /**
+-     * The random source state used by {@code SwapMutation}.
++     * Supplier for the current legacy generator or a fixed injected generator.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+ 
+     /**
+-     * Uses the legacy global generator, resolved each time mutation runs.
+-     
+-     * @param mutationRate the mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
++     * Creates the legacy operator, which resolves the global RNG when mutation executes.
++     * @param mutationRate finite probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @throws IllegalArgumentException for invalid rate or length
+      */
+     public SwapMutation(double mutationRate, int geneLength) {
+         this.mutationRate = GeneticOperatorSupport.requireProbability("Mutation rate", mutationRate);
+@@ -38,11 +38,12 @@
+     }
+ 
+     /**
+-     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+-     
+-     * @param mutationRate the mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param random random source supplied by the caller
++     * Creates an operator with a fixed injected RNG; does not consume draws during construction.
++     * @param mutationRate finite probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @param random nonnull caller-owned generator
++     * @throws NullPointerException if random is null
++     * @throws IllegalArgumentException for invalid rate or length
+      */
+     public SwapMutation(double mutationRate, int geneLength, RandomGenerator random) {
+         RandomGenerator fixed = Objects.requireNonNull(random, "Random generator must not be null.");
+@@ -52,10 +53,11 @@
+     }
+ 
+     /**
+-     * Mutate. The implementation returns {@code GeneticOperatorSupport.offspring(individual, gene)}.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @return {@code GeneticOperatorSupport.offspring(individual, gene)}
++     * Copies the input, then when N exceeds one and rate is positive consumes one double for the gate. If it succeeds, draws indices with bounds N and N-1, skipping the first index to guarantee distinct loci. Equal selected bits produce no logical change. A singleton or zero rate consumes no draws. Returns a detached offspring with the appropriate evaluation flag.
++     * @param individual compatible packed source candidate
++     * @return detached canonical offspring
++     * @throws NullPointerException if individual is null
++     * @throws IllegalArgumentException if its length or storage is invalid
+      */
+     @Override
+     public Individual mutate(Individual individual) {
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/mutation/GaussianMutation.java
+@@ -9,36 +9,36 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Flips binary loci when a Gaussian perturbation exceeds the configured threshold.
++ * Binary mutation with a Gaussian noise gate followed by a uniform probability gate. Unlike continuous-coordinate Gaussian mutation, it flips a logical bit rather than adding noise to a real value.
+  */
+ public class GaussianMutation implements Mutation {
+     /**
+-     * Stores noise standard deviation, initialized to {@code 0.1}.
++     * Standard deviation of the zero-centered Gaussian perturbation (0.1).
+      */
+     private static final double NOISE_STANDARD_DEVIATION = 0.1;
+     /**
+-     * Stores flip threshold, initialized to {@code 0.05}.
++     * Strict magnitude threshold (0.05); equality does not reach the uniform gate.
+      */
+     private static final double FLIP_THRESHOLD = 0.05;
+ 
+     /**
+-     * The mutation rate state used by {@code GaussianMutation}.
++     * Conditional flip probability after the noise magnitude passes its threshold.
+      */
+     private final double mutationRate;
+     /**
+-     * The gene length state used by {@code GaussianMutation}.
++     * Number of logical bits, excluding storage padding.
+      */
+     private final int geneLength;
+     /**
+-     * The random source state used by {@code GaussianMutation}.
++     * Supplier for the current legacy generator or a fixed injected generator.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+ 
+     /**
+-     * Uses the legacy global generator, resolved each time mutation runs.
+-     
+-     * @param mutationRate the mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
++     * Creates the legacy operator, which resolves the global RNG when mutation executes.
++     * @param mutationRate finite probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @throws IllegalArgumentException for invalid rate or length
+      */
+     public GaussianMutation(double mutationRate, int geneLength) {
+         this.mutationRate = GeneticOperatorSupport.requireProbability("Mutation rate", mutationRate);
+@@ -47,11 +47,12 @@
+     }
+ 
+     /**
+-     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+-     
+-     * @param mutationRate the mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param random random source supplied by the caller
++     * Creates an operator with a fixed injected RNG; does not consume draws during construction.
++     * @param mutationRate finite probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @param random nonnull caller-owned generator
++     * @throws NullPointerException if random is null
++     * @throws IllegalArgumentException for invalid rate or length
+      */
+     public GaussianMutation(double mutationRate, int geneLength, RandomGenerator random) {
+         RandomGenerator fixed = Objects.requireNonNull(random, "Random generator must not be null.");
+@@ -61,10 +62,11 @@
+     }
+ 
+     /**
+-     * Mutate. The implementation returns {@code GeneticOperatorSupport.offspring(individual, gene)}.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @return {@code GeneticOperatorSupport.offspring(individual, gene)}
++     * Copies the input and, for positive rate, obtains one Gaussian variate per logical bit. Only when the absolute scaled noise exceeds 0.05 does it request a double draw and compare against the rate. Zero rate consumes no draws. Returns a detached child and preserves correct evaluation state.
++     * @param individual compatible packed source candidate
++     * @return detached canonical offspring
++     * @throws NullPointerException if individual is null
++     * @throws IllegalArgumentException if its length or storage is invalid
+      */
+     @Override
+     public Individual mutate(Individual individual) {
+--- a/src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java
++++ b/src/main/java/com/rafaelgpq/jsga/recombine/mutation/AdaptiveBitFlipMutation.java
+@@ -9,36 +9,36 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Applies the adaptive packed-binary bit-flip policy.
++ * Samples an individual-level effective bit-flip rate when adaptation is enabled: min(1, p(1 + 1.5u)), where p is the base rate and u a uniform draw. This policy is stochastic rate amplification, not feedback from population diversity, fitness or generation count.
+  */
+ public class AdaptiveBitFlipMutation implements Mutation {
+     /**
+-     * The base mutation rate state used by {@code AdaptiveBitFlipMutation}.
++     * Base per-locus mutation probability before optional amplification.
+      */
+     private final double baseMutationRate;
+     /**
+-     * The gene length state used by {@code AdaptiveBitFlipMutation}.
++     * Logical bit count; padding bits are not mutation targets.
+      */
+     private final int geneLength;
+     /**
+-     * The adaptive enabled state used by {@code AdaptiveBitFlipMutation}.
++     * Whether to sample one rate multiplier per mutation call with positive base rate.
+      */
+     private final boolean adaptiveEnabled;
+     /**
+-     * The random source state used by {@code AdaptiveBitFlipMutation}.
++     * Supplier for the current legacy generator or a fixed injected generator.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+     /**
+-     * Stores adaptive factor, initialized to {@code 1.5}.
++     * Coefficient of the sampled uniform term in the multiplier, equal to 1.5.
+      */
+     private static final double ADAPTIVE_FACTOR = 1.5;
+ 
+     /**
+-     * Uses the legacy global generator, resolved each time mutation runs.
+-     
+-     * @param baseMutationRate the base mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param adaptiveEnabled the adaptive enabled supplied to this operation
++     * Constructs a legacy operator, resolving the global generator on each mutation call.
++     * @param baseMutationRate finite base probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @param adaptiveEnabled whether to amplify the rate stochastically
++     * @throws IllegalArgumentException for invalid rate or length
+      */
+     public AdaptiveBitFlipMutation(double baseMutationRate, int geneLength, boolean adaptiveEnabled) {
+         this.baseMutationRate = GeneticOperatorSupport.requireProbability("Mutation rate", baseMutationRate);
+@@ -48,12 +48,13 @@
+     }
+ 
+     /**
+-     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+-     
+-     * @param baseMutationRate the base mutation rate supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param adaptiveEnabled the adaptive enabled supplied to this operation
+-     * @param random random source supplied by the caller
++     * Constructs an operator bound to the supplied generator.
++     * @param baseMutationRate finite base probability in [0, 1]
++     * @param geneLength positive logical bit count
++     * @param adaptiveEnabled whether to amplify the rate stochastically
++     * @param random nonnull caller-owned generator
++     * @throws NullPointerException if random is null
++     * @throws IllegalArgumentException for invalid rate or length
+      */
+     public AdaptiveBitFlipMutation(double baseMutationRate, int geneLength,
+                                    boolean adaptiveEnabled, RandomGenerator random) {
+@@ -65,10 +66,11 @@
+     }
+ 
+     /**
+-     * Mutate. The implementation returns {@code GeneticOperatorSupport.offspring(individual, gene)}.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @return {@code GeneticOperatorSupport.offspring(individual, gene)}
++     * Copies and validates the source. With positive base rate and adaptation enabled, consumes one double to calculate the capped rate, then one double per locus for bit flips. Disabled adaptation uses the base rate directly. Zero base rate consumes no draws in either mode. Returns a detached canonical child, marking it dirty if required.
++     * @param individual compatible packed source candidate
++     * @return detached offspring
++     * @throws NullPointerException if individual is null
++     * @throws IllegalArgumentException if logical length or storage is invalid
+      */
+     @Override
+     public Individual mutate(Individual individual) {
+--- a/src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/recombine/crossover/OnePointCrossoverRngTest.java
+@@ -16,17 +16,17 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for one point crossover rng. The test methods specify the expected behavior and failure cases.
++ * Deterministic regression fixture for packed one-point crossover. Checks exact offspring bytes, legal cut bounds, random draw counts, detached storage, cached evaluation state, and global versus injected generator isolation.
+  */
+ class OnePointCrossoverRngTest {
+ 
+     /**
+-     * Stores gene length, initialized to {@code 13}.
++     * Thirteen logical bits span two bytes with three unused high bits.
+      */
+     private static final int GENE_LENGTH = 13;
+ 
+     /**
+-     * Verifies that injected generator determines cut offspring and draw consumption. The assertions below define the regression oracle.
++     * For complementary 13-bit parents and bounded draw 4 (cut 5), requires offspring E0 1F and 1F 00, one integer draw of bound 12 and no doubles. Checks parents unchanged, children detached and dirty, and zero padding.
+      */
+     @Test
+     void injectedGeneratorDeterminesCutOffspringAndDrawConsumption() {
+@@ -58,7 +58,7 @@
+     }
+ 
+     /**
+-     * Verifies that injected path ignores global generator state. The assertions below define the regression oracle.
++     * Repeats the scripted cut under two global seeds; requires identical offspring and unchanged global RNG snapshots, restoring original global state in finally.
+      */
+     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
+     @Test
+@@ -87,7 +87,7 @@
+     }
+ 
+     /**
+-     * Verifies that legacy constructor resolves global generator when crossover runs. The assertions below define the regression oracle.
++     * Constructs a legacy operator before reseeding. Independently draws the cut with StatefulRandom for seeds 7 and 8 and compares both offspring and exact post-call global state.
+      */
+     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
+     @Test
+@@ -114,7 +114,7 @@
+     }
+ 
+     /**
+-     * Verifies that singleton length returns unchanged clean offspring without draws. The assertions below define the regression oracle.
++     * For N=1 requires unchanged detached offspring, zero integer and double draws, and a clean first child.
+      */
+     @Test
+     void singletonLengthReturnsUnchangedCleanOffspringWithoutDraws() {
+@@ -133,7 +133,7 @@
+     }
+ 
+     /**
+-     * Verifies that length two and boundary cuts use exact valid scripted values. The assertions below define the regression oracle.
++     * Checks N=2 bound 1 and the lowest and highest valid 13-bit interior cuts using exact expected byte arrays.
+      */
+     @Test
+     void lengthTwoAndBoundaryCutsUseExactValidScriptedValues() {
+@@ -159,7 +159,7 @@
+     }
+ 
+     /**
+-     * Verifies that invalid inputs are rejected without consuming randomness. The assertions below define the regression oracle.
++     * Rejects null injected RNG and nonpositive lengths at construction, before any scripted draw is consumed.
+      */
+     @Test
+     void invalidInputsAreRejectedWithoutConsumingRandomness() {
+@@ -177,32 +177,29 @@
+     }
+ 
+     /**
+-     * Expected child1. The implementation returns {@code spliceFirstThenSecond(cut, new int[](0, 0), new int[](255, 31))}.
+-     * 
+-     * @param cut the cut supplied to this operation
+-     * @return {@code spliceFirstThenSecond(cut, new int[](0, 0), new int[](255, 31))}
++     * Reference splice for an all-zero head and all-one tail.
++     * @param cut interior logical cut
++     * @return two packed bytes of first expected child
+      */
+     private static byte[] expectedChild1(int cut) {
+         return spliceFirstThenSecond(cut, new int[]{0x00, 0x00}, new int[]{0xff, 0x1f});
+     }
+ 
+     /**
+-     * Expected child2. The implementation returns {@code spliceFirstThenSecond(cut, new int[](255, 31), new int[](0, 0))}.
+-     * 
+-     * @param cut the cut supplied to this operation
+-     * @return {@code spliceFirstThenSecond(cut, new int[](255, 31), new int[](0, 0))}
++     * Reference splice for an all-one head and all-zero tail.
++     * @param cut interior logical cut
++     * @return two packed bytes of second expected child
+      */
+     private static byte[] expectedChild2(int cut) {
+         return spliceFirstThenSecond(cut, new int[]{0xff, 0x1f}, new int[]{0x00, 0x00});
+     }
+ 
+     /**
+-     * Splice first then second. The implementation returns {@code child}.
+-     * 
+-     * @param cut the cut supplied to this operation
+-     * @param head the head supplied to this operation
+-     * @param tail the tail supplied to this operation
+-     * @return {@code child}
++     * Independent bit-by-bit reference implementation; loci below cut come from head and remaining loci from tail.
++     * @param cut logical cut index
++     * @param head two packed byte values supplying the prefix
++     * @param tail two packed byte values supplying the suffix
++     * @return new two-byte canonical genome
+      */
+     private static byte[] spliceFirstThenSecond(int cut, int[] head, int[] tail) {
+         byte[] child = new byte[2];
+@@ -215,12 +212,11 @@
+     }
+ 
+     /**
+-     * Parents. The implementation returns {@code population}.
+-     * 
+-     * @param geneLength the gene length supplied to this operation
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @return {@code population}
++     * Creates two clean parental slots with prescribed genomes.
++     * @param geneLength logical chromosome size
++     * @param first first packed genome
++     * @param second second packed genome
++     * @return initialized two-slot population
+      */
+     private static Population parents(int geneLength, byte[] first, byte[] second) {
+         Population population = PopulationFactory.create(2, geneLength);
+@@ -230,10 +226,9 @@
+     }
+ 
+     /**
+-     * Updates individual.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @param gene the gene supplied to this operation
++     * Assigns the genome and zero cached fitness and marks the fixture individual clean.
++     * @param individual existing fixture slot
++     * @param gene packed genome
+      */
+     private static void setIndividual(Individual individual, byte[] gene) {
+         individual.setGene(gene);
+--- a/src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/recombine/crossover/UniformCrossoverRngTest.java
+@@ -13,16 +13,16 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for uniform crossover rng. The test methods specify the expected behavior and failure cases.
++ * Regression fixture for packed uniform crossover. Checks strict probability boundary, draw accounting, parent isolation, detached storage, canonical padding and reproducible global and injected streams.
+  */
+ class UniformCrossoverRngTest {
+ 
+     /**
+-     * Stores gene length, initialized to {@code 13}.
++     * Thirteen logical bits in two bytes with three unused high bits.
+      */
+     private static final int GENE_LENGTH = 13;
+     /**
+-     * Stores script, initialized to {@code (0.1, 0.9, 0.49, 0.5, 0.0, 0.999, 0.25, 0.75, 0.1, 0.6, 0.2, 0.8, 0.3)}.
++     * Scripted per-locus doubles spanning both sides of 0.5, including exact equality and zero.
+      */
+     private static final double[] SCRIPT = {
+             0.1, 0.9, 0.49, 0.5, 0.0, 0.999, 0.25,
+@@ -30,7 +30,7 @@
+     };
+ 
+     /**
+-     * Verifies that injected generator determines swaps offspring and draw consumption. The assertions below define the regression oracle.
++     * Uses complementary 13-bit parents and the fixed script to require children 55 15 and AA 0A, 13 double draws and no integers. Checks unchanged clean parents, detached offspring storage, dirty children and zero padding.
+      */
+     @Test
+     void injectedGeneratorDeterminesSwapsOffspringAndDrawConsumption() {
+@@ -60,7 +60,7 @@
+     }
+ 
+     /**
+-     * Verifies that draw equal to half retains the bit. The assertions below define the regression oracle.
++     * Uses one-bit complementary parents and a draw of exactly 0.5; asserts no bit exchange and one double consumed.
+      */
+     @Test
+     void drawEqualToHalfRetainsTheBit() {
+@@ -75,7 +75,7 @@
+     }
+ 
+     /**
+-     * Verifies that identical parents still consume one draw per bit. The assertions below define the regression oracle.
++     * Requires all 13 double draws even for identical parents and no integer draws; both output genomes remain unchanged.
+      */
+     @Test
+     void identicalParentsStillConsumeOneDrawPerBit() {
+@@ -94,7 +94,7 @@
+     }
+ 
+     /**
+-     * Verifies that invalid inputs are rejected without consuming randomness. The assertions below define the regression oracle.
++     * Checks null RNG and nonpositive lengths are rejected at construction without consuming scripted draws.
+      */
+     @Test
+     void invalidInputsAreRejectedWithoutConsumingRandomness() {
+@@ -112,7 +112,7 @@
+     }
+ 
+     /**
+-     * Verifies that injected path ignores global generator state. The assertions below define the regression oracle.
++     * Repeats the same scripted crossover under two different global seeds. Asserts the global snapshot is unchanged and first offspring bytes match both expected values and each other; restores original state.
+      */
+     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
+     @Test
+@@ -143,7 +143,7 @@
+     }
+ 
+     /**
+-     * Verifies that legacy constructor resolves global generator when crossover runs. The assertions below define the regression oracle.
++     * Constructs the legacy operator once, reseeds before each use, independently builds a swap mask for seeds 7 and 8, and compares both offspring and complete global random state.
+      */
+     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
+     @Test
+@@ -175,12 +175,11 @@
+     }
+ 
+     /**
+-     * Child gene. The implementation returns {@code child}.
+-     * 
+-     * @param head the head supplied to this operation
+-     * @param tail the tail supplied to this operation
+-     * @param fromTail the from tail supplied to this operation
+-     * @return {@code child}
++     * Independent per-locus reference assembly selecting the source from a supplied boolean swap mask.
++     * @param head original first source bytes
++     * @param tail alternate source bytes
++     * @param fromTail true where the alternate source is used
++     * @return canonical two-byte child genome
+      */
+     private static byte[] childGene(byte[] head, byte[] tail, boolean[] fromTail) {
+         byte[] child = new byte[(GENE_LENGTH + 7) / 8];
+@@ -193,12 +192,11 @@
+     }
+ 
+     /**
+-     * Parents. The implementation returns {@code population}.
+-     * 
+-     * @param geneLength the gene length supplied to this operation
+-     * @param first the first supplied to this operation
+-     * @param second the second supplied to this operation
+-     * @return {@code population}
++     * Creates two clean fixture parents with the supplied genome bytes.
++     * @param geneLength logical bit count
++     * @param first first genome
++     * @param second second genome
++     * @return two-slot population
+      */
+     private static Population parents(int geneLength, byte[] first, byte[] second) {
+         Population population = PopulationFactory.create(2, geneLength);
+@@ -208,10 +206,9 @@
+     }
+ 
+     /**
+-     * Updates individual.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @param gene the gene supplied to this operation
++     * Assigns fixture genome and zero cached fitness, then marks the individual clean.
++     * @param individual existing fixture slot
++     * @param gene packed genome
+      */
+     private static void setIndividual(Individual individual, byte[] gene) {
+         individual.setGene(gene);

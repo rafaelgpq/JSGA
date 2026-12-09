@@ -1,0 +1,13 @@
+locale=en
+graph-typed-default solution=[1, 1, 1, 0, 0, 0, 3, 3, 3, 2, 2, 2] bits=4010000000000000 G=10 E=320 reason=SOLVED directCalls=320
+graph-legacy-default solution=[1, 1, 1, 0, 0, 0, 3, 3, 3, 2, 2, 2] bits=4010000000000000 G=10 E=320 reason=SOLVED directCalls=320
+graph-typed-budget solution=[1, 1, 1, 0, 3, 0, 3, 0, 3, 0, 2, 2] bits=4057c00000000000 G=2 E=88 reason=EVALUATION_BUDGET directCalls=88
+graph-legacy-budget solution=[1, 1, 1, 0, 3, 0, 3, 0, 3, 0, 2, 2] bits=4057c00000000000 G=2 E=88 reason=EVALUATION_BUDGET directCalls=88
+bin-typed-default solution=[8, 8, 6, 8, 6, 3, 1, 3, 3, 1] bits=4010000000000000 G=26 E=784 reason=SOLVED directCalls=784
+bin-legacy-default solution=[8, 8, 6, 8, 6, 3, 1, 3, 3, 1] bits=4010000000000000 G=26 E=784 reason=SOLVED directCalls=784
+bin-typed-budget solution=[8, 3, 6, 8, 6, 9, 9, 3, 3, 4] bits=4014000000000000 G=2 E=88 reason=EVALUATION_BUDGET directCalls=88
+bin-legacy-budget solution=[8, 3, 6, 8, 6, 9, 9, 3, 3, 4] bits=4014000000000000 G=2 E=88 reason=EVALUATION_BUDGET directCalls=88
+conversion gate passed
+contract gate passed
+defensive copy gate passed
+IntegerAssignmentFamilyExample PASSED

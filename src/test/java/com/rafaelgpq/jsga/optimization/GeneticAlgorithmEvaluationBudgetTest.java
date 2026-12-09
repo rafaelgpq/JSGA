@@ -23,10 +23,22 @@ import java.util.function.DoublePredicate;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Characterizes the hard direct objective-call budget for the generic generational optimizer, including whole-generation admission, stopping precedence, RNG boundaries, observers and exceptional callbacks. The budget excludes evaluations performed inside user operators.
+ */
 class GeneticAlgorithmEvaluationBudgetTest {
+    /**
+     * Minimization direction alias.
+     */
     private static final ObjectiveDirection MIN = ObjectiveDirection.MINIMIZE;
+    /**
+     * Maximization direction alias.
+     */
     private static final ObjectiveDirection MAX = ObjectiveDirection.MAXIMIZE;
 
+    /**
+     * Checks that the legacy six-argument configuration is equivalent to explicit unlimited budget zero for all settings, and that Long.MAX_VALUE is retained.
+     */
     @Test
     void oldConstructorDefaultsToUnlimitedAndPreservesEverySetting() {
         OptimizationConfig old = new OptimizationConfig(4, 5, 3, 0.25, 0.75, 42L);
@@ -42,6 +54,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(config(4, 5, Long.MAX_VALUE).getMaxEvaluations()).isEqualTo(Long.MAX_VALUE);
     }
 
+    /**
+     * Rejects negative and positive budgets below population four with the exact diagnostic; checks the original population, generation, tournament and finite probability validation still applies at zero, four and maximum-long budgets.
+     */
     @Test
     void invalidBudgetsAndOriginalConfigurationErrorsAreRejected() {
         for (long limit : new long[] {-1, Long.MIN_VALUE, 1, 2, 3}) {
@@ -66,6 +81,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         }
     }
 
+    /**
+     * Tests 12 budgets against both directions and four overloads. Requires the literal generation grid 5,0,0,0,1,1,1,2,4,5,5,5 and 4+3g calls; checks mutation, initializations, hard cap, stop reason and observer count.
+     */
     @Test
     void literalBudgetGridAppliesToBothDirectionsAndEverySolveOverload() {
         long[] budgets = {0, 4, 5, 6, 7, 8, 9, 10, 18, 19, 20, Long.MAX_VALUE};
@@ -89,6 +107,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         }
     }
 
+    /**
+     * Across both directions, four policies and old/explicit unlimited constructors, requires literal six-parent traces and four frozen next-long sentinels at one generation and seven evaluations.
+     */
     @Test
     void unlimitedRunsKeepAllPoliciesLiteralTracesAndRandomSentinels() {
         List<List<Integer>> minParents = List.of(List.of(1, 1, 1, 2, 2, 1), List.of(2, 2, 1, 2, 1, 1),
@@ -113,6 +134,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         }
     }
 
+    /**
+     * Budget six cannot fund the next three-child generation after four initial calls. Requires no preparation, parents or mutations, one snapshot and the untouched seed-42 RNG sentinel.
+     */
     @Test
     void insufficientRemainderStopsBeforePreparationSamplingOrAnyGateDraw() {
         Fixture f = new Fixture(MIN, 1, 2, 3, 4);
@@ -127,6 +151,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(f.random.nextLong()).isEqualTo(-5025562857975149833L);
     }
 
+    /**
+     * Compares cap-eight run to unlimited one-generation reference for both directions and all policies. Requires identical terminal metrics except stop reason, preparation/pick counts, events, parent trace, next random value and both snapshots statistical fields.
+     */
     @Test
     void deniedNextGenerationLeavesEveryPolicyAtTheSameRngAndPopulationBoundary() {
         for (ObjectiveDirection direction : ObjectiveDirection.values()) {
@@ -158,6 +185,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         }
     }
 
+    /**
+     * For sizes 2,5,8 and caps 5,12,22, requires respectively 3,1,2 completed generations and 5,9,22 evaluations, demonstrating whole-generation admission at n-1 child calls.
+     */
     @Test
     void wholeGenerationAdmissionUsesPopulationMinusOneForDifferentSizes() {
         int[] sizes = {2, 5, 8};
@@ -178,6 +208,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         }
     }
 
+    /**
+     * An initial score-one solution reports SOLVED at four calls even when the generation cap is zero or the budget exhausted; one initial snapshot and no preparation.
+     */
     @Test
     void initialSolvedTakesPrecedenceOverBothLimits() {
         for (int generations : new int[] {0, 5}) {
@@ -192,6 +225,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         }
     }
 
+    /**
+     * With zero generations and budget equal to four initial calls, GENERATION_LIMIT wins an unsolved tie and mutation is not called.
+     */
     @Test
     void zeroGenerationLimitPrecedesAnOtherwiseExhaustedBudget() {
         Fixture f = new Fixture(MIN, 1, 2, 3, 4);
@@ -200,6 +236,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(f.mutations).isZero();
     }
 
+    /**
+     * For both directions a solved first child must still allow the other two children, complete the generation, emit observation then solved check, and win simultaneous generation and evaluation limits.
+     */
     @Test
     void solvedFirstChildStillCompletesGenerationAndWinsBothLimitTies() {
         for (ObjectiveDirection direction : ObjectiveDirection.values()) {
@@ -217,6 +256,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         }
     }
 
+    /**
+     * An unsolved completed generation with exactly seven allowed calls reports GENERATION_LIMIT rather than EVALUATION_BUDGET.
+     */
     @Test
     void completedGenerationLimitWinsAnUnsolvedExactBudgetTie() {
         Fixture f = new Fixture(MAX, 1, 2, 3, 4);
@@ -226,6 +268,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(f.preparations).isEqualTo(1);
     }
 
+    /**
+     * Budget ten admits exactly two generations with snapshots at generations 0,1,2 and evaluations 4,7,10; no partial or denied-generation observation.
+     */
     @Test
     void budgetStopPublishesOnlyTheInitialAndCompletedGenerationSnapshots() {
         Fixture f = new Fixture(MIN, 1, 2, 3, 4);
@@ -242,6 +287,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(f.evaluations).isEqualTo(10);
     }
 
+    /**
+     * A custom mutation directly calls evaluate once per child in addition to the runner. Result and observer report seven runner evaluations while the fixture counts ten total calls.
+     */
     @Test
     void objectiveCallsInsideCustomOperatorsAreOutsideTheDirectRunnerBudget() {
         Fixture f = new Fixture(MIN, 1, 2, 3, 4);
@@ -255,6 +303,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(snapshots.get(1).getEvaluations()).isEqualTo(7);
     }
 
+    /**
+     * For observer failure at generation zero or one, requires the exact thrown exception before normal stop processing, the corresponding count of delivered snapshots and 4+3g actual evaluations.
+     */
     @Test
     void observerFailurePropagatesBeforeBudgetOrGenerationTermination() {
         for (int failingGeneration : new int[] {0, 1}) {
@@ -273,6 +324,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         }
     }
 
+    /**
+     * Injects NaN on the first child evaluation; requires finite-score diagnostic, only the initial snapshot, five attempted calls and one mutation.
+     */
     @Test
     void failedChildEvaluationReturnsNoPartialResultOrSnapshot() {
         Fixture f = new Fixture(MIN, 1, 2, 3, 4);
@@ -287,6 +341,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(f.mutations).isEqualTo(1);
     }
 
+    /**
+     * With finite extreme scores of both signs, unobserved overloads accept initial result and budget stop; observation statistics may overflow and reject before delivering a snapshot, despite both inputs being finite.
+     */
     @Test
     void finiteExtremeLegacyScoresRemainAcceptedWhileObservedStatisticsCanFail() {
         for (int overload = 0; overload < 3; overload++) {
@@ -301,6 +358,9 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(f.evaluations).isEqualTo(2);
     }
 
+    /**
+     * Compares budget-limited typed TSP and continuous Rastrigin runs against the same two-generation reference at seeds 42 and 773.
+     */
     @Test
     void budgetedTspAndContinuousRunsReplayAgainstTheSameCompletedGenerationReference() {
         for (long seed : new long[] {42L, 773L}) {
@@ -312,10 +372,25 @@ class GeneticAlgorithmEvaluationBudgetTest {
         }
     }
 
+    /**
+     * Builds seed-42 configuration with full crossover, zero mutation and tournament size min(3,population).
+     * @param size population size
+     * @param generations generation cap
+     * @param cap direct evaluation cap
+     * @return configuration
+     */
     private static OptimizationConfig config(int size, int generations, long cap) {
         return new OptimizationConfig(size, generations, Math.min(3, size), 1.0, 0.0, 42L, cap);
     }
 
+    /**
+     * Dispatches modes zero through three to default, explicit operators, explicit selector and observer overloads.
+     * @param f fixture
+     * @param config run configuration
+     * @param overload overload index
+     * @param snapshots destination for observed mode
+     * @return optimizer result
+     */
     private static OptimizationResult<Candidate> run(Fixture f, OptimizationConfig config, int overload,
             List<ObjectiveStatistics> snapshots) {
         GeneticAlgorithm ga = new GeneticAlgorithm();
@@ -328,6 +403,14 @@ class GeneticAlgorithmEvaluationBudgetTest {
         };
     }
 
+    /**
+     * Checks raw best score bits, completed generations, reported evaluations and termination reason identity.
+     * @param result actual result
+     * @param fitness expected score
+     * @param generations expected generations
+     * @param evaluations expected direct calls
+     * @param reason expected stop
+     */
     private static void assertResult(OptimizationResult<?> result, double fitness, int generations,
             long evaluations, TerminationReason reason) {
         assertThat(Double.doubleToRawLongBits(result.getBestFitness())).isEqualTo(Double.doubleToRawLongBits(fitness));
@@ -336,6 +419,11 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(result.getTerminationReason()).isSameAs(reason);
     }
 
+    /**
+     * Compares solution, raw score bits, generation and evaluation counts without requiring the same termination reason.
+     * @param a reference
+     * @param b comparison
+     */
     private static void assertSameOriginalResult(OptimizationResult<?> a, OptimizationResult<?> b) {
         assertThat(b.getBestSolution()).isEqualTo(a.getBestSolution());
         assertThat(Double.doubleToRawLongBits(b.getBestFitness())).isEqualTo(Double.doubleToRawLongBits(a.getBestFitness()));
@@ -343,6 +431,12 @@ class GeneticAlgorithmEvaluationBudgetTest {
         assertThat(b.getEvaluations()).isEqualTo(a.getEvaluations());
     }
 
+    /**
+     * Runs two fresh real-domain instances, population eight, SUS, fixed seed; a budget of 22 admits two generations and matches the unlimited two-generation reference, except stopping reason. Checks direct counts, next RNG value and snapshots at 8,15,22.
+     * @param <S> representation
+     * @param factory fresh problem supplier
+     * @param seed random seed
+     */
     private static <S> void assertDomainReplay(Supplier<OptimizationProblem<S>> factory, long seed) {
         DomainTrace<S> limited = new DomainTrace<>(factory.get());
         DomainTrace<S> reference = new DomainTrace<>(factory.get());
@@ -365,6 +459,11 @@ class GeneticAlgorithmEvaluationBudgetTest {
             assertThat(snapshots.get(i).getEvaluations()).isEqualTo(8L + 7L * i);
         }
     }
+    /**
+     * Maps modes 0 through 3 to size-three tournament, roulette, SUS and linear rank respectively. Rejects other fixture indices.
+     * @param mode selector index
+     * @return fresh selection policy
+     */
     private static ParentSelection policy(int mode) {
         return switch (mode) {
             case 0 -> new TournamentParentSelection(3);
@@ -375,6 +474,12 @@ class GeneticAlgorithmEvaluationBudgetTest {
         };
     }
 
+    /**
+     * Wraps preparation to count P events, check objective direction and require twice the number of nonelite slots as the parent budget. The returned sampler checks the run RNG and records each K event before delegation.
+     * @param f instrumented fixture
+     * @param policy underlying selector
+     * @return recording selector
+     */
     private static ParentSelection instrument(Fixture f, ParentSelection policy) {
         return (scores, direction, count) -> {
             f.preparations++;
@@ -391,10 +496,21 @@ class GeneticAlgorithmEvaluationBudgetTest {
         };
     }
 
+    /**
+     * Wraps a sampler that always returns slot zero without consuming a random draw.
+     * @param f instrumented fixture
+     * @return recording no-draw policy
+     */
     private static ParentSelection noDraws(Fixture f) {
         return instrument(f, (scores, direction, count) -> random -> 0);
     }
 
+    /**
+     * Captures the caller thread; each delivered snapshot must arrive synchronously on that thread and match the fixture direct evaluation count. Records the O-generation event and snapshot.
+     * @param f instrumented fixture
+     * @param snapshots ordered observer records
+     * @return checking observer
+     */
     private static Consumer<ObjectiveStatistics> collect(Fixture f, List<ObjectiveStatistics> snapshots) {
         Thread owner = Thread.currentThread();
         return snapshot -> {
@@ -405,67 +521,230 @@ class GeneticAlgorithmEvaluationBudgetTest {
         };
     }
 
+    /**
+     * Immutable test candidate with identity and prescribed score.
+     * @param id candidate ID
+     * @param score raw objective
+     */
     private record Candidate(int id, double score) {}
 
+    /**
+     * Scripted optimizer problem with counted callbacks, ordered event trace and optional nonfinite objective injection.
+     */
     private static final class Fixture implements OptimizationProblem<Candidate> {
+        /**
+         * Objective direction, mutable for preflight rejection tests.
+         */
         ObjectiveDirection direction;
+        /**
+         * Initial raw scores in population order.
+         */
         final double[] initial;
+        /**
+         * FIFO of scripted mutants.
+         */
         final Deque<Candidate> mutants = new ArrayDeque<>();
+        /**
+         * Ordered parent identity trace.
+         */
         final List<Integer> parents = new ArrayList<>();
+        /**
+         * Ordered candidate IDs received by mutation.
+         */
         final List<Integer> mutationInputs = new ArrayList<>();
+        /**
+         * Callback trace including I initialization, E evaluation, P preparation, K pick, C crossover, M mutation, O observation and S solved check.
+         */
         final List<String> events = new ArrayList<>();
+        /**
+         * First RNG identity captured during the run.
+         */
         Random random;
+        /**
+         * Counters for initialization, evaluation, mutation, preparation, selection, direction queries and solved checks.
+         */
         int initializations, evaluations, mutations, preparations, picks, directionCalls, solvedChecks;
+        /**
+         * One-based evaluation call at which to return NaN; negative disables injection.
+         */
         int nonfiniteAt = -1;
+        /**
+         * Problem name, mutable for metadata validation.
+         */
         String displayName = "observation-fixture";
+        /**
+         * Raw objective stopping predicate, initially false.
+         */
         DoublePredicate solved = score -> false;
+        /**
+         * Stores direction and initial scores.
+         * @param direction configured objective direction
+         * @param initial scripted initial values
+         */
         Fixture(ObjectiveDirection direction, double... initial) { this.direction = direction; this.initial = initial; }
+        /**
+         * Queues candidates with IDs starting at 100 plus current queue size.
+         * @param values scripted mutant scores
+         */
         void addMutants(double... values) {
             for (double value : values) mutants.add(new Candidate(100 + mutants.size(), value));
         }
+        /**
+         * Captures the first generator and asserts reference identity thereafter.
+         * @param value caller-provided RNG
+         */
         void use(Random value) {
             if (random == null) random = value;
             assertThat(value).isSameAs(random);
         }
+        /**
+         * Returns configured display name.
+         * @return fixture name
+         */
         @Override public String name() { return displayName; }
+        /**
+         * Counts direction queries and returns configured direction.
+         * @return direction
+         */
         @Override public ObjectiveDirection objectiveDirection() { directionCalls++; return direction; }
+        /**
+         * Records I, checks RNG identity and returns next initial score with one-based ID.
+         * @param random run RNG
+         * @return initial candidate
+         */
         @Override public Candidate randomSolution(Random random) {
             use(random); events.add("I");
             int index = initializations++;
             return new Candidate(index + 1, initial[index]);
         }
+        /**
+         * Records E and increments evaluation count; returns NaN on the designated call, otherwise raw score.
+         * @param candidate candidate
+         * @return raw objective
+         */
         @Override public double evaluate(Candidate candidate) {
             events.add("E"); evaluations++;
             return evaluations == nonfiniteAt ? Double.NaN : candidate.score();
         }
+        /**
+         * Records C, checks RNG and both parent IDs; returns the first parent unchanged.
+         * @param a first parent
+         * @param b second parent
+         * @param random run RNG
+         * @return first parent
+         */
         Candidate cross(Candidate a, Candidate b, Random random) {
             use(random); events.add("C"); parents.add(a.id()); parents.add(b.id()); return a;
         }
+        /**
+         * Records M, checks RNG, records candidate ID and requires zero rate; returns queued mutant or original candidate.
+         * @param candidate input
+         * @param rate expected zero
+         * @param random run RNG
+         * @return mutant
+         */
         Candidate mutateChild(Candidate candidate, double rate, Random random) {
             use(random); events.add("M"); mutations++; mutationInputs.add(candidate.id());
             assertThat(rate).isZero();
             return mutants.isEmpty() ? candidate : mutants.remove();
         }
+        /**
+         * Delegates to the instrumented crossover.
+         * @param a first parent
+         * @param b second parent
+         * @param random run RNG
+         * @return first parent
+         */
         @Override public Candidate crossover(Candidate a, Candidate b, Random random) { return cross(a, b, random); }
+        /**
+         * Delegates to instrumented mutation.
+         * @param candidate input
+         * @param rate mutation rate
+         * @param random run RNG
+         * @return mutant
+         */
         @Override public Candidate mutate(Candidate candidate, double rate, Random random) { return mutateChild(candidate, rate, random); }
+        /**
+         * Records S, increments solved checks and evaluates the configured raw-score predicate.
+         * @param score raw objective
+         * @return solved flag
+         */
         @Override public boolean isSolved(double score) { events.add("S"); solvedChecks++; return solved.test(score); }
     }
 
+    /**
+     * Real-domain wrapper that counts direct scoring calls and asserts one RNG instance throughout a run.
+     * @param <S> representation
+     */
     private static final class DomainTrace<S> implements OptimizationProblem<S> {
+        /**
+         * Underlying real optimization problem.
+         */
         final OptimizationProblem<S> delegate;
+        /**
+         * Direct objective callback count.
+         */
         int calls;
+        /**
+         * First observed RNG.
+         */
         Random random;
+        /**
+         * Stores delegate problem.
+         * @param delegate real problem
+         */
         DomainTrace(OptimizationProblem<S> delegate) { this.delegate = delegate; }
+        /**
+         * Preserves problem label.
+         * @return name
+         */
         @Override public String name() { return delegate.name(); }
+        /**
+         * Preserves objective direction.
+         * @return direction
+         */
         @Override public ObjectiveDirection objectiveDirection() { return delegate.objectiveDirection(); }
+        /**
+         * Captures or asserts RNG identity.
+         * @param value supplied stream
+         */
         private void use(Random value) {
             if (random == null) random = value;
             assertThat(value).isSameAs(random);
         }
+        /**
+         * Checks RNG before delegating initialization.
+         * @param random run RNG
+         * @return initialized candidate
+         */
         @Override public S randomSolution(Random random) { use(random); return delegate.randomSolution(random); }
+        /**
+         * Counts direct objective call before delegating.
+         * @param solution candidate
+         * @return raw objective
+         */
         @Override public double evaluate(S solution) { calls++; return delegate.evaluate(solution); }
+        /**
+         * Checks stream and delegates crossover.
+         * @param a first parent
+         * @param b second parent
+         * @param random run RNG
+         * @return offspring
+         */
         @Override public S crossover(S a, S b, Random random) { use(random); return delegate.crossover(a, b, random); }
+        /**
+         * Checks stream and delegates mutation.
+         * @param solution candidate
+         * @param rate mutation probability
+         * @param random run RNG
+         * @return mutant
+         */
         @Override public S mutate(S solution, double rate, Random random) { use(random); return delegate.mutate(solution, rate, random); }
+        /**
+         * Preserves delegate stopping semantics.
+         * @param score raw objective
+         * @return solved decision
+         */
         @Override public boolean isSolved(double score) { return delegate.isSolved(score); }
     }
 }

@@ -12,20 +12,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests that StochasticUniversalSamplingSelector consumes draws from the supplied
- * RandomGenerator, not from global RandomUtils. This regression test catches the bug
- * where SUS was using RandomUtils.nextDouble() instead of the injected parameter.
- *
- * The test uses a ScriptedRandomGenerator to verify exact RNG consumption and prove
- * that changing global RandomUtils state does not affect the selector's behavior.
+ * Deterministic packed SUS tests for one-offset sampling, exact ordered selection and independence from global RNG state.
  */
 class StochasticUniversalSamplingSelectorRngConsumptionTest {
 
+    /**
+     * Resets global RNG to seed 54321 before each test.
+     */
     @BeforeEach
     void resetGlobalRandom() {
         RandomUtils.initialize(54321L);
     }
 
+    /**
+     * Supplies one draw of 0.5 for ten destination members and requires exactly one uniform draw.
+     */
     @Test
     void susSelectorConsumesOneInitialDrawFromSuppliedGenerator() {
         Population parents = createTestPopulation();
@@ -42,6 +43,9 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
         scripted.assertDoubleConsumption(1);
     }
 
+    /**
+     * Runs two independent ten-member selections with identical offset script 0.25 and compares every genome.
+     */
     @Test
     void susProducesConsistentSelectionWithScriptedRng() {
         Population parents = createTestPopulation();
@@ -65,6 +69,9 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
         }
     }
 
+    /**
+     * Changes global seeds from 111 to 999, fixes supplied offset at 0.75 and requires identical ten-member genome sequence.
+     */
     @Test
     void susIgnoresGlobalRandomUtilsState() {
         Population parents = createTestPopulation();
@@ -92,6 +99,9 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
         }
     }
 
+    /**
+     * At Java Random seed 55555 with scores -100 and -1, requires over 900 of 1000 children to have the better genome; a fixed-seed characterization, not a general probability bound.
+     */
     @Test
     void susWithMinimizationFavorsLowerFitness() {
         // SUS should favor lower fitness (minimization)
@@ -113,6 +123,9 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
         assertThat(parent0Count).isGreaterThan(900);
     }
 
+    /**
+     * Requires null generator rejection with generator diagnostic.
+     */
     @Test
     void rejectsNullRandomGenerator() {
         Population parents = createTestPopulation();
@@ -124,21 +137,7 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
     }
 
     /**
-     * Hand-calculated SUS selection test (degenerate case).
-     *
-     * Population: two parents
-     *   [0] gene=1, fitness=-10.0 (much better)
-     *   [1] gene=2, fitness=-2.0 (much worse)
-     *
-     * With minimization weights, parent 0 occupies approximately [0, 1.0) and
-     * parent 1 occupies only the epsilon sliver near 1.0.
-     *
-     * Selection points with offset 0.25 and step 0.1 (for 10 targets):
-     *   All selection pointers fall within parent 0's range,
-     *   so all 10 children are selected from parent 0.
-     *
-     * Offset: 0.25
-     * Expected: {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
+     * With scores -10 and -2 and scripted draw 0.25 requires ten copies of byte 1, one double draw and zero integer draws. This fixture does not prove the worse candidate has zero probability.
      */
     @Test
     void susSelectorDegeneratePopulationSelectsAllFromBetterParent() {
@@ -163,49 +162,7 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
     }
 
     /**
-     * Hand-calculated SUS selection test (non-degenerate case).
-     *
-     * Population: three parents with distinct fitness values
-     *   [0] gene=1, fitness=-100.0 (best)
-     *   [1] gene=2, fitness=-50.0 (middle)
-     *   [2] gene=3, fitness=-10.0 (worst)
-     *
-     * SelectionWeights.forMinimization() calculation:
-     *   1. Scale = max(|-100|, |-50|, |-10|) = 100
-     *   2. Scaled fitness: [-1.0, -0.5, -0.1]
-     *   3. Range = max - min = -0.1 - (-1.0) = 0.9
-     *   4. Raw weights (before normalization):
-     *      w0 = (max - sf0) / range = (-0.1 - (-1.0)) / 0.9 = 0.9 / 0.9 = 1.0 + ε
-     *      w1 = (max - sf1) / range = (-0.1 - (-0.5)) / 0.9 = 0.4 / 0.9 = 0.444... + ε
-     *      w2 = (max - sf2) / range = (-0.1 - (-0.1)) / 0.9 = 0.0 / 0.9 = 0.0 + ε (ε = 1e-12, negligible)
-     *   5. Normalized weights:
-     *      weight0 ≈ 0.6923 (69.23%)
-     *      weight1 ≈ 0.3077 (30.77%)
-     *      weight2 ≈ 0.0000 (0.00%)
-     *   6. Cumulative selection ranges:
-     *      parent 0 occupies approximately [0, 0.6923)
-     *      parent 1 occupies approximately [0.6923, 1.0), subject to the epsilon contribution
-     *      parent 2 occupies only the negligible minimum-weight interval near 1.0
-     *
-     * SUS with step = 1.0 / 10 = 0.1 and offset = 0.05:
-     *   Selection pointers: 0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95
-     *   Parent selections (which cumulative range does each pointer fall into):
-     *     0.05 < 0.6923 => parent 0 (gene 1)
-     *     0.15 < 0.6923 => parent 0 (gene 1)
-     *     0.25 < 0.6923 => parent 0 (gene 1)
-     *     0.35 < 0.6923 => parent 0 (gene 1)
-     *     0.45 < 0.6923 => parent 0 (gene 1)
-     *     0.55 < 0.6923 => parent 0 (gene 1)
-     *     0.65 < 0.6923 => parent 0 (gene 1)
-     *     0.75 >= 0.6923 => parent 1 (gene 2)
-     *     0.85 >= 0.6923 => parent 1 (gene 2)
-     *     0.95 >= 0.6923 => parent 1 (gene 2)
-     *
-     * Expected sequence: {1, 1, 1, 1, 1, 1, 1, 2, 2, 2}
-     *
-     * Note: Parent 2 receives NO selections because its weight is essentially 0.
-     * For minimization, fitness -10 is worse than -50, not marginally better: -100 is best,
-     * -50 is intermediate, and -10 is worst.
+     * With three scores -100,-50,-10 and scripted draw 0.05 requires seven copies of byte 1 followed by three of byte 2, with exactly one uniform and zero integer draws.
      */
     @Test
     void susSelectorNonDegeneratePopulationProducesHandCalculatedSequence() {
@@ -239,6 +196,10 @@ class StochasticUniversalSamplingSelectorRngConsumptionTest {
         scripted.assertIntConsumption(0);
     }
 
+    /**
+     * Constructs clean eight-bit parents with distinguishable bytes 1 and 2 and adjusted scores -10 and -2.
+     * @return two-member fixture
+     */
     private static Population createTestPopulation() {
         Population pop = PopulationFactory.create(2, 8);
         pop.get(0).setGene(new byte[]{1});

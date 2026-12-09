@@ -1,0 +1,87 @@
+[
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/DeterministicCrowdingIntegrationTest.java",
+    "record": "Slot",
+    "before": "/**\n     * Recorded logical genome, raw and adjusted objective scores and dirty-state flag of a member at a boundary.\n     */",
+    "after": "/**\n     * Recorded logical genome, raw and adjusted objective scores and dirty-state flag of a member at a boundary.\n     * @param genome logical binary genome at the boundary\n     * @param rawFitness raw objective value\n     * @param fitness adjusted selection fitness\n     * @param dirty whether objective evaluation is required\n     */",
+    "components": [
+      "genome",
+      "rawFitness",
+      "fitness",
+      "dirty"
+    ]
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/DeterministicCrowdingIntegrationTest.java",
+    "record": "Boundary",
+    "before": "/**\n     * Ordered population slots and generator snapshot recorded at one boundary.\n     */",
+    "after": "/**\n     * Ordered population slots and generator snapshot recorded at one boundary.\n     * @param slots recorded population slots in original order\n     * @param rng boxed generator-state values in snapshot order\n     */",
+    "components": [
+      "slots",
+      "rng"
+    ]
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/DeterministicCrowdingIntegrationTest.java",
+    "record": "Run",
+    "before": "/**\n     * Captured boundary records, evaluation trace lines and full CLI output for one run.\n     */",
+    "after": "/**\n     * Captured boundary records, evaluation trace lines and full CLI output for one run.\n     * @param boundaries chronological population and RNG snapshots\n     * @param evaluations captured evaluation-count trace lines\n     * @param output complete captured CLI output\n     */",
+    "components": [
+      "boundaries",
+      "evaluations",
+      "output"
+    ]
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/MainSimulatorIsolationTest.java",
+    "record": "RunSpec",
+    "before": "/**\n     * Immutable run identity, seed, crossover type and mutation type used to construct isolated simulator configurations.\n     */",
+    "after": "/**\n     * Immutable run identity, seed, crossover type and mutation type used to construct isolated simulator configurations.\n     * @param name test run identifier used for isolated paths\n     * @param seed seed configured for the run\n     * @param crossoverType configured crossover operator name\n     * @param mutationType configured mutation operator name\n     */",
+    "components": [
+      "name",
+      "seed",
+      "crossoverType",
+      "mutationType"
+    ]
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/evaluation/EvaluationAccountingContractTest.java",
+    "record": "Candidate",
+    "before": "/**\n     * Immutable fixture candidate with identity and raw objective score.\n     */",
+    "after": "/**\n     * Immutable fixture candidate with identity and raw objective score.\n     * @param id fixture identifier distinguishing candidates\n     * @param score raw objective value returned by the fixture\n     */",
+    "components": [
+      "id",
+      "score"
+    ]
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/selection/RouletteParentSelectionTest.java",
+    "record": "Candidate",
+    "before": "/**\n     * Immutable fixture candidate with stable integer identifier and raw score.\n     */",
+    "after": "/**\n     * Immutable fixture candidate with stable integer identifier and raw score.\n     * @param id stable fixture identifier\n     * @param score raw objective value used for selection\n     */",
+    "components": [
+      "id",
+      "score"
+    ]
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/optimization/selection/StochasticUniversalParentSelectionTest.java",
+    "record": "Candidate",
+    "before": "/**\n     * Immutable fixture candidate with stable integer identifier and raw score.\n     */",
+    "after": "/**\n     * Immutable fixture candidate with stable integer identifier and raw score.\n     * @param id stable fixture identifier\n     * @param score raw objective value used for selection\n     */",
+    "components": [
+      "id",
+      "score"
+    ]
+  },
+  {
+    "path": "src/test/java/com/rafaelgpq/jsga/recombine/mutation/MutationFactoryRngTest.java",
+    "record": "Variant",
+    "before": "/**\n     * Operator type and adaptive-enable flag used by the fixture matrix.\n     */",
+    "after": "/**\n     * Operator type and adaptive-enable flag used by the fixture matrix.\n     * @param type configured mutation operator name\n     * @param adaptive whether adaptive mutation is enabled\n     */",
+    "components": [
+      "type",
+      "adaptive"
+    ]
+  }
+]

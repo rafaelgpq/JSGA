@@ -1,0 +1,1 @@
+ones=24 generations=9 evaluations=791 termination=SOLVED

@@ -7,21 +7,18 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Stochastic universal sampling over shared direction-aware fitness weights.
- *
- * <p>A prepared round of M picks uses one uniform phase u on the first successful pick. Its
- * conceptual wheel positions are (j + u) / M, j = 0..M-1, in increasing index order without
- * shuffling. Later picks require a non-null RNG but draw nothing and retain no RNG reference.
- * Consuming a prefix is not equivalent to preparing a smaller round.
- *
- * <p>To preserve the fractional phase at boundaries, compare u against M * cumulativeWeight - j
- * using Math.fma rather than rounding j + u first. Cumulative weights and thresholds use double
- * precision; counts beyond 2^53 also have finite precision on conversion to double. Every valid
- * nonnegative long count is supported without count-sized allocation. A boundary belongs to the
- * next interval; the final index is the rounding fallback. Samplers are thread-confined and own
- * independent snapshots and budgets. Preparation consumes no randomness.
+ * Generic stochastic universal parent sampling over direction-aware weights. A round of M picks visits wheel positions conceptually (j + u)/M in increasing order, with a single uniform phase u drawn on the first successful pick. A prefix of a round is not equivalent to a shorter round. The implementation compares u against M times cumulative weight minus j using Math.fma; double precision limits apply for large counts, especially beyond 2^53. Preparation is independent of M in space, consumes no randomness and retains no caller list or RNG. Samplers are thread-confined.
  */
 public final class StochasticUniversalParentSelection implements ParentSelection {
+    /**
+     * Copies finite scores and creates a budgeted sampler over their normalized weights. The first successful pick draws the phase; later successful picks advance a cumulative index without further random draws. Exact boundaries advance to the next interval and the final index is the fallback. A zero budget is valid but no pick can succeed. Each pick requires a nonnull RNG, even when no draw is needed.
+     * @param fitness nonempty finite objective scores in original population order
+     * @param direction objective improvement direction
+     * @param parentCount nonnegative long round size
+     * @return independent thread-confined index sampler
+     * @throws NullPointerException if the list, direction or an element is null
+     * @throws IllegalArgumentException if the count is negative, list empty or a score nonfinite
+     */
     @Override
     public ParentSampler prepare(List<Double> fitness, ObjectiveDirection direction, long parentCount) {
         Objects.requireNonNull(fitness, "Fitness values must not be null.");

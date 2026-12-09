@@ -1,0 +1,6 @@
+seed=17 policy=generational ones=53 cycles=10 calls=254 stop=EVALUATION_BUDGET
+seed=17 policy=steady ones=61 cycles=230 calls=254 stop=EVALUATION_BUDGET
+seed=18 policy=generational ones=52 cycles=10 calls=254 stop=EVALUATION_BUDGET
+seed=18 policy=steady ones=57 cycles=230 calls=254 stop=EVALUATION_BUDGET
+seed=19 policy=generational ones=54 cycles=10 calls=254 stop=EVALUATION_BUDGET
+seed=19 policy=steady ones=58 cycles=230 calls=254 stop=EVALUATION_BUDGET

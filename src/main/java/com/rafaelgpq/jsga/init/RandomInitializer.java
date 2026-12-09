@@ -6,16 +6,28 @@ import com.rafaelgpq.jsga.model.Population;
 import java.util.Random;
 
 /**
- * Initializes a population with random genes.
+ * Fills each packed genome from a {@link Random} stream, clearing unused high bits in the final byte and marking each individual dirty. Repeatability requires the same starting RNG state, population sizes and logical lengths.
  */
 public class RandomInitializer implements PopulationInitializer {
 
+    /**
+     * Random stream retained across initialization calls.
+     */
     private final Random random;
 
+    /**
+     * Constructs an initializer with a new random stream seeded by the supplied value.
+     * @param seed initial seed for {@link Random}
+     */
     public RandomInitializer(long seed) {
         this(new Random(seed));
     }
 
+    /**
+     * Constructs an initializer sharing the caller's random stream; its state advances during initialization.
+     * @param random nonnull random source
+     * @throws IllegalArgumentException if the source is null
+     */
     public RandomInitializer(Random random) {
         if (random == null) {
             throw new IllegalArgumentException("Random generator must not be null.");
@@ -24,7 +36,9 @@ public class RandomInitializer implements PopulationInitializer {
     }
 
     /**
-     * Randomizes each individual's gene in the population.
+     * Allocates and fills a fresh packed array for each member using {@link Random#nextBytes(byte[])}. Clears unused padding bits and marks the member dirty. Empty populations are a no-op; a later invalid member may leave earlier members initialized.
+     * @param population destination population
+     * @throws IllegalArgumentException if the population is null or a member has nonpositive logical length
      */
     public void initialize(Population population) {
         if (population == null) {
@@ -46,6 +60,10 @@ public class RandomInitializer implements PopulationInitializer {
         }
     }
 
+    /**
+     * Exposes the actual random stream, not a copy; external draws affect later initialization.
+     * @return retained random generator
+     */
     public Random getRandom() {
         return random;
     }

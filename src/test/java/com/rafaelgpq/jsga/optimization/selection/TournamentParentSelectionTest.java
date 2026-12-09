@@ -10,8 +10,14 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Characterizes generic tournament sampling with replacement, objective direction, tie rules, snapshot ownership and exact RNG consumption.
+ */
 class TournamentParentSelectionTest {
 
+    /**
+     * Rejects tournament sizes zero and negative.
+     */
     @Test
     void constructorRejectsNonPositiveTournamentSizes() {
         assertThatThrownBy(() -> new TournamentParentSelection(0))
@@ -20,6 +26,9 @@ class TournamentParentSelectionTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Requires argument validation even with zero requested selections, including invalid score lists and direction.
+     */
     @Test
     void prepareRejectsInvalidArgumentsEvenWithZeroBudget() {
         ParentSelection policy = new TournamentParentSelection(2);
@@ -49,6 +58,9 @@ class TournamentParentSelectionTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Uses scripted repeated and distinct indices to verify literal minimizing and maximizing winners and one population-sized bound per draw.
+     */
     @Test
     void scriptedMinimizeAndMaximizeChooseLiteralIndicesWithDrawCounts() {
         assertScripted(List.of(1.0, 2.0, 3.0, 4.0), 3, ObjectiveDirection.MINIMIZE,
@@ -67,6 +79,9 @@ class TournamentParentSelectionTest {
         assertScripted(List.of(42.0), 1, ObjectiveDirection.MAXIMIZE, new int[] {0}, 0, new int[] {1});
     }
 
+    /**
+     * Checks signed-zero ties retain the first sampled winner and distinguishes nonzero subnormal scores from zero.
+     */
     @Test
     void signedZeroTieKeepsFirstSampledWinnerAndSubnormalIsNotZero() {
         assertScripted(List.of(0.0, -0.0, 4.0, 4.0), 3, ObjectiveDirection.MINIMIZE,
@@ -79,6 +94,9 @@ class TournamentParentSelectionTest {
                 new int[] {0, 1}, 1, new int[] {3, 3});
     }
 
+    /**
+     * Prepares from a mutable linked list and verifies subsequent list edits cannot affect the captured selection scores.
+     */
     @Test
     void prepareCopiesScoresSoMutatingTheSourceListHasNoEffect() {
         for (ObjectiveDirection direction : ObjectiveDirection.values()) {
@@ -100,6 +118,9 @@ class TournamentParentSelectionTest {
         }
     }
 
+    /**
+     * Checks independently prepared samplers exhaust their budgets separately.
+     */
     @Test
     void separatePreparationsHaveIndependentBudgets() {
         TournamentParentSelection policy = new TournamentParentSelection(1);
@@ -120,6 +141,9 @@ class TournamentParentSelectionTest {
         secondRandom.assertExhausted();
     }
 
+    /**
+     * Replays four selections from equal seeds and checks exhausted and zero-budget selections do not draw.
+     */
     @Test
     void sameSeedReplaysAndExhaustedZeroBudgetDoesNotDraw() {
         ParentSelection policy = new TournamentParentSelection(2);
@@ -139,6 +163,9 @@ class TournamentParentSelectionTest {
         assertThat(unused.nextLong()).isEqualTo(new Random(3L).nextLong());
     }
 
+    /**
+     * Requires null RNG rejection without consuming the one available selection.
+     */
     @Test
     void nullRandomIsRejectedWithoutConsumingBudget() {
         ParentSampler sampler = new TournamentParentSelection(1)
@@ -150,6 +177,9 @@ class TournamentParentSelectionTest {
         assertThatThrownBy(() -> sampler.select(new Random(5L))).isInstanceOf(IllegalStateException.class);
     }
 
+    /**
+     * Prepares a singleton with Long.MAX_VALUE budget and verifies three valid draws without count-sized allocation.
+     */
     @Test
     void largeBudgetAcceptsSamplesWithoutCountBasedAllocation() {
         ParentSampler sampler = new TournamentParentSelection(1)
@@ -163,12 +193,20 @@ class TournamentParentSelectionTest {
         random.assertExhausted();
     }
 
+    /**
+     * Checks frozen six-parent traces under seed 42 with interleaved nonselection draws for both directions.
+     */
     @Test
     void seededInterleavedTraceMatchesAcceptedRunnerParentIds() {
         assertInterleavedTrace(ObjectiveDirection.MINIMIZE, new int[] {0, 0, 0, 1, 1, 0});
         assertInterleavedTrace(ObjectiveDirection.MAXIMIZE, new int[] {2, 3, 3, 1, 3, 3});
     }
 
+    /**
+     * Samples six parent slots in three pairs, with interleaved draws, and compares the expected trace.
+     * @param direction comparison direction
+     * @param expected selected indices
+     */
     private static void assertInterleavedTrace(ObjectiveDirection direction, int[] expected) {
         ParentSampler sampler = new TournamentParentSelection(3)
                 .prepare(List.of(1.0, 2.0, 3.0, 4.0), direction, 6L);
@@ -184,6 +222,15 @@ class TournamentParentSelectionTest {
         assertThat(random.nextLong()).isEqualTo(-4613416830416070574L);
     }
 
+    /**
+     * Runs one scripted tournament and checks its winner, requested bounds and exhaustion.
+     * @param fitness input scores
+     * @param tournamentSize draws per tournament
+     * @param direction objective direction
+     * @param script integer draws
+     * @param expectedIndex winning index
+     * @param expectedBounds expected bound sequence
+     */
     private static void assertScripted(List<Double> fitness, int tournamentSize, ObjectiveDirection direction,
                                        int[] script, int expectedIndex, int[] expectedBounds) {
         ScriptedRandom random = new ScriptedRandom(script);
@@ -195,6 +242,11 @@ class TournamentParentSelectionTest {
         random.assertExhausted();
     }
 
+    /**
+     * Boxes the primitive integer array in its original order.
+     * @param values integer sequence
+     * @return boxed sequence
+     */
     private static Integer[] toBoxed(int[] values) {
         Integer[] boxed = new Integer[values.length];
         for (int i = 0; i < values.length; i++) {
@@ -203,17 +255,37 @@ class TournamentParentSelectionTest {
         return boxed;
     }
 
-    /** Strict scripted source: records bounds and fails on extra or unexpected draws. */
+    /**
+     * Bounded-integer-only random fixture that records requests and rejects unexpected calls.
+     */
     private static final class ScriptedRandom extends Random {
+        /**
+         * Supplied scripted values; retained by reference for this test fixture.
+         */
         private final int[] script;
+        /**
+         * Requested bounds in call order.
+         */
         private final List<Integer> bounds = new ArrayList<>();
+        /**
+         * Index of the next scripted value.
+         */
         private int next;
 
+        /**
+         * Stores the script and seeds the unused superclass stream.
+         * @param script integer draws
+         */
         ScriptedRandom(int[] script) {
             super(0L);
             this.script = script;
         }
 
+        /**
+         * Records positive bounds and returns the next scripted value after checking range and availability.
+         * @param bound exclusive upper limit
+         * @return scripted index
+         */
         @Override
         public int nextInt(int bound) {
             if (bound <= 0) {
@@ -230,11 +302,19 @@ class TournamentParentSelectionTest {
             return value;
         }
 
+        /**
+         * Fails on unexpected inherited primitive calls.
+         * @param bits requested width
+         * @return never returns normally
+         */
         @Override
         protected int next(int bits) {
             throw new AssertionError("Unexpected inherited RNG draw (bits=" + bits + ").");
         }
 
+        /**
+         * Requires exact consumption of the integer script.
+         */
         void assertExhausted() {
             assertThat(next).as("script consumed").isEqualTo(script.length);
         }

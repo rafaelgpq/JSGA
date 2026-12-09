@@ -1,0 +1,54 @@
+{
+  "status": "Visual design revision verified; final Phase 12 acceptance remains open",
+  "input_manifest_verified": 967,
+  "input_zip_sha256": "450548000e4f613844a6b800098738ce2084654ce728b97959c92989c613de62",
+  "original_JSGA_tree_files_unchanged": 290,
+  "original_core_java_files_unchanged": 236,
+  "original_reference_documents_and_example_evidence_unchanged": true,
+  "original_non_presentation_changes": [
+    "README.md",
+    "documentation/README.md",
+    "documentation/tools/build_site.py"
+  ],
+  "author": "Rafael Padron",
+  "page_and_link_checks": {
+    "api_pages": 429,
+    "api_links": 21065,
+    "api_anchors": 8482,
+    "site_pages": 30,
+    "site_links": 1258,
+    "site_anchors": 104
+  },
+  "broken_links_or_anchors": [],
+  "svg_count": 11,
+  "svg_render_check": "11/11 rendered via CairoSVG; selected figures visually inspected",
+  "source_data": [
+    {
+      "file": "packed-diagnostics.csv",
+      "archive": "JSGA-P11-FINAL-STEP1-CONSOLIDATED.zip",
+      "member": "evidence/fresh-java/base-Packed.csv",
+      "sha256": "b8d35a0fbde8effd48f1755409340bdef515365896fd91e658b7482048424d2f",
+      "data_rows": 3000
+    },
+    {
+      "file": "deceptive-trap.csv",
+      "archive": "JSGA-P11-FINAL-STEP2-VERIFICATION.zip",
+      "member": "evidence/trap.csv",
+      "sha256": "2245c973c39d7a0e9e87555f5dc2502b4c593a5dd577c8baac9a0627964a0d88",
+      "data_rows": 17280
+    }
+  ],
+  "js_syntax_check": "PASS (node --check)",
+  "ui_logic_smoke": "PASS in mock DOM: search queries, links, light/dark toggle, menu state, entropy endpoints/midpoint; not a browser test",
+  "browser_navigation": "Blocked by environment administrator; actual browser interaction/rendering pending local inspection",
+  "native_research": "Deferred; no new experimental runs",
+  "source_code_changes": false,
+  "local_git_mutation": false,
+  "public_distribution": "Not authorized",
+  "remaining_phase12_acceptance": [
+    "full JavaDoc semantic editorial review",
+    "fresh Maven and test-scope JavaDoc",
+    "local interactive browser test",
+    "final private checkpoint"
+  ]
+}

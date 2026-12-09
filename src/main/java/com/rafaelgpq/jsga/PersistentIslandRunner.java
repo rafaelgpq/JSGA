@@ -26,15 +26,40 @@ import java.util.Objects;
 import java.util.stream.IntStream;
 
 /**
- * Advances fixed, independent packed MaxOnes populations on the calling thread.
- * Each successful advance finishes local evolution and any due migration before
- * exposing a new boundary.
+ * Sequential persistent independent-island engine restricted to packed MaxOnes minimization. Each island owns its population, scratch buffer and random stream. Completed boundaries follow local evolution and any due simultaneous ring migration. Historical best records track direct evaluations rather than imported candidates; the aggregate best is the minimum across island histories. This is not parallel execution or transient partitioning.
  */
 final class PersistentIslandRunner {
 
+    /**
+     * Immutable configuration of the supported evolutionary policy and partition dimensions.
+     * @param populationSize total number of individuals across all islands
+     * @param geneLength logical packed genome width
+     * @param islandCount number of nonempty independent partitions
+     * @param rootSeed root of deterministic per-island seeds
+     * @param migrationInterval positive number of completed epochs between migrations
+     * @param migrationSize requested migrants per directed ring edge; clipped by local capacities
+     * @param selectionPressure packed tournament parameter in (0, 1]
+     * @param crossoverRate one-point crossover probability
+     * @param mutationType bitflip or gaussian
+     * @param mutationRate operator-specific mutation probability
+     */
     record Settings(int populationSize, int geneLength, int islandCount, long rootSeed,
                     int migrationInterval, int migrationSize, double selectionPressure,
                     double crossoverRate, String mutationType, double mutationRate) {
+        /**
+         * Validates nonempty partitions, logical genome length, migration interval and size, selection pressure, operator probabilities and supported mutation name.
+         * @param populationSize total number of individuals across all islands
+         * @param geneLength logical packed genome width
+         * @param islandCount number of nonempty independent partitions
+         * @param rootSeed root of deterministic per-island seeds
+         * @param migrationInterval positive number of completed epochs between migrations
+         * @param migrationSize requested migrants per directed ring edge; clipped by local capacities
+         * @param selectionPressure packed tournament parameter in (0, 1]
+         * @param crossoverRate one-point crossover probability
+         * @param mutationType bitflip or gaussian
+         * @param mutationRate operator-specific mutation probability
+         * @throws IllegalArgumentException for unsupported dimensions or policy
+         */
         Settings {
             if (islandCount < 2 || islandCount > populationSize) {
                 throw new IllegalArgumentException("Island count must be between two and the population size.");
@@ -56,48 +81,125 @@ final class PersistentIslandRunner {
             }
         }
 
+        /**
+         * Distributes the population as evenly as possible, assigning one extra slot to each of the first remainder islands. Caller supplies a valid zero-based island ID.
+         * @param id island index
+         * @return fixed local population size
+         */
         int islandSize(int id) {
             return populationSize / islandCount + (id < populationSize % islandCount ? 1 : 0);
         }
     }
 
-    /** An island's earliest directly evaluated candidate at its best raw score. */
+    /**
+     * Immutable record of an island's earliest directly evaluated candidate at its best raw score; imported migrants do not create discovery records.
+     * @param islandId discovery island
+     * @param epoch discovery epoch (zero for initialization)
+     * @param slot discovery slot, not necessarily its current location
+     * @param rawScore integer negative one-bit count
+     * @param genome logical binary genome at discovery
+     */
     record Best(int islandId, int epoch, int slot, int rawScore, String genome) {
     }
 
-    /** Summary of current survivors, with an exact sum for a size-weighted aggregate mean. */
+    /**
+     * Current-survivor summary plus accumulated local objective evaluation count. Integer score sum permits a size-weighted aggregate mean.
+     * @param evaluations cumulative actual evaluations
+     * @param size number of current survivors
+     * @param minimum smallest current raw objective
+     * @param maximum largest current raw objective
+     * @param scoreSum exact sum of survivor scores
+     */
     record Statistics(long evaluations, int size, int minimum, int maximum, long scoreSum) {
+        /**
+         * Divides the integer score sum by the nonempty survivor count using floating-point arithmetic.
+         * @return arithmetic mean of current raw objectives
+         */
         double mean() {
             return (double) scoreSum / size;
         }
     }
 
-    /** A copy of one island's population and RNG state, owned by the snapshot recipient. */
+    /**
+     * Detached boundary snapshot of one island. The runner copies population and RNG state before constructing this record; the record itself does not defensively copy its mutable components.
+     * @param id island index
+     * @param population detached current survivors
+     * @param randomState detached four-long RNG snapshot
+     * @param best immutable local discovery record
+     * @param statistics current survivor summary and cumulative evaluation count
+     */
     record IslandSnapshot(int id, Population population, long[] randomState, Best best, Statistics statistics) {
     }
 
+    /**
+     * Completed epoch snapshot with ordered island copies, aggregate statistics and best directly evaluated candidate. The list created by snapshot is unmodifiable, but its population and array components remain mutable.
+     * @param completedEpoch completed epoch, zero for initialized state
+     * @param islands snapshots in ascending island order
+     * @param best aggregate historical best
+     * @param statistics size-weighted aggregate and total evaluation count
+     */
     record Boundary(int completedEpoch, List<IslandSnapshot> islands, Best best, Statistics statistics) {
     }
 
+    /**
+     * Decoded island state passed from checkpoint validation to the runner, whose restore path copies the population and reconstructs RNG state. This record itself does not copy arrays or population.
+     * @param population decoded clean population
+     * @param randomState decoded RNG snapshot
+     * @param evaluations cumulative local objective evaluations
+     * @param best local historical discovery record
+     */
     record RestoredIsland(Population population, long[] randomState, long evaluations, Best best) {
     }
 
+    /**
+     * Additive step of the underlying stateful random stream, also used to derive island seeds and validate stored draw counts with long wraparound.
+     */
     static final long RNG_INCREMENT = 0x9E3779B97F4A7C15L;
+    /**
+     * Orders historical best candidates by increasing raw score, then earliest epoch, lowest island ID and lowest discovery slot.
+     */
     private static final Comparator<Best> BEST_ORDER = Comparator.comparingInt(Best::rawScore)
             .thenComparingInt(Best::epoch)
             .thenComparingInt(Best::islandId)
             .thenComparingInt(Best::slot);
 
+    /**
+     * Immutable island policy and dimensions retained for the run.
+     */
     private final Settings settings;
+    /**
+     * Shared stateless objective evaluation service for packed MaxOnes; counts are accumulated per island.
+     */
     private final FitnessEvaluator evaluator;
+    /**
+     * Ordered private list of independent island state objects.
+     */
     private final List<Island> islands;
+    /**
+     * Most recent successfully completed epoch; zero after initialization.
+     */
     private int completedEpoch;
+    /**
+     * True only when all local evolution, migration and boundary validation have completed; failed advance does not expose a new valid boundary.
+     */
     private boolean atBoundary;
 
+    /**
+     * Creates independent seeded populations using random initialization, evaluates them and exposes epoch zero.
+     * @param settings validated policy
+     * @return initialized boundary runner
+     */
     static PersistentIslandRunner random(Settings settings) {
         return new PersistentIslandRunner(settings, null, 0, null);
     }
 
+    /**
+     * Validates exactly one binary genome of configured width per global slot and distributes them in contiguous island order. Initialization does not draw random genomes.
+     * @param settings validated policy
+     * @param genes ordered manual genomes
+     * @return evaluated epoch-zero runner
+     * @throws IllegalArgumentException for invalid manual genomes
+     */
     static PersistentIslandRunner manual(Settings settings, List<String> genes) {
         Objects.requireNonNull(settings, "Island settings must not be null.");
         if (genes == null || genes.size() != settings.populationSize()) {
@@ -111,11 +213,24 @@ final class PersistentIslandRunner {
         return new PersistentIslandRunner(settings, List.copyOf(genes), 0, null);
     }
 
-    /** Rebinds local operators to decoded RNG states without initialization or evaluation. */
+    /**
+     * Restores previously decoded island states without fresh initialization or evaluation. The checkpoint codec must validate consistency before calling this method.
+     * @param settings matching policy
+     * @param epoch restored completed epoch
+     * @param decoded island states in ID order
+     * @return restored boundary runner
+     */
     static PersistentIslandRunner restore(Settings settings, int epoch, List<RestoredIsland> decoded) {
         return new PersistentIslandRunner(settings, null, epoch, decoded);
     }
 
+    /**
+     * Constructs local populations and RNG streams or copies the decoded populations and restores each stream. Allocates fresh scratch buffers; for new runs evaluates each initialized population and records first minima. Validates the initial boundary before setting its epoch.
+     * @param settings matching island policy
+     * @param genes optional global manual genome list; null means random when not restoring
+     * @param epoch initial or restored epoch
+     * @param decoded optional validated states in ID order
+     */
     private PersistentIslandRunner(Settings settings, List<String> genes, int epoch, List<RestoredIsland> decoded) {
         this.settings = Objects.requireNonNull(settings, "Island settings must not be null.");
         MaxOnesProblem objective = new MaxOnesProblem();
@@ -149,7 +264,16 @@ final class PersistentIslandRunner {
         atBoundary = true;
     }
 
-    /** Emits the initial boundary for fresh runs and only newly completed boundaries on restart. */
+    /**
+     * Advances from a valid boundary to an absolute target epoch. Fresh runs can emit epoch zero; restarts do not duplicate the initial trace. Writes due interval and final checkpoints, then prints aggregate completion. No early fitness termination is applied.
+     * @param targetEpoch target completed epoch not below current
+     * @param fresh whether to emit initial trace and checkpoint as a new run
+     * @param trace enable boundary trace records
+     * @param checkpointInterval positive interval when output is enabled
+     * @param output optional validated checkpoint destination
+     * @throws IOException for checkpoint failure
+     * @throws IllegalArgumentException for a target before current epoch
+     */
     void runTo(int targetEpoch, boolean fresh, boolean trace, int checkpointInterval,
                PersistentIslandCheckpoint.Output output) throws IOException {
         requireBoundary();
@@ -170,6 +294,14 @@ final class PersistentIslandRunner {
         print("Persistent islands complete", boundary.completedEpoch(), "aggregate", boundary.statistics(), boundary.best());
     }
 
+    /**
+     * Writes the boundary if due, then prints per-island and aggregate traces if enabled. Does not advance evolutionary state.
+     * @param boundary completed detached snapshot
+     * @param trace whether to print
+     * @param checkpointDue whether to write
+     * @param output destination required when checkpointDue is true
+     * @throws IOException for checkpoint write failure
+     */
     private static void emit(Boundary boundary, boolean trace, boolean checkpointDue,
                              PersistentIslandCheckpoint.Output output) throws IOException {
         if (checkpointDue) {
@@ -185,6 +317,14 @@ final class PersistentIslandRunner {
         }
     }
 
+    /**
+     * Prints a root-locale line containing survivor statistics, cumulative evaluations and historical discovery provenance.
+     * @param label record label
+     * @param epoch completed epoch
+     * @param scope island or aggregate identifier
+     * @param stats survivor summary
+     * @param best best-ever directly evaluated record
+     */
     private static void print(String label, int epoch, String scope, Statistics stats, Best best) {
         System.out.printf(Locale.ROOT,
                 "%s epoch=%d %s size=%d evaluations=%d min=%d max=%d mean=%s "
@@ -193,7 +333,9 @@ final class PersistentIslandRunner {
                 best.genome(), best.rawScore(), best.epoch(), best.islandId(), best.slot());
     }
 
-    /** Advances all islands once, then applies the migration scheduled for that epoch. */
+    /**
+     * Performs one sequential local selection, recombination and selective evaluation for every island, swaps current and scratch buffers, then performs due ring migration. Validates the new boundary before publishing its epoch. A failure after starting leaves the runner outside a completed boundary; no rollback is attempted.
+     */
     void advance() {
         requireBoundary();
         int epoch = Math.incrementExact(completedEpoch);
@@ -214,6 +356,12 @@ final class PersistentIslandRunner {
         atBoundary = true;
     }
 
+    /**
+     * Records dirty slots before selective evaluation and increments the island count by the evaluator's actual returned count. Updates history only for newly evaluated candidates with strictly better raw scores; equal scores retain earlier discovery.
+     * @param island owning state
+     * @param population population to evaluate
+     * @param epoch discovery epoch
+     */
     private void evaluate(Island island, Population population, int epoch) {
         BitSet dirty = new BitSet();
         for (int slot = 0; slot < population.size(); slot++) {
@@ -232,7 +380,11 @@ final class PersistentIslandRunner {
         }
     }
 
-    /** Copies the ordered populations and RNG states without consuming draws or evaluations. */
+    /**
+     * Requires a completed boundary and copies every current population and random snapshot. Combines exact counts and score sums, minimum and maximum survivor scores, and the deterministic historical best.
+     * @return detached snapshot with ordered unmodifiable island list
+     * @throws IllegalStateException outside a completed boundary
+     */
     Boundary snapshot() {
         requireBoundary();
         List<IslandSnapshot> states = new ArrayList<>(islands.size());
@@ -258,8 +410,9 @@ final class PersistentIslandRunner {
     }
 
     /**
-     * Moves owned copies between already evaluated populations supplied in island order.
-     * Each sender and recipient ranking is frozen before the first write.
+     * Simultaneously migrates cloned best raw-score members clockwise. Snapshots all outgoing candidates and worst destination slots before any replacements; stable sorting resolves ties by original order. Each edge transfers at most the source and destination capacities. Migration neither evaluates nor consumes RNG draws.
+     * @param populations current island populations in ring order
+     * @param migrationSize requested number per edge, zero disables migration
      */
     static void migrateRing(List<Population> populations, int migrationSize) {
         if (migrationSize == 0) {
@@ -289,6 +442,10 @@ final class PersistentIslandRunner {
         }
     }
 
+    /**
+     * Checks current and scratch sizes, nonnegative RNG draws, genome shape and zero padding, clean state and equality of finite integral raw and stored scores in the legal MaxOnes range. Does not independently recompute every objective here; the checkpoint codec does.
+     * @throws IllegalStateException for invalid boundary state
+     */
     private void validateBoundary() {
         int length = settings.geneLength();
         int paddingStart = length % Byte.SIZE;
@@ -313,13 +470,22 @@ final class PersistentIslandRunner {
         }
     }
 
+    /**
+     * Rejects access while evolution has not completed a validated boundary.
+     * @throws IllegalStateException when outside a completed boundary
+     */
     private void requireBoundary() {
         if (!atBoundary) {
             throw new IllegalStateException("The island runner is not at a completed boundary.");
         }
     }
 
-    /** Domain-separated seed mixer with deliberately wrapping 64-bit arithmetic. */
+    /**
+     * Derives a deterministic stream seed using root XOR, additive island offset and a 64-bit mixing sequence. Java long overflow is intentional; this is reproducible stream derivation, not a proof of statistical independence.
+     * @param rootSeed configured root seed
+     * @param islandId zero-based island ID
+     * @return derived seed
+     */
     static long seedForIsland(long rootSeed, int islandId) {
         long value = (rootSeed ^ 0xD1B54A32D192ED03L) + RNG_INCREMENT * (islandId + 1L);
         value = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
@@ -327,17 +493,55 @@ final class PersistentIslandRunner {
         return value ^ (value >>> 31);
     }
 
+    /**
+     * Private mutable state of one island, with its own population buffers and random stream; all evolution occurs on the caller thread.
+     */
     private static final class Island {
+        /**
+         * Fixed zero-based island ID.
+         */
         private final int id;
+        /**
+         * Fixed number of population slots.
+         */
         private final int size;
+        /**
+         * Island-owned random stream including Gaussian cache and draw count.
+         */
         private final StatefulRandom random;
+        /**
+         * Local packed tournament selection policy.
+         */
         private final TournamentSelector selection;
+        /**
+         * Local one-point crossover and configured mutation machinery sharing the island stream.
+         */
         private final Recombination recombination;
+        /**
+         * Current evaluated survivors at completed boundaries.
+         */
         private Population current;
+        /**
+         * Reusable next-generation buffer; swapped with current after local evolution.
+         */
         private Population scratch;
+        /**
+         * Cumulative direct objective evaluations, excluding migration copies.
+         */
         private long evaluations;
+        /**
+         * Earliest directly evaluated candidate attaining the island's best raw score.
+         */
         private Best best;
 
+        /**
+         * Initializes local selection and recombination against the island's stream and allocates a scratch population; does not evaluate the supplied population.
+         * @param id island index
+         * @param size local size
+         * @param settings shared immutable policy
+         * @param random island-owned stream
+         * @param current initial or restored current population
+         */
         private Island(int id, int size, Settings settings, StatefulRandom random, Population current) {
             this.id = id;
             this.size = size;
@@ -351,6 +555,10 @@ final class PersistentIslandRunner {
             scratch = PopulationFactory.create(size, length);
         }
 
+        /**
+         * Computes exact integer sum, minimum and maximum from current raw objectives and includes the accumulated evaluation count.
+         * @return current survivor statistics
+         */
         private Statistics statistics() {
             int minimum = Integer.MAX_VALUE;
             int maximum = Integer.MIN_VALUE;

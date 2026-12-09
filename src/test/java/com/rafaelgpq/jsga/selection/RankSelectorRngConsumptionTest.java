@@ -13,20 +13,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests that RankSelector consumes draws from the supplied RandomGenerator,
- * not from global RandomUtils. This is a regression test for a bug where
- * RankSelector was using RandomUtils.nextDouble() instead of the injected parameter.
- *
- * The test uses a ScriptedRandomGenerator to verify exact RNG consumption and prove
- * that changing global RandomUtils state does not affect the selector's behavior.
+ * Deterministic packed rank selection tests using scripted draws, exact expected sequences and isolation from shared RNG seeds.
  */
 class RankSelectorRngConsumptionTest {
 
+    /**
+     * Resets shared RNG to seed 12345 before each test.
+     */
     @BeforeEach
     void resetGlobalRandom() {
         RandomUtils.initialize(12345L);
     }
 
+    /**
+     * Supplies 100 draws of 0.5 and requires exactly 100 uniform draws for 100 children.
+     */
     @Test
     void rankSelectorConsumesExactNumberOfDrawsFromSuppliedGenerator() {
         Population parents = createTestPopulation();
@@ -43,6 +44,9 @@ class RankSelectorRngConsumptionTest {
         scripted.assertDoubleConsumption(100);
     }
 
+    /**
+     * Runs identical ten-value scripts on independent destinations and compares every resulting genome.
+     */
     @Test
     void rankSelectorProducesConsistentSelectionWithScriptedRng() {
         Population parents = createTestPopulation();
@@ -66,6 +70,9 @@ class RankSelectorRngConsumptionTest {
         }
     }
 
+    /**
+     * Changes global seed from 111 to 999 while keeping supplied five-draw script fixed; requires matching genomes by slot.
+     */
     @Test
     void rankSelectorIgnoresGlobalRandomUtilsState() {
         Population parents = createTestPopulation();
@@ -93,6 +100,9 @@ class RankSelectorRngConsumptionTest {
         }
     }
 
+    /**
+     * Requires NullPointerException with generator diagnostic when caller supplies no random generator.
+     */
     @Test
     void rankSelectorRejectsNullRandomGenerator() {
         Population parents = createTestPopulation();
@@ -103,6 +113,9 @@ class RankSelectorRngConsumptionTest {
                 .hasMessageContaining("Random generator");
     }
 
+    /**
+     * Consumes the only two scripted doubles and requires an exhaustion exception on the third call.
+     */
     @Test
     void scriptedRandomGeneratorThrowsOnExhaustion() {
         double[] draws = {0.5, 0.7};
@@ -117,21 +130,7 @@ class RankSelectorRngConsumptionTest {
     }
 
     /**
-     * Hand-calculated Rank selection test.
-     *
-     * Population: two parents
-     *   [0] gene=1, fitness=-10.0 (better, rank=2)
-     *   [1] gene=2, fitness=-2.0 (worse, rank=1)
-     *
-     * Selection weights: parent 0 has weight 2 (probability 2/3), parent 1 has weight 1
-     * (probability 1/3). The cumulative boundary between them is 2/3.
-     *
-     * For each draw D, select parent:
-     *   D < 2/3 => parent 0 (gene 1)
-     *   D >= 2/3 => parent 1 (gene 2)
-     *
-     * Draws: {0.10, 0.90, 0.50, 0.20, 0.80, 0.30, 0.70, 0.40, 0.60, 0.99}
-     * Expected: {1, 2, 1, 1, 2, 1, 2, 1, 1, 2}
+     * For the ten specified uniform draws requires exact bytes 1,2,1,1,2,1,2,1,1,2 and exactly ten double draws with no integer draws.
      */
     @Test
     void rankSelectorProducesHandCalculatedExactSequence() {
@@ -155,6 +154,10 @@ class RankSelectorRngConsumptionTest {
         scripted.assertIntConsumption(0);
     }
 
+    /**
+     * Constructs two clean eight-bit parents with bytes 1 and 2 and scores -10 and -2.
+     * @return fixed minimization fixture
+     */
     private static Population createTestPopulation() {
         Population pop = PopulationFactory.create(2, 8);
         pop.get(0).setGene(new byte[]{1});
@@ -166,6 +169,12 @@ class RankSelectorRngConsumptionTest {
         return pop;
     }
 
+    /**
+     * Constructs a constant-valued array for scripted draws.
+     * @param count requested array length
+     * @param value repeated draw
+     * @return fresh array
+     */
     private static double[] generateSequence(int count, double value) {
         double[] result = new double[count];
         for (int i = 0; i < count; i++) {

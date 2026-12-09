@@ -1,0 +1,7 @@
+# 01 — Rights, attribution and authorized distribution
+
+Status: BLOCKED for public distribution; private documentation allowed. Priority P0 for public release, not for private Phase 12.
+
+Inputs: original LICENSE and GAUCSD_COMPATIBILITY.md, historical GAucsd distribution and provenance, Phase 10/11 acceptance, controlling roadmap. The existing license asserts Java MIT licensing and lineage, but does not itself resolve third-party GAucsd redistribution rights. Original-C parity is not verified. Do not silently change attribution or claim equivalence. Obtain relevant permissions and approved source/binary notices, assess actual code lineage and distribution obligations with qualified counsel if needed; verify GAlib inspiration and any third-party assets separately. Record documentary evidence and exact approved notices. Only then plan approved GitHub push, source/binary artifacts, Maven Central metadata/signing, versioning and final Windows verification. Git tag, ancestry, remote identity, clean index, explicit staging, no force push and remote peeled-ref verification are mandatory governance. Credentials never enter repository or evidence. No public release or upstream outreach is authorized here.
+
+Done when rights and release approvals are recorded, final artifact/notice packaging verified and the authorized remote and platform checks pass. Stop on missing permission, divergence or rejection.

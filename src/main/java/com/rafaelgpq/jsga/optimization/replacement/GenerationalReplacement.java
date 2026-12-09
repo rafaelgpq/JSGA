@@ -8,23 +8,27 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Keeps the best E parent slots, then all N-E offspring slots in supplied order.
- * E defaults to one and must be in [0, N). Parent-score ties, including signed
- * zeros, retain parent order. Offspring are not sorted or compared for survival:
- * worse children still replace nonelite parents. This is generational replacement,
- * not best-N selection from the combined parents and offspring.
- *
- * <p>Inputs are structurally copied and the returned list is unmodifiable, but
- * evaluated wrappers and their solutions are retained by reference. No evaluation
- * or random draw is performed. Runner wiring is separate from this standalone API.
+ * Generational policy retaining E best evaluated parent slots then N-E children in creation order. E defaults to one and must be smaller than N. The single-elite case uses a linear scan; larger elite sets use stable ranking. Ties retain original parent order, including signed zeros. Offspring are admitted regardless of their scores: this is not best-N selection from the combined population. No random draws or evaluations occur.
+ * @param <S> immutable solution representation
  */
 public final class GenerationalReplacement<S> implements ReplacementPolicy<S> {
+    /**
+     * Number of parent slots retained each cycle; zero means complete replacement.
+     */
     private final int eliteCount;
 
+    /**
+     * Creates the default policy with exactly one retained elite parent.
+     */
     public GenerationalReplacement() {
         this(1);
     }
 
+    /**
+     * Sets the number of retained slots. Validation against population size occurs when planning or replacing.
+     * @param eliteCount nonnegative number of elites
+     * @throws IllegalArgumentException if eliteCount is negative
+     */
     public GenerationalReplacement(int eliteCount) {
         if (eliteCount < 0) {
             throw new IllegalArgumentException("Elite count must not be negative.");
@@ -32,8 +36,18 @@ public final class GenerationalReplacement<S> implements ReplacementPolicy<S> {
         this.eliteCount = eliteCount;
     }
 
+    /**
+     * Returns the configured elite count, which is not a count of unique genomes.
+     * @return nonnegative retained-parent count
+     */
     public int getEliteCount() { return eliteCount; }
 
+    /**
+     * Computes N-E, the exact positive child count used for evaluation-budget admission.
+     * @param populationSize N, at least two
+     * @return number of children needed for one complete cycle
+     * @throws IllegalArgumentException if N is below two or E is at least N
+     */
     @Override
     public int offspringCount(int populationSize) {
         if (populationSize < 2) {
@@ -45,6 +59,16 @@ public final class GenerationalReplacement<S> implements ReplacementPolicy<S> {
         return populationSize - eliteCount;
     }
 
+    /**
+     * Copies input list structures; keeps E best parents by direction with stable ties then all children in original creation order. Returned wrappers and immutable solutions are retained by identity. No input list is changed, no random draws occur and no evaluation is performed.
+     * @param parents nonnull evaluated parent slots in population order
+     * @param offspring exactly N-E evaluated child slots
+     * @param direction nonnull objective comparison direction
+     * @param random required nonnull run RNG, unused
+     * @return unmodifiable N-slot survivor list
+     * @throws NullPointerException if an argument or slot is null
+     * @throws IllegalArgumentException if the parent size or elite count is invalid, or child count differs from N-E
+     */
     @Override
     public List<EvaluatedSolution<S>> replace(List<EvaluatedSolution<S>> parents,
                                              List<EvaluatedSolution<S>> offspring,

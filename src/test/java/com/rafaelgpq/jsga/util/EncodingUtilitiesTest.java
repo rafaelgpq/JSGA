@@ -6,9 +6,15 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Checks least-significant-bit-first packing, Gray-code inversion, seeded alias decoding and random-state reproducibility.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class EncodingUtilitiesTest {
 
+    /**
+     * Packs eleven logical bits into two bytes and requires hexadecimal A5 and 05, then verifies exact unpacked bits.
+     */
     @Test
     void packsAndUnpacksBitsForFullAndPartialBytes() {
         boolean[] bits = {true, false, true, false, false, true, false, true, true, false, true};
@@ -19,6 +25,9 @@ class EncodingUtilitiesTest {
         assertThat(DecodeUtils.unpack(packed, bits.length)).containsExactly(bits);
     }
 
+    /**
+     * Checks integer 22 has logical bit sequence 0,1,1,0,1 and round-trips through both binary integer and Gray-code conversions.
+     */
     @Test
     void integerAndGrayConversionsUseConsistentLeastSignificantBitFirstOrder() {
         boolean[] binary = EncodeUtils.intToBinary(0b10110, 5);
@@ -27,6 +36,9 @@ class EncodingUtilitiesTest {
         assertThat(EncodeUtils.grayToBinary(EncodeUtils.binaryToGray(binary))).containsExactly(binary);
     }
 
+    /**
+     * Reinitializes the seed after computing 2 plus one uniform draw; requires alias-enabled decoding of the specified two bits to return that value.
+     */
     @Test
     void aliasUsesTheSeededRandomGenerator() {
         RandomUtils.initialize(991L);
@@ -36,6 +48,9 @@ class EncodingUtilitiesTest {
         assertThat(DecodeUtils.binaryToDouble(new boolean[]{true, false}, true)).isEqualTo(expected);
     }
 
+    /**
+     * Snapshots after the first Gaussian draw, records subsequent integer, Gaussian and uniform values, restores state and requires all three to match exactly.
+     */
     @Test
     void randomSnapshotRestoresPrimitiveAndGaussianSequence() {
         RandomUtils.initialize(773L);
@@ -52,6 +67,9 @@ class EncodingUtilitiesTest {
         assertThat(RandomUtils.nextDouble()).isEqualTo(expectedDouble);
     }
 
+    /**
+     * Rejects null or incorrectly sized buffers, negative lengths, invalid byte-aligned and slop widths, null Gray and alias inputs and bit widths exceeding 32.
+     */
     @Test
     void rejectsInvalidBitShapesAndLengths() {
         assertThatThrownBy(() -> DecodeUtils.unpack(new byte[0], 3))

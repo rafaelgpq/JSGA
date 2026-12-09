@@ -8,11 +8,20 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Deterministic alias-decoding tests for draw counts, zero-width input, ownership and supplied versus shared RNG streams.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class DecodeUtilsRngTest {
 
+    /**
+     * Least-significant-bit-first representation of integer five.
+     */
     private static final boolean[] BITS = {true, false, true};
 
+    /**
+     * Requires alias decoding to yield 5.25 for scripted draw 0.25, with one uniform and zero integer draws.
+     */
     @Test
     void aliasDrawAddsExactlyOneSuppliedDouble() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[]{0.25});
@@ -23,6 +32,9 @@ class DecodeUtilsRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * Requires decoding without alias to yield five with no random calls.
+     */
     @Test
     void nonAliasDecodingConsumesNoDraws() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[0]);
@@ -33,6 +45,9 @@ class DecodeUtilsRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * For empty logical bits requires zero without alias and 0.25 with alias, with respectively zero and one uniform draw.
+     */
     @Test
     void emptyBitsDecodeToZeroAndAliasAddsOnlyTheSuppliedDraw() {
         ScriptedRandomGenerator noAlias = new ScriptedRandomGenerator(new double[0]);
@@ -44,6 +59,9 @@ class DecodeUtilsRngTest {
         alias.assertDoubleConsumption(1);
     }
 
+    /**
+     * Rejects null bits without consuming the supplied draw; requires null-generator rejection both with and without alias.
+     */
     @Test
     void rejectsNullBitsAndNullGeneratorWithoutConsumingDraws() {
         ScriptedRandomGenerator nullBits = new ScriptedRandomGenerator(new double[]{0.25});
@@ -57,6 +75,9 @@ class DecodeUtilsRngTest {
                 .isInstanceOf(NullPointerException.class);
     }
 
+    /**
+     * Verifies decoding does not mutate the original Boolean array.
+     */
     @Test
     void leavesInputBitsUnchanged() {
         boolean[] bits = {true, false, true};
@@ -66,6 +87,9 @@ class DecodeUtilsRngTest {
         assertThat(bits).containsExactly(true, false, true);
     }
 
+    /**
+     * Snapshots global stream, decodes through a distinct scripted source, requires global state unchanged, then restores original state.
+     */
     @Test
     void suppliedGeneratorDoesNotAdvanceGlobalState() {
         long[] originalGlobal = RandomUtils.snapshot();
@@ -81,6 +105,9 @@ class DecodeUtilsRngTest {
         }
     }
 
+    /**
+     * Reseeds shared stream to 991 and compares legacy alias result against independent StatefulRandom with the same seed, restoring original global state afterward.
+     */
     @Test
     void legacyAliasUsesCurrentGlobalStreamAfterReseed() {
         long[] originalGlobal = RandomUtils.snapshot();
@@ -95,6 +122,9 @@ class DecodeUtilsRngTest {
         }
     }
 
+    /**
+     * Advances global stream twice, snapshots it, derives expected next value from a restored independent generator and requires legacy alias to match after restore.
+     */
     @Test
     void legacyAliasUsesRestoredAdvancedGlobalStream() {
         long[] originalGlobal = RandomUtils.snapshot();

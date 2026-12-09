@@ -1,0 +1,966 @@
+--- a/src/main/java/com/rafaelgpq/jsga/diversity/DiversityStrategy.java
++++ b/src/main/java/com/rafaelgpq/jsga/diversity/DiversityStrategy.java
+@@ -3,15 +3,14 @@
+ import com.rafaelgpq.jsga.model.Population;
+ 
+ /**
+- * Contract for modifying packed populations to preserve or restore diversity.
++ * In-place diversity hook for a packed population at a generation boundary. Implementations may replace members, reorder slots or change cached fitness; evaluation and scheduling are the caller's responsibility. This interface does not imply independent persistent islands or a common random-stream contract.
+  */
+ @FunctionalInterface
+ public interface DiversityStrategy {
+     /**
+-     * Apply.
+-     * 
+-     * @param nextGen the next gen supplied to this operation
+-     * @param generation the generation supplied to this operation
++     * Applies the configured diversity policy to the supplied population.
++     * @param nextGen population to modify, subject to the implementation's validation
++     * @param generation generation index; individual strategies define whether it affects scheduling
+      */
+     void apply(Population nextGen, int generation);
+ }
+--- a/src/main/java/com/rafaelgpq/jsga/diversity/CrowdingStrategy.java
++++ b/src/main/java/com/rafaelgpq/jsga/diversity/CrowdingStrategy.java
+@@ -12,52 +12,47 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Replaces members too close to the population's bitwise-majority genome.
++ * Consensus-based replacement heuristic for packed binary populations, not parent-based deterministic crowding. Builds a majority genotype, replaces members strictly closer than the configured logical Hamming-distance cutoff with fresh random genomes, and retains the first best cached-fitness member if every member would otherwise be replaced. New members require objective evaluation; no universal diversity or optimality guarantee is implied.
+  */
+ public class CrowdingStrategy implements DiversityStrategy {
+     /**
+-     * The gene length state used by {@code CrowdingStrategy}.
++     * Positive logical chromosome length in bits, excluding storage padding.
+      */
+     private final int geneLength;
+     /**
+-     * The similarity threshold state used by {@code CrowdingStrategy}.
++     * Fraction of logical loci used to compute the strict distance cutoff; zero disables replacement.
+      */
+     private final double similarityThreshold;
+     /**
+-     * The random source state used by {@code CrowdingStrategy}.
++     * Supplier of the generator resolved for each application; the legacy constructor follows global stream replacement.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+ 
+     /**
+-     * Creates a strategy that draws from the global {@link RandomUtils} generator, resolved on each apply.
+-     
+-     * @param geneLength the gene length supplied to this operation
+-     * @param similarityThreshold the similarity threshold supplied to this operation
++     * Constructs a policy using the current legacy global generator at each application.
++     * @param geneLength positive logical genome length
++     * @param similarityThreshold finite cutoff fraction in [0, 1]
+      */
+     public CrowdingStrategy(int geneLength, double similarityThreshold) {
+         this(geneLength, similarityThreshold, (Supplier<RandomGenerator>) () -> RandomUtils.getInstance());
+     }
+ 
+     /**
+-     * Creates a strategy whose replacement draws use the supplied generator exclusively.
+-     *
+-     * @param random generator for replacement genomes; must not be null
+-     * @throws NullPointerException if random is null
+-     
+-     * @param geneLength the gene length supplied to this operation
+-     * @param similarityThreshold the similarity threshold supplied to this operation
++     * Constructs a policy bound to an explicit generator instance.
++     * @param geneLength positive logical genome length
++     * @param similarityThreshold finite cutoff fraction in [0, 1]
++     * @param random nonnull generator retained by reference
+      */
+     public CrowdingStrategy(int geneLength, double similarityThreshold, RandomGenerator random) {
+         this(geneLength, similarityThreshold, requireRandom(random));
+     }
+ 
+     /**
+-     * Constructs {@code CrowdingStrategy} from {@code geneLength}, {@code similarityThreshold}, {@code randomSource}. Stores {@code geneLength}, {@code similarityThreshold}, {@code randomSource}.
+-     * 
+-     * @param geneLength the gene length supplied to this operation
+-     * @param similarityThreshold the similarity threshold supplied to this operation
+-     * @param randomSource the random source supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Gene length must be greater than zero.
++     * Validates the length and threshold before retaining the source.
++     * @param geneLength positive logical genome length
++     * @param similarityThreshold finite cutoff fraction in [0, 1]
++     * @param randomSource nonnull generator supplier
++     * @throws IllegalArgumentException for invalid length or threshold
+      */
+     private CrowdingStrategy(int geneLength, double similarityThreshold, Supplier<RandomGenerator> randomSource) {
+         if (geneLength <= 0) {
+@@ -72,10 +67,10 @@
+     }
+ 
+     /**
+-     * Require random.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * Validates and captures the given generator without drawing from it.
++     * @param random generator to retain
++     * @return supplier returning the same instance
++     * @throws NullPointerException if random is null
+      */
+     private static Supplier<RandomGenerator> requireRandom(RandomGenerator random) {
+         RandomGenerator validatedRandom = Objects.requireNonNull(random, "Random generator must not be null.");
+@@ -83,11 +78,11 @@
+     }
+ 
+     /**
+-     * Apply.
+-     * 
+-     * @param nextGen the next gen supplied to this operation
+-     * @param generation the generation supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Population fitness values must be finite.
++     * For a nonempty enabled population, validates genome shape and finite current fitness, then determines all replacements from the original consensus. If all slots qualify, protects the first minimum-fitness slot (ties retain the earlier index). Replaces eligible slots in ascending order, without modifying surviving members or evaluating immigrants. Empty populations and zero threshold return before member validation or random draws.
++     * @param nextGen mutable packed population
++     * @param generation unused generation index
++     * @throws NullPointerException for a null population
++     * @throws IllegalArgumentException for invalid members or nonfinite current fitness
+      */
+     @Override
+     public void apply(Population nextGen, int generation) {
+@@ -135,10 +130,9 @@
+     }
+ 
+     /**
+-     * Compute consensus. The implementation returns {@code consensus}.
+-     * 
+-     * @param individuals the individuals supplied to this operation
+-     * @return {@code consensus}
++     * Sets each logical bit only if strictly more than half the members contain one; ties resolve to zero. Padding remains zero.
++     * @param individuals validated nonempty population snapshot
++     * @return packed consensus genome
+      */
+     private byte[] computeConsensus(List<Individual> individuals) {
+         byte[] consensus = new byte[(geneLength + 7) / 8];
+@@ -157,11 +151,10 @@
+     }
+ 
+     /**
+-     * Hamming distance. The implementation returns {@code distance}.
+-     * 
+-     * @param gene the gene supplied to this operation
+-     * @param consensus the consensus supplied to this operation
+-     * @return {@code distance}
++     * Counts unequal logical loci, ignoring padding in the last byte.
++     * @param gene candidate storage
++     * @param consensus majority-genotype storage
++     * @return Hamming distance in [0, geneLength]
+      */
+     private int hammingDistance(byte[] gene, byte[] consensus) {
+         int distance = 0;
+@@ -174,10 +167,9 @@
+     }
+ 
+     /**
+-     * Random individual. The implementation returns {@code individual}.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return {@code individual}
++     * Allocates a fresh packed individual, draws one bounded integer per storage byte, clears unused high bits and marks the individual dirty.
++     * @param random generator used for all byte draws
++     * @return unevaluated random immigrant
+      */
+     private Individual randomIndividual(RandomGenerator random) {
+         Individual individual = PopulationFactory.create(1, geneLength).get(0);
+--- a/src/main/java/com/rafaelgpq/jsga/diversity/DeterministicCrowding.java
++++ b/src/main/java/com/rafaelgpq/jsga/diversity/DeterministicCrowding.java
+@@ -17,51 +17,35 @@
+ import java.util.stream.IntStream;
+ 
+ /**
+- * Runs one packed-binary generation of parent-based deterministic crowding with random mating.
+- * Replacement stays within each mating pair. Consensus replacement, probabilistic
+- * crowding and island migration are separate algorithms.
++ * One generation of parent-based deterministic crowding for packed binary minimization. Random mating forms disjoint pairs; offspring are matched to parents by minimum total logical Hamming distance, then compete on raw objective score. Unlike consensus crowding, this policy does not replace arbitrary similar members with immigrants. It is distinct from probabilistic crowding and persistent island migration.
+  */
+ public final class DeterministicCrowding {
+     /**
+-     * Constructs {@code DeterministicCrowding}.
++     * Prevents instantiation of the stateless algorithm utility.
+      */
+     private DeterministicCrowding() {
+     }
+ 
+     /**
+-     * Result of one generation, with detached survivor slots and direct child objective-call count.
+-     *
+-     * @param survivors caller-owned population in original parent-slot order
+-     * @param evaluations number of direct child objective evaluations
++     * Result containing detached survivor slots in original parent order and the count of direct child objective calls. The record does not make its mutable population immutable.
++     * @param survivors caller-owned population
++     * @param evaluations count of directly evaluated children
+      */
+     public record Result(Population survivors, int evaluations) {
+     }
+ 
+     /**
+-     * Shuffles slot indices once, using descending Fisher–Yates bounds from the population size
+-     * through two. Adjacent shuffled slots form mating pairs. For each pair, consume one
+-     * {@code nextDouble()} gate even at rates zero and one, apply crossover when the draw is
+-     * strictly below the rate, then mutate child one and child two in order. Evaluate both
+-     * children in that order, including unchanged offspring. Matching and competition draw
+-     * no randomness. An odd final slot survives with its cache and genome bytes intact.
+-     *
+-     * <p>Parents must be clean, with finite raw and current fitness and a common positive
+-     * logical length. Pass operators configured to use {@code random} for any internal draws.
+-     * The objective must score logical loci by minimization. The offspring evaluator has no
+-     * scaling or statistics side effects. Logical Hamming matching ignores padding. A tie
+-     * between assignments uses direct pairing, and an equal raw score retains the parent.
+-     * Repeated input references are separate mating slots and are copied independently.
+-     *
+-     * @param parents evaluated input population
+-     * @param crossover two-child packed crossover
+-     * @param crossoverRate probability of applying crossover to a pair
+-     * @param mutation packed mutation applied once to each child, using its own rate contract
+-     * @param objective packed minimization problem
+-     * @param random caller-owned run generator for pairing, gates, and operator draws
+-     * @return detached packed survivors and direct evaluation count
+-     * @throws IllegalArgumentException for invalid lengths, rates, parent caches or objective scores
+-     * @throws IllegalStateException if crossover fails to produce exactly two children
+-     * @throws NullPointerException for missing inputs, parents or offspring
++     * Requires a nonempty population with common positive logical length, finite raw and current scores and clean evaluation state. Copies each slot independently before shuffling indices with descending Fisher-Yates bounds. Adjacent shuffled indices form pairs; one uniform crossover gate is drawn per pair, including endpoint rates. Mutation and objective calls occur in child order, even for unchanged offspring. Operators must share the caller's generator if their internal draws are to belong to the same run stream. Both siblings and mutation outputs are copied before subsequent operator calls. Each objective receives a cloned genome. Chooses crossed matching only when its total logical Hamming distance is strictly smaller than direct matching; ties retain direct matching. A child replaces its assigned parent only on strict raw-fitness improvement. Matching and competition consume no random draws. An odd unpaired slot remains a detached copy with cached scores and padding intact.
++     * @param parents evaluated packed population
++     * @param crossover operator returning exactly two offspring when invoked
++     * @param crossoverRate finite pair-level probability in [0, 1]
++     * @param mutation operator applied once per child
++     * @param objective raw minimization objective
++     * @param random generator for shuffle and crossover gates
++     * @return detached survivors and direct child evaluation count (two per complete pair on success)
++     * @throws IllegalArgumentException for invalid probability, genome shape, parent fitness or nonfinite child score
++     * @throws IllegalStateException if crossover does not return exactly two children
++     * @throws NullPointerException for missing required inputs or members
+      */
+     public static Result evolve(Population parents, Crossover crossover, double crossoverRate,
+                                 Mutation mutation, Problem objective, RandomGenerator random) {
+@@ -134,12 +118,12 @@
+     }
+ 
+     /**
+-     * Copy packed. The implementation returns {@code copy}.
+-     * 
+-     * @param original the original supplied to this operation
+-     * @param length the length supplied to this operation
+-     * @return {@code copy}
+-     * @throws IllegalArgumentException if the following check fails: Packed individual must match the population genome length and shape.
++     * Validates logical length and exact storage size, then copies genome bytes and both cached scores and dirty flag into a fresh SimpleIndividual. Preserves padding rather than normalizing it.
++     * @param original packed individual to copy
++     * @param length expected logical genome length
++     * @return independent mutable individual
++     * @throws NullPointerException if original is null
++     * @throws IllegalArgumentException if length or storage shape differs
+      */
+     private static Individual copyPacked(Individual original, int length) {
+         Objects.requireNonNull(original, "Packed individual must not be null.");
+@@ -155,12 +139,11 @@
+     }
+ 
+     /**
+-     * Distance. The implementation returns {@code distance + Integer.bitCount((first[last] ^ second[last]) & mask)}.
+-     * 
+-     * @param parent the parent supplied to this operation
+-     * @param child the child supplied to this operation
+-     * @param length the length supplied to this operation
+-     * @return {@code distance + Integer.bitCount((first[last] ^ second[last]) & mask)}
++     * Counts differing logical bits using XOR and bit counts, masking the final byte so padding cannot affect matching. The long result also permits summing pair distances without int overflow.
++     * @param parent first packed genome
++     * @param child second packed genome
++     * @param length common positive logical bit length
++     * @return logical Hamming distance
+      */
+     private static long distance(Individual parent, Individual child, int length) {
+         byte[] first = parent.getGene();
+--- a/src/main/java/com/rafaelgpq/jsga/diversity/IslandModelStrategy.java
++++ b/src/main/java/com/rafaelgpq/jsga/diversity/IslandModelStrategy.java
+@@ -9,39 +9,38 @@
+ import java.util.Objects;
+ 
+ /**
+- * Partitions a generation into islands and periodically migrates elites in a ring.
++ * Legacy transient island partition-and-migration hook. Each application clones and partitions one population by slot modulo island count, optionally migrates best cached-fitness members around a directed ring, and merges in island order. No separate persistent island populations, independent RNG streams or within-island evolution are established by this hook; use the persistent island runner for those capabilities.
+  */
+ public class IslandModelStrategy implements DiversityStrategy {
+     /**
+-     * The num islands state used by {@code IslandModelStrategy}.
++     * Number of transient partitions; partitions may be empty when this exceeds population size.
+      */
+     private final int numIslands;
+     /**
+-     * The migration interval state used by {@code IslandModelStrategy}.
++     * Positive interval in generations; generation zero is treated as the first completed generation for scheduling.
+      */
+     private final int migrationInterval;
+     /**
+-     * The migration size state used by {@code IslandModelStrategy}.
++     * Maximum outgoing and incoming count per edge; actual count is limited by source and destination sizes.
+      */
+     private final int migrationSize;
+     /**
+-     * The gene length state used by {@code IslandModelStrategy}.
++     * Positive logical genome length required for all members.
+      */
+     private final int geneLength;
+     /**
+-     * The population size state used by {@code IslandModelStrategy}.
++     * Exact total population size required on application.
+      */
+     private final int populationSize;
+ 
+     /**
+-     * Constructs {@code IslandModelStrategy} from {@code numIslands}, {@code migrationInterval}, {@code migrationSize}, {@code geneLength}, {@code popSize}. Stores {@code numIslands}, {@code migrationInterval}, {@code migrationSize}, {@code geneLength}, {@code populationSize}.
+-     * 
+-     * @param numIslands the num islands supplied to this operation
+-     * @param migrationInterval the migration interval supplied to this operation
+-     * @param migrationSize the migration size supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param popSize the pop size supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Island settings must have positive sizes and a non-negative migration size.
++     * Configures a transient ring migration policy.
++     * @param numIslands positive partition count
++     * @param migrationInterval positive migration interval
++     * @param migrationSize nonnegative requested count, no greater than total population size
++     * @param geneLength positive logical genome length
++     * @param popSize positive total population size
++     * @throws IllegalArgumentException for invalid settings
+      */
+     public IslandModelStrategy(int numIslands, int migrationInterval, int migrationSize, int geneLength, int popSize) {
+         if (numIslands <= 0 || migrationInterval <= 0 || migrationSize < 0
+@@ -59,12 +58,12 @@
+     }
+ 
+     /**
+-     * Apply.
+-     * 
+-     * @param nextGen the next gen supplied to this operation
+-     * @param generation the generation supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Generation must not be negative.
+-     * @throws IllegalStateException if the following check fails: Island partitioning changed the population size.
++     * Validates the population and generation, clones members into round-robin partitions, optionally migrates when generation plus one is divisible by the interval, then flattens partitions in island order. This can reorder slots even when migration is disabled. Finite current fitness is required but no objective is called.
++     * @param nextGen population to replace with cloned, merged members
++     * @param generation nonnegative zero-based generation index
++     * @throws NullPointerException for null population
++     * @throws IllegalArgumentException for invalid generation, size or member state
++     * @throws IllegalStateException if the merge changes total size
+      */
+     @Override
+     public void apply(Population nextGen, int generation) {
+@@ -106,9 +105,8 @@
+     }
+ 
+     /**
+-     * Migrate.
+-     * 
+-     * @param islands the islands supplied to this operation
++     * Snapshots the best outgoing candidates of every partition before modifying destinations. Each source sends to the next island modulo island count; incoming clones replace worst cached-fitness destination slots, without requiring improvement. Sorting is stable for equal comparator scores. Empty partitions yield zero migration along affected edges.
++     * @param islands mutable transient partitions
+      */
+     private void migrate(List<List<Individual>> islands) {
+         List<List<Individual>> migrants = new ArrayList<>(numIslands);
+--- a/src/main/java/com/rafaelgpq/jsga/diversity/RandomImmigrantsStrategy.java
++++ b/src/main/java/com/rafaelgpq/jsga/diversity/RandomImmigrantsStrategy.java
+@@ -12,52 +12,47 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Diversity strategy that injects random individuals into the next generation.
++ * Replaces a fixed number of distinct packed-population slots with random unevaluated genomes. Slot selection is uniform without replacement through a full Fisher-Yates shuffle, independent of fitness. Unlike deterministic crowding, no parent-child matching or fitness competition occurs. The caller evaluates immigrants later.
+  */
+ public class RandomImmigrantsStrategy implements DiversityStrategy {
+     /**
+-     * The count state used by {@code RandomImmigrantsStrategy}.
++     * Number of slots replaced per application; nonnegative and checked against the actual population size.
+      */
+     private final int count;
+     /**
+-     * The gene length state used by {@code RandomImmigrantsStrategy}.
++     * Positive logical genome length in bits.
+      */
+     private final int geneLength;
+     /**
+-     * The random source state used by {@code RandomImmigrantsStrategy}.
++     * Generator supplier resolved on application; explicit generators are retained while the legacy constructor follows the current global stream.
+      */
+     private final Supplier<RandomGenerator> randomSource;
+ 
+     /**
+-     * Creates a strategy that draws from the global {@link RandomUtils} generator, resolved on each apply.
+-     
+-     * @param count the count supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
++     * Creates a policy using the current legacy global generator on each application.
++     * @param count nonnegative number of immigrants
++     * @param geneLength positive logical genome length
+      */
+     public RandomImmigrantsStrategy(int count, int geneLength) {
+         this(count, geneLength, (Supplier<RandomGenerator>) () -> RandomUtils.getInstance());
+     }
+ 
+     /**
+-     * Creates a strategy whose draws use the supplied generator exclusively.
+-     *
+-     * @param random generator for shuffle and genome draws; must not be null
+-     * @throws NullPointerException if random is null
+-     
+-     * @param count the count supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
++     * Creates a policy bound to the supplied generator.
++     * @param count nonnegative number of immigrants
++     * @param geneLength positive logical genome length
++     * @param random nonnull generator retained by reference
+      */
+     public RandomImmigrantsStrategy(int count, int geneLength, RandomGenerator random) {
+         this(count, geneLength, requireRandom(random));
+     }
+ 
+     /**
+-     * Constructs {@code RandomImmigrantsStrategy} from {@code count}, {@code geneLength}, {@code randomSource}. Stores {@code count}, {@code geneLength}, {@code randomSource}.
+-     * 
+-     * @param count the count supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param randomSource the random source supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Immigrant count must not be negative.
++     * Validates configuration and retains the random-source supplier.
++     * @param count nonnegative immigrant count
++     * @param geneLength positive logical length
++     * @param randomSource nonnull supplier
++     * @throws IllegalArgumentException for negative count or nonpositive length
+      */
+     private RandomImmigrantsStrategy(int count, int geneLength, Supplier<RandomGenerator> randomSource) {
+         if (count < 0) {
+@@ -72,10 +67,10 @@
+     }
+ 
+     /**
+-     * Require random.
+-     * 
+-     * @param random random source supplied by the caller
+-     * @return the result of this operation
++     * Captures a nonnull generator without consuming randomness.
++     * @param random generator to retain
++     * @return supplier of that same instance
++     * @throws NullPointerException for null generator
+      */
+     private static Supplier<RandomGenerator> requireRandom(RandomGenerator random) {
+         RandomGenerator validatedRandom = Objects.requireNonNull(random, "Random generator must not be null.");
+@@ -83,11 +78,10 @@
+     }
+ 
+     /**
+-     * Apply.
+-     * 
+-     * @param nextGen the next gen supplied to this operation
+-     * @param generation the generation supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Population must not be null.
++     * Validates count and member logical lengths before drawing. Shuffles all slot indices using descending bounds from size to two, even when count is zero; then replaces the first count shuffled slots. Draws one bounded integer per packed byte of each immigrant, masks padding and marks the new individual dirty. Unselected slots retain their original references. No objective evaluation is performed.
++     * @param nextGen population exposing a mutable backing list
++     * @param generation unused generation index
++     * @throws IllegalArgumentException for null population, excessive count or null/mismatched members
+      */
+     @Override
+     public void apply(Population nextGen, int generation) {
+--- a/src/main/java/com/rafaelgpq/jsga/selection/GapHandler.java
++++ b/src/main/java/com/rafaelgpq/jsga/selection/GapHandler.java
+@@ -9,20 +9,19 @@
+ import java.util.random.RandomGenerator;
+ 
+ /**
+- * Builds a generational target from selected offspring and surviving parents.
++ * Implements generation-gap mixing of previously selected candidates and old parents for packed populations. The replacement count is the floor of gap times population size. The object and index overloads have different endpoint draw and ordering contracts; neither performs objective evaluation.
+  */
+ public class GapHandler {
+ 
+     /**
+-     * Combines clones of selected offspring slots and original parent slots into the selected population. A full gap clones the selected slots in place without shuffling. Otherwise independently shuffles both index lists and admits floor(gap times N) selected slots followed by remaining parent slots. Source and target must be distinct, equal-sized and nonempty with compatible logical genome lengths and finite scores.
+-     *
+-     * @param parents original parent population, not structurally modified
+-     * @param selected selected population overwritten by the mixed generation
++     * Replaces the selected population with clones of selected candidates and surviving parents. At gap one, clones every selected slot in original order without random draws. Otherwise independently shuffles selected and parent indices, takes the first replacement-count selected slots followed by the required number of old parent slots. Parent population is not modified. Both populations must be distinct, nonempty, equal-sized and contain valid finite-score genomes; dirty state is not rejected.
++     * @param parents old population
++     * @param selected selected population modified in place
+      * @param gapSize finite replacement fraction in [0, 1]
+-     * @param random caller-owned generator for index shuffles
+-     * @return number of selected slots admitted
+-     * @throws IllegalArgumentException if sizes, genomes, scores or gap are invalid, or populations alias
+-     * @throws NullPointerException if a required argument is null
++     * @param random nonnull generator
++     * @return number of selected candidates retained
++     * @throws NullPointerException for missing required inputs or null first parent
++     * @throws IllegalArgumentException for invalid fraction, population size, aliasing or member state
+      */
+     public int applyGap(Population parents, Population selected, double gapSize, RandomGenerator random) {
+         Objects.requireNonNull(parents, "Parent population must not be null.");
+@@ -65,13 +64,13 @@
+     }
+ 
+     /**
+-     * Replaces the unselected tail of an index sample with a random permutation of survivors.
+-     
+-     * @param sample the sample supplied to this operation
+-     * @param gapSize the gap size supplied to this operation
+-     * @param populationSize the population size supplied to this operation
+-     * @param random random source supplied by the caller
+-     * @throws IllegalArgumentException if the following check fails: Population size must be greater than zero.
++     * Mixes indices in the first populationSize entries of the supplied sample array. Always performs two full shuffles, including gap endpoints. The first floor(gap times size) entries come from the shuffled existing sample; the remainder come from corresponding positions of an independently shuffled sequence of parent indices. Entries beyond populationSize are untouched. Input index values are not range-validated.
++     * @param sample array containing at least populationSize entries
++     * @param gapSize finite fraction in [0, 1]
++     * @param populationSize positive population size
++     * @param random nonnull generator
++     * @throws IllegalArgumentException for invalid size or fraction
++     * @throws NullPointerException for missing array or generator
+      */
+     public void applyGap(int[] sample, double gapSize, int populationSize, RandomGenerator random) {
+         Objects.requireNonNull(sample, "Sample must not be null.");
+@@ -97,11 +96,10 @@
+     }
+ 
+     /**
+-     * Creates the index sequence from zero to size minus one and performs a descending Fisher-Yates shuffle. The original population is not reordered.
+-     *
++     * Creates a zero-based index permutation using descending Fisher-Yates bounds from size to two.
+      * @param size number of indices
+-     * @param random caller-owned generator used for bounded draws
+-     * @return mutable list of shuffled indices
++     * @param random generator
++     * @return newly allocated shuffled list
+      */
+     private static List<Integer> shuffledIndices(int size, RandomGenerator random) {
+         List<Integer> indices = new ArrayList<>(size);
+@@ -118,10 +116,9 @@
+     }
+ 
+     /**
+-     * Require gap size.
+-     * 
+-     * @param gapSize the gap size supplied to this operation
+-     * @throws IllegalArgumentException if the following check fails: Gap size must be finite and between 0 and 1.
++     * Rejects nonfinite or out-of-range replacement fractions.
++     * @param gapSize fraction to validate
++     * @throws IllegalArgumentException unless finite and in [0, 1]
+      */
+     private static void requireGapSize(double gapSize) {
+         if (!Double.isFinite(gapSize) || gapSize < 0.0 || gapSize > 1.0) {
+@@ -130,22 +127,20 @@
+     }
+ 
+     /**
+-     * Converts a validated fraction into the number of selected slots admitted to the next generation by truncating the nonnegative product.
+-     *
+-     * @param gapSize finite replacement fraction in [0, 1], validated by caller
+-     * @param populationSize number of slots
+-     * @return floor of gap size times population size
++     * Truncates the nonnegative product toward zero, equivalent to flooring the product under the validated domain.
++     * @param gapSize validated replacement fraction
++     * @param populationSize positive population size
++     * @return replacement count
+      */
+     private static int replacementCount(double gapSize, int populationSize) {
+         return (int) (gapSize * populationSize);
+     }
+ 
+     /**
+-     * Validate population. The implementation returns {@code geneLength}.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @param name the name supplied to this operation
+-     * @return {@code geneLength}
++     * Derives the logical genome length from the first parent, validates storage and finite cached scores for all members.
++     * @param population nonempty population
++     * @param name diagnostic label
++     * @return common positive logical genome length
+      */
+     private static int validatePopulation(Population population, String name) {
+         Individual first = Objects.requireNonNull(population.get(0), name + " individual at index 0 must not be null.");
+@@ -162,11 +157,10 @@
+     }
+ 
+     /**
+-     * Validate population.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @param name the name supplied to this operation
+-     * @param expectedGeneLength the expected gene length supplied to this operation
++     * Validates every member against an already established common logical length.
++     * @param population population to inspect
++     * @param name diagnostic label
++     * @param expectedGeneLength required logical length
+      */
+     private static void validatePopulation(Population population, String name, int expectedGeneLength) {
+         for (int i = 0; i < population.size(); i++) {
+@@ -175,12 +169,12 @@
+     }
+ 
+     /**
+-     * Validate individual.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @param geneLength the gene length supplied to this operation
+-     * @param name the name supplied to this operation
+-     * @param index the index supplied to this operation
++     * Rejects null members, mismatched logical length or storage shape and nonfinite current or raw fitness. Does not inspect padding or require a clean cache.
++     * @param individual candidate member
++     * @param geneLength required logical length
++     * @param name diagnostic population label
++     * @param index slot index for diagnostics
++     * @throws IllegalArgumentException for invalid member state
+      */
+     private static void validateIndividual(Individual individual, int geneLength, String name, int index) {
+         if (individual == null || individual.getGeneLength() != geneLength || individual.getGene() == null
+--- a/src/test/java/com/rafaelgpq/jsga/diversity/CrowdingRngTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/diversity/CrowdingRngTest.java
+@@ -16,22 +16,22 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for crowding rng. The test methods specify the expected behavior and failure cases.
++ * Deterministic regression fixture for consensus replacement. Checks strict cutoff, first-best preservation, exact byte-draw ordering, padding, pre-draw validation and separation of injected and legacy random streams. The resource lock protects the shared global stream during reseeding tests.
+  */
+ @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
+ class CrowdingRngTest {
+ 
+     /**
+-     * Stores gene length, initialized to {@code 13}.
++     * Thirteen logical loci require two storage bytes, with three unused high bits in the second byte.
+      */
+     private static final int GENE_LENGTH = 13;
+     /**
+-     * Stores tied fitness, initialized to {@code (3, 1, 1, 5)}.
++     * Scores with tied minima at slots one and two; used to test first-best protection.
+      */
+     private static final double[] TIED_FITNESS = {3, 1, 1, 5};
+ 
+     /**
+-     * Verifies that supplied generator replaces eligible members except first best in ascending order. The assertions below define the regression oracle.
++     * All four zero genomes qualify; the first minimum-fitness slot one survives. Requires six bound-256 integer draws, no doubles, exact replacement bytes at slots zero, two and three, dirty immigrants and unchanged original genomes.
+      */
+     @Test
+     void suppliedGeneratorReplacesEligibleMembersExceptFirstBestInAscendingOrder() {
+@@ -68,7 +68,7 @@
+     }
+ 
+     /**
+-     * Verifies that strict cutoff keeps distance equal to threshold and replaces only eligible member. The assertions below define the regression oracle.
++     * For logical length two and cutoff two, the all-one member is exactly at the cutoff and remains unchanged; the zero member is replaced by byte 2 using one integer draw.
+      */
+     @Test
+     void strictCutoffKeepsDistanceEqualToThresholdAndReplacesOnlyEligibleMember() {
+@@ -97,7 +97,7 @@
+     }
+ 
+     /**
+-     * Verifies that empty threshold zero and singleton eligible cases draw nothing. The assertions below define the regression oracle.
++     * Checks no draws for an empty population, disabled threshold or singleton protected by first-best retention. Disabled and singleton members keep identity.
+      */
+     @Test
+     void emptyThresholdZeroAndSingletonEligibleCasesDrawNothing() {
+@@ -123,7 +123,7 @@
+     }
+ 
+     /**
+-     * Verifies that invalid configuration and population reject without consuming draws. The assertions below define the regression oracle.
++     * Checks rejection of invalid length, nonfinite/out-of-range threshold, null generator/population, malformed shape, nonfinite current fitness and null member, with zero integer and double draws.
+      */
+     @Test
+     void invalidConfigurationAndPopulationRejectWithoutConsumingDraws() {
+@@ -168,7 +168,7 @@
+     }
+ 
+     /**
+-     * Verifies that injected strategy ignores global reseed and restore. The assertions below define the regression oracle.
++     * Uses global reseed and restoration scenarios to require an injected stream to remain independent; restores the original global state in finally.
+      */
+     @Test
+     void injectedStrategyIgnoresGlobalReseedAndRestore() {
+@@ -183,7 +183,7 @@
+     }
+ 
+     /**
+-     * Verifies that legacy strategy follows late global reseed and restore. The assertions below define the regression oracle.
++     * Constructs the legacy strategy before global reseeds and restore, then checks it uses the new current stream in each scenario. Restores the original global state in finally.
+      */
+     @Test
+     void legacyStrategyFollowsLateGlobalReseedAndRestore() {
+@@ -200,9 +200,8 @@
+     }
+ 
+     /**
+-     * Assert injected ownership.
+-     * 
+-     * @param replaceGlobal the replace global supplied to this operation
++     * Runs an injected seed-42 strategy after changing the global stream, compares exact genomes and dirty flags with an independent seed-42 reference, and requires the global snapshot to remain unchanged.
++     * @param replaceGlobal operation replacing shared generator state
+      */
+     private static void assertInjectedOwnership(Runnable replaceGlobal) {
+         StatefulRandom supplied = new StatefulRandom(42L);
+@@ -223,11 +222,10 @@
+     }
+ 
+     /**
+-     * Assert legacy scenario.
+-     * 
+-     * @param legacy the legacy supplied to this operation
+-     * @param replaceGlobal the replace global supplied to this operation
+-     * @param referenceFactory the reference factory supplied to this operation
++     * Changes the shared stream, runs the already constructed legacy strategy, and compares population state and final RNG snapshot with an explicit reference stream.
++     * @param legacy strategy under test
++     * @param replaceGlobal global stream replacement
++     * @param referenceFactory factory for equivalent independent generator
+      */
+     private static void assertLegacyScenario(CrowdingStrategy legacy, Runnable replaceGlobal,
+                                              Supplier<StatefulRandom> referenceFactory) {
+@@ -244,11 +242,10 @@
+     }
+ 
+     /**
+-     * Advanced snapshot. The implementation returns {@code random.snapshot()}.
+-     * 
+-     * @param seed seed used to initialize the random stream
+-     * @param draws the draws supplied to this operation
+-     * @return {@code random.snapshot()}
++     * Advances a seeded generator by a specified number of unbounded integer calls.
++     * @param seed starting seed
++     * @param draws number of calls
++     * @return resulting generator snapshot
+      */
+     private static long[] advancedSnapshot(long seed, int draws) {
+         StatefulRandom random = new StatefulRandom(seed);
+@@ -259,10 +256,9 @@
+     }
+ 
+     /**
+-     * Zero population. The implementation returns {@code population}.
+-     * 
+-     * @param fitness the fitness supplied to this operation
+-     * @return {@code population}
++     * Creates a population of clean zero-genome individuals with supplied current and raw fitness values.
++     * @param fitness cached scores in slot order
++     * @return initialized population
+      */
+     private static Population zeroPopulation(double[] fitness) {
+         Population population = PopulationFactory.create(fitness.length, GENE_LENGTH);
+@@ -277,10 +273,9 @@
+     }
+ 
+     /**
+-     * Individuals. The implementation returns {@code result}.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @return {@code result}
++     * Captures references to the current slots for identity assertions.
++     * @param population source population
++     * @return array of original member references
+      */
+     private static Individual[] individuals(Population population) {
+         Individual[] result = new Individual[population.size()];
+@@ -291,10 +286,9 @@
+     }
+ 
+     /**
+-     * Assert same state.
+-     * 
+-     * @param actual the actual supplied to this operation
+-     * @param expected the expected supplied to this operation
++     * Requires equal size, exact packed bytes and matching evaluation flags in corresponding slots.
++     * @param actual observed population
++     * @param expected reference population
+      */
+     private static void assertSameState(Population actual, Population expected) {
+         assertThat(actual.size()).isEqualTo(expected.size());
+@@ -305,10 +299,9 @@
+     }
+ 
+     /**
+-     * Assert gene.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @param unsignedBytes the unsigned bytes supplied to this operation
++     * Casts unsigned byte literals to Java bytes and requires the exact packed array.
++     * @param individual member under test
++     * @param unsignedBytes expected byte values
+      */
+     private static void assertGene(Individual individual, int... unsignedBytes) {
+         byte[] expected = new byte[unsignedBytes.length];
+--- a/src/test/java/com/rafaelgpq/jsga/diversity/RandomImmigrantsRngTest.java
++++ b/src/test/java/com/rafaelgpq/jsga/diversity/RandomImmigrantsRngTest.java
+@@ -16,22 +16,22 @@
+ import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+- * Regression fixture for random immigrants rng. The test methods specify the expected behavior and failure cases.
++ * Regression fixture for the random immigrant policy. Checks descending Fisher-Yates draw order, replacement bytes and dirty flags, zero-count draw behavior, invalid-input rejection and independence from global RNG replacement. Uses a resource lock for shared-stream tests.
+  */
+ @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
+ class RandomImmigrantsRngTest {
+ 
+     /**
+-     * Stores gene length, initialized to {@code 13}.
++     * Thirteen logical bits expose final-byte padding behavior.
+      */
+     private static final int GENE_LENGTH = 13;
+     /**
+-     * Stores population size, initialized to {@code 5}.
++     * Five slots require four shuffle draws.
+      */
+     private static final int POPULATION_SIZE = 5;
+ 
+     /**
+-     * Verifies that supplied generator drives descending shuffle and replacement bytes. The assertions below define the regression oracle.
++     * Requires bounds 5, 4, 3, 2 followed by four bound-256 byte draws and no doubles. Slots two and four are replaced by exact bytes [255,31] and [128,2]; other slots retain identity and clean state. Original genomes remain unchanged.
+      */
+     @Test
+     void suppliedGeneratorDrivesDescendingShuffleAndReplacementBytes() {
+@@ -75,7 +75,7 @@
+     }
+ 
+     /**
+-     * Verifies that zero count still consumes shuffle draws without replacements. The assertions below define the regression oracle.
++     * Zero immigrants still consume the four shuffle draws; every slot retains its original reference, bytes and clean state.
+      */
+     @Test
+     void zeroCountStillConsumesShuffleDrawsWithoutReplacements() {
+@@ -97,7 +97,7 @@
+     }
+ 
+     /**
+-     * Verifies that empty and singleton zero count draw nothing. The assertions below define the regression oracle.
++     * Empty and singleton populations with zero immigrants consume no integer draws; singleton identity is retained.
+      */
+     @Test
+     void emptyAndSingletonZeroCountDrawNothing() {
+@@ -113,7 +113,7 @@
+     }
+ 
+     /**
+-     * Verifies that singleton replacement uses only byte draws. The assertions below define the regression oracle.
++     * Replacing the singleton consumes only two bound-256 byte draws, masks padding to [255,31], and marks the immigrant dirty.
+      */
+     @Test
+     void singletonReplacementUsesOnlyByteDraws() {
+@@ -130,7 +130,7 @@
+     }
+ 
+     /**
+-     * Verifies that invalid configuration and population reject without consuming draws. The assertions below define the regression oracle.
++     * Invalid count, logical length, null generator, excessive count and invalid population members are rejected without consuming draws.
+      */
+     @Test
+     void invalidConfigurationAndPopulationRejectWithoutConsumingDraws() {
+@@ -169,7 +169,7 @@
+     }
+ 
+     /**
+-     * Verifies that injected strategy ignores global reseed and restore. The assertions below define the regression oracle.
++     * Checks that explicit generator ownership survives global reseeding and restoration; restores shared state in finally.
+      */
+     @Test
+     void injectedStrategyIgnoresGlobalReseedAndRestore() {
+@@ -184,7 +184,7 @@
+     }
+ 
+     /**
+-     * Verifies that legacy strategy follows late global reseed and restore. The assertions below define the regression oracle.
++     * Checks that a strategy constructed before global reseeding or restoration follows the new global generator. Restores original shared state in finally.
+      */
+     @Test
+     void legacyStrategyFollowsLateGlobalReseedAndRestore() {
+@@ -201,9 +201,8 @@
+     }
+ 
+     /**
+-     * Assert injected ownership.
+-     * 
+-     * @param replaceGlobal the replace global supplied to this operation
++     * Runs an explicit seed-42 strategy after replacing the global stream, then compares population and generator snapshots with an independent seed-42 reference and requires no global state change.
++     * @param replaceGlobal shared-generator replacement action
+      */
+     private static void assertInjectedOwnership(Runnable replaceGlobal) {
+         StatefulRandom supplied = new StatefulRandom(42L);
+@@ -224,11 +223,10 @@
+     }
+ 
+     /**
+-     * Assert legacy scenario.
+-     * 
+-     * @param legacy the legacy supplied to this operation
+-     * @param replaceGlobal the replace global supplied to this operation
+-     * @param referenceFactory the reference factory supplied to this operation
++     * Compares an existing legacy strategy after a global stream replacement with a matching independent reference and checks final RNG state.
++     * @param legacy strategy under test
++     * @param replaceGlobal shared-stream replacement
++     * @param referenceFactory factory for matching generator
+      */
+     private static void assertLegacyScenario(RandomImmigrantsStrategy legacy, Runnable replaceGlobal,
+                                              Supplier<StatefulRandom> referenceFactory) {
+@@ -245,11 +243,10 @@
+     }
+ 
+     /**
+-     * Advanced snapshot. The implementation returns {@code random.snapshot()}.
+-     * 
+-     * @param seed seed used to initialize the random stream
+-     * @param draws the draws supplied to this operation
+-     * @return {@code random.snapshot()}
++     * Advances a seeded stream by unbounded integer calls.
++     * @param seed initial seed
++     * @param draws number of calls
++     * @return restorable generator state
+      */
+     private static long[] advancedSnapshot(long seed, int draws) {
+         StatefulRandom random = new StatefulRandom(seed);
+@@ -260,9 +257,8 @@
+     }
+ 
+     /**
+-     * Population. The implementation returns {@code population}.
+-     * 
+-     * @return {@code population}
++     * Creates five clean 13-bit genomes with first byte and both fitness scores equal to slot index.
++     * @return independent fixture population
+      */
+     private static Population population() {
+         Population population = PopulationFactory.create(POPULATION_SIZE, GENE_LENGTH);
+@@ -277,10 +273,9 @@
+     }
+ 
+     /**
+-     * Individuals. The implementation returns {@code result}.
+-     * 
+-     * @param population the population supplied to this operation
+-     * @return {@code result}
++     * Captures current member identities before replacements.
++     * @param population source population
++     * @return array of existing references
+      */
+     private static Individual[] individuals(Population population) {
+         Individual[] result = new Individual[population.size()];
+@@ -291,10 +286,9 @@
+     }
+ 
+     /**
+-     * Assert same state.
+-     * 
+-     * @param actual the actual supplied to this operation
+-     * @param expected the expected supplied to this operation
++     * Checks exact packed genome bytes and dirty flags in corresponding slots, after checking equal population sizes.
++     * @param actual observed population
++     * @param expected reference population
+      */
+     private static void assertSameState(Population actual, Population expected) {
+         assertThat(actual.size()).isEqualTo(expected.size());
+@@ -305,10 +299,9 @@
+     }
+ 
+     /**
+-     * Assert gene.
+-     * 
+-     * @param individual the individual supplied to this operation
+-     * @param unsignedBytes the unsigned bytes supplied to this operation
++     * Compares packed storage with the supplied unsigned byte literals cast to Java bytes.
++     * @param individual member to inspect
++     * @param unsignedBytes expected bytes
+      */
+     private static void assertGene(Individual individual, int... unsignedBytes) {
+         byte[] expected = new byte[unsignedBytes.length];

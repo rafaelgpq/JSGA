@@ -12,14 +12,26 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Regression fixture for packed uniform crossover. Checks strict probability boundary, draw accounting, parent isolation, detached storage, canonical padding and reproducible global and injected streams.
+ */
 class UniformCrossoverRngTest {
 
+    /**
+     * Thirteen logical bits in two bytes with three unused high bits.
+     */
     private static final int GENE_LENGTH = 13;
+    /**
+     * Scripted per-locus doubles spanning both sides of 0.5, including exact equality and zero.
+     */
     private static final double[] SCRIPT = {
             0.1, 0.9, 0.49, 0.5, 0.0, 0.999, 0.25,
             0.75, 0.1, 0.6, 0.2, 0.8, 0.3
     };
 
+    /**
+     * Uses complementary 13-bit parents and the fixed script to require children 55 15 and AA 0A, 13 double draws and no integers. Checks unchanged clean parents, detached offspring storage, dirty children and zero padding.
+     */
     @Test
     void injectedGeneratorDeterminesSwapsOffspringAndDrawConsumption() {
         Population parents = parents(GENE_LENGTH, new byte[]{0x00, 0x00}, new byte[]{(byte) 0xff, 0x1f});
@@ -47,6 +59,9 @@ class UniformCrossoverRngTest {
         assertThat(children[1].getGene()[1] & 0b11100000).isZero();
     }
 
+    /**
+     * Uses one-bit complementary parents and a draw of exactly 0.5; asserts no bit exchange and one double consumed.
+     */
     @Test
     void drawEqualToHalfRetainsTheBit() {
         Population parents = parents(1, new byte[]{0b1}, new byte[]{0b0});
@@ -59,6 +74,9 @@ class UniformCrossoverRngTest {
         assertThat(children[1].getGene()).containsExactly((byte) 0b0);
     }
 
+    /**
+     * Requires all 13 double draws even for identical parents and no integer draws; both output genomes remain unchanged.
+     */
     @Test
     void identicalParentsStillConsumeOneDrawPerBit() {
         Population parents = parents(GENE_LENGTH, new byte[]{0x2a, 0x01}, new byte[]{0x2a, 0x01});
@@ -75,6 +93,9 @@ class UniformCrossoverRngTest {
         assertThat(children[1].getGene()).containsExactly((byte) 0x2a, (byte) 0x01);
     }
 
+    /**
+     * Checks null RNG and nonpositive lengths are rejected at construction without consuming scripted draws.
+     */
     @Test
     void invalidInputsAreRejectedWithoutConsumingRandomness() {
         ScriptedRandomGenerator random = new ScriptedRandomGenerator(new double[]{0.1}, new int[0]);
@@ -90,6 +111,9 @@ class UniformCrossoverRngTest {
         random.assertIntConsumption(0);
     }
 
+    /**
+     * Repeats the same scripted crossover under two different global seeds. Asserts the global snapshot is unchanged and first offspring bytes match both expected values and each other; restores original state.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void injectedPathIgnoresGlobalGeneratorState() {
@@ -118,6 +142,9 @@ class UniformCrossoverRngTest {
         }
     }
 
+    /**
+     * Constructs the legacy operator once, reseeds before each use, independently builds a swap mask for seeds 7 and 8, and compares both offspring and complete global random state.
+     */
     @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
     @Test
     void legacyConstructorResolvesGlobalGeneratorWhenCrossoverRuns() {
@@ -147,6 +174,13 @@ class UniformCrossoverRngTest {
         }
     }
 
+    /**
+     * Independent per-locus reference assembly selecting the source from a supplied boolean swap mask.
+     * @param head original first source bytes
+     * @param tail alternate source bytes
+     * @param fromTail true where the alternate source is used
+     * @return canonical two-byte child genome
+     */
     private static byte[] childGene(byte[] head, byte[] tail, boolean[] fromTail) {
         byte[] child = new byte[(GENE_LENGTH + 7) / 8];
         for (int bit = 0; bit < GENE_LENGTH; bit++) {
@@ -157,6 +191,13 @@ class UniformCrossoverRngTest {
         return child;
     }
 
+    /**
+     * Creates two clean fixture parents with the supplied genome bytes.
+     * @param geneLength logical bit count
+     * @param first first genome
+     * @param second second genome
+     * @return two-slot population
+     */
     private static Population parents(int geneLength, byte[] first, byte[] second) {
         Population population = PopulationFactory.create(2, geneLength);
         setIndividual(population.get(0), first);
@@ -164,6 +205,11 @@ class UniformCrossoverRngTest {
         return population;
     }
 
+    /**
+     * Assigns fixture genome and zero cached fitness, then marks the individual clean.
+     * @param individual existing fixture slot
+     * @param gene packed genome
+     */
     private static void setIndividual(Individual individual, byte[] gene) {
         individual.setGene(gene);
         individual.setFitness(0.0);

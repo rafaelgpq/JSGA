@@ -7,23 +7,18 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Swap mutation for {@link Permutation} values.
- *
- * <p>The {@code mutationRate} is the probability of one swap per invocation. It must be finite and
- * within {@code [0, 1]}; invalid rates are rejected before any randomness is consumed. A rate of
- * zero, or a permutation of size zero or one, returns the input unchanged without drawing values.
- * Otherwise one {@link Random#nextDouble()} gate is drawn, and the mutation applies when the gate
- * is strictly less than the rate. A successful mutation exchanges two distinct positions using
- * exactly two bounded integer draws. The result is a new immutable permutation with the same
- * identifier universe, and the input is never modified.
- *
- * <p>The class holds no state and never retains the supplied {@link Random}.
+ * Stateless permutation mutation that preserves the identifier universe by exchanging two distinct positions. The rate is a per-invocation probability of one swap, not a per-position probability. The input is immutable; the random source belongs to the caller.
  */
 public final class SwapMutation implements MutationOperator<Permutation> {
 
     /**
-     * Returns the input unchanged, or a copy with one swap of two distinct positions, according to
-     * the rate-gated contract described on this class.
+     * Checks input and random source, then validates the rate. Zero rate and lengths below two return the input without draws. Otherwise draws a uniform gate and accepts only when it is strictly below the rate (even rate one draws a gate). On acceptance, draws an index from size and another from size-1, mapping the latter around the first to avoid retries. Swaps in a detached array.
+     * @param solution immutable permutation
+     * @param mutationRate finite probability in [0, 1]
+     * @param random nonnull caller-owned random source
+     * @return unchanged input on rejection or a fresh swapped permutation
+     * @throws NullPointerException if solution or random is null
+     * @throws IllegalArgumentException if the rate is nonfinite or outside [0, 1]
      */
     @Override
     public Permutation mutate(Permutation solution, double mutationRate, Random random) {
@@ -49,6 +44,11 @@ public final class SwapMutation implements MutationOperator<Permutation> {
         return Permutation.of(values);
     }
 
+    /**
+     * Validates the per-invocation probability before any random draw.
+     * @param mutationRate proposed probability
+     * @throws IllegalArgumentException if rate is NaN, infinite, negative or greater than one
+     */
     private static void validateRate(double mutationRate) {
         if (!Double.isFinite(mutationRate) || mutationRate < 0.0 || mutationRate > 1.0) {
             throw new IllegalArgumentException(

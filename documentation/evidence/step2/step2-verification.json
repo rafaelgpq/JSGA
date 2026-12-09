@@ -1,0 +1,55 @@
+{
+  "scope": "Phase 12 Step 2 private JavaDoc and examples working edition; editorial gate open",
+  "java_files_token_identical": 236,
+  "production_java_files": 129,
+  "test_helper_java_files": 107,
+  "non_java_baseline_paths_byte_identical": 45,
+  "production_class_files_identical_without_debug_metadata": 155,
+  "original_doclint_private_warnings": 1156,
+  "public_doclint": {
+    "warnings": 32,
+    "errors": 0
+  },
+  "developer_doclint": {
+    "warnings": 34,
+    "errors": 0
+  },
+  "warning_category": "implicit/default constructor; no explicit constructor added; strict -Werror not passed",
+  "comment_pass": {
+    "source-derived draft": 3269,
+    "existing_tags_augmented": 134,
+    "record_components_covered_by_type": 74,
+    "existing_unchanged": 152,
+    "curated class": 29,
+    "curated member": 21,
+    "curated field": 12
+  },
+  "shared_declaration_positions": 36,
+  "targeted_editorial_refinements": 103,
+  "api_link_checks": {
+    "public": {
+      "html_pages": 206,
+      "local_links": 8409,
+      "anchors": 3216,
+      "errors": []
+    },
+    "developer": {
+      "html_pages": 223,
+      "local_links": 11794,
+      "anchors": 5266,
+      "errors": []
+    }
+  },
+  "examples": {
+    "standalone_java": 8,
+    "catalog_problems": 15,
+    "packed_configuration": 4,
+    "persistent_restart_scenario": 1,
+    "restart_boundary_records": 15,
+    "final_checkpoint_exact": true
+  },
+  "fresh_maven": "not run; dependencies/Maven unavailable in this environment",
+  "test_scope_javadoc": "not generated; dependencies unavailable; test source draft and token proof provided",
+  "publication": "not authorized",
+  "remaining": "Member-level semantic editorial review, Maven test-scope JavaDoc and clean verify, reconcile exact local checkpoint Markdown, searchable unified site, full doc integration and acceptance."
+}

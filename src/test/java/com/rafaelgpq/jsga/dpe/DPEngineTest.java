@@ -14,12 +14,22 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * DPE regression tests for configuration validation, deterministic decoding, active and disabled segment behavior, adaptive range changes and invalid packed genome shapes. Uses a resource lock for the global RNG.
+ */
 @ResourceLock("com.rafaelgpq.jsga.util.RandomUtils")
 class DPEngineTest {
 
+    /**
+     * Per-test directory for DPE log fixtures.
+     */
     @TempDir
     Path tempDir;
 
+    /**
+     * Requires null arrays, invalid counts, blank log path, zero scale, nonfinite base and negative history to fail construction; also rejects null population, negative generation or evaluation counts and invalid decoding arguments.
+     * @throws IOException if fixture execution fails
+     */
     @Test
     void validatesEveryConfigurationAndRuntimeStateBoundary() throws IOException {
         assertThatThrownBy(() -> new DPEngine(null, new double[]{1}, new double[]{0},
@@ -72,6 +82,10 @@ class DPEngineTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * Initializes four clean zero genomes and applies a seeded rare-allele zoom; requires generation two, scale 0.5, dirty members and a log containing the generation, evaluation count 17 and new scale.
+     * @throws IOException if log I/O fails
+     */
     @Test
     void zoomsRareAllelesAndWritesTheAdjustedRange() throws IOException {
         Population population = PopulationFactory.create(4, 8);
@@ -94,6 +108,9 @@ class DPEngineTest {
         assertThat(Files.readString(log)).contains("2").contains("17").contains("0.5");
     }
 
+    /**
+     * Requires an empty parameter configuration, wrong population size and inconsistent logical genome width to fail with descriptive validation errors.
+     */
     @Test
     void rejectsIncompleteConfigurationAndMismatchedPopulations() {
         assertThatThrownBy(() -> new DPEngine(new int[0], new double[0], new double[0],
@@ -110,6 +127,9 @@ class DPEngineTest {
                 .hasMessageContaining("gene length");
     }
 
+    /**
+     * Decodes two contiguous four-bit segments from packed byte C1, using scales 0.5 and 1 and bases minus one and two; requires exact values 3 and 5.
+     */
     @Test
     void decodesContiguousParameterSegmentsUsingConfiguredScales() {
         DPEngine engine = new DPEngine(new int[]{4, 8},
@@ -120,6 +140,10 @@ class DPEngineTest {
                 .containsExactly(3.0, 5.0);
     }
 
+    /**
+     * Uses a disabled first segment and active cross-byte segment on ten-bit genomes; requires zoom generation five, dirty flags and a log containing evaluation count 20.
+     * @throws IOException if log I/O fails
+     */
     @Test
     void disabledSegmentsAreSkippedAndZoomHandlesCrossByteSegments() throws IOException {
         Population population = PopulationFactory.create(4, 10);
@@ -138,6 +162,9 @@ class DPEngineTest {
         assertThat(Files.readString(tempDir.resolve("cross-byte.log"))).contains("5").contains("20");
     }
 
+    /**
+     * Requires zero-width or invalid endpoint segments and nonfinite decoded values caused by arithmetic overflow to be rejected with diagnostic text.
+     */
     @Test
     void decodingRejectsInvalidSegmentsAndNonFiniteDecodedValues() {
         DPEngine zeroWidth = new DPEngine(new int[]{2, 2}, new double[]{1, 1},
@@ -159,6 +186,10 @@ class DPEngineTest {
                 .hasMessageContaining("not finite");
     }
 
+    /**
+     * Exercises three rare-allele fixtures whose expected base offsets are zero, one and one-half; delegates the exact scale and dirty-state assertions.
+     * @throws IOException if log I/O fails
+     */
     @Test
     void zoomsBothRareAlleleDirectionsAndTheAlternateAllele() throws IOException {
         assertZoomAdjusts(new byte[]{0, 0, 0, 0}, 2, 1, 0.0);
@@ -166,6 +197,10 @@ class DPEngineTest {
         assertZoomAdjusts(new byte[]{3, 3, 2, 0}, 2, 2, 0.5);
     }
 
+    /**
+     * Requires a null genome array and zero logical gene length to be rejected at application time with shape-specific messages.
+     * @throws IOException if execution fails
+     */
     @Test
     void applyRejectsIndividualsWithInvalidConfiguredGenomeShape() throws IOException {
         DPEngine engine = new DPEngine(new int[]{2}, new double[]{1}, new double[]{0},
@@ -183,6 +218,14 @@ class DPEngineTest {
                 .hasMessageContaining("gene length");
     }
 
+    /**
+     * Builds a clean population with specified packed bytes and cached scores equal to slot indexes, applies a zoom at generation three, and requires scale 0.5, the expected base and all dirty flags.
+     * @param genes packed bytes by slot
+     * @param geneLength logical genome width
+     * @param expectedZoom fixture identifier used in the log filename
+     * @param expectedBase expected adjusted base offset
+     * @throws IOException if log I/O fails
+     */
     private void assertZoomAdjusts(byte[] genes, int geneLength, int expectedZoom, double expectedBase)
             throws IOException {
         Population population = PopulationFactory.create(genes.length, geneLength);

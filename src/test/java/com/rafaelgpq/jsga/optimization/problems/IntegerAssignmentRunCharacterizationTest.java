@@ -22,19 +22,36 @@ import org.junit.jupiter.api.Test;
  * capture runs) and are pinned as literals; they are never derived from the code under test.
  * Fitness and statistics are compared as raw IEEE-754 bit patterns.
  */
+/**
+ * Pins legacy graph-coloring and bin-packing seeded execution to captured P8-F oracles. Uses literal solutions, raw score bits, full ordered observer traces and direct evaluator counts, including generation-zero and budget termination. This is a regression characterization, not a new effectiveness study.
+ */
 class IntegerAssignmentRunCharacterizationTest {
 
+    /**
+     * Three fixed seeds used in repeatability comparisons.
+     */
     private static final int[] SEEDS = {42, 2026, 987654321};
 
-    /** Fresh instances per execution: no problem state is shared between runs. */
+    /**
+     * Creates a 12-vertex complete four-partite graph with parts of size three.
+     * @return fresh graph problem
+     */
     private static GraphColoringProblem graph() {
         return new GraphColoringProblem(12, completeMultipartiteK3333());
     }
 
+    /**
+     * Creates a ten-item packing instance with capacity 15.
+     * @return fresh bin-packing problem
+     */
     private static BinPackingProblem bins() {
         return new BinPackingProblem(new int[] {7, 5, 9, 3, 6, 4, 8, 2, 5, 6}, 15);
     }
 
+    /**
+     * Enumerates each unordered vertex pair once and includes it only when the vertices belong to different three-vertex parts.
+     * @return edge list for K(3,3,3,3)
+     */
     private static List<GraphColoringProblem.Edge> completeMultipartiteK3333() {
         List<GraphColoringProblem.Edge> edges = new ArrayList<>();
         for (int a = 0; a < 12; a++) {
@@ -47,57 +64,124 @@ class IntegerAssignmentRunCharacterizationTest {
         return edges;
     }
 
-    /** Counts direct evaluate calls and otherwise delegates unchanged. */
+    /**
+     * Wrapper counting direct objective evaluations without changing the underlying list-based problem semantics.
+     */
     private static final class CountingProblem implements OptimizationProblem<List<Integer>> {
+        /**
+         * Wrapped optimization problem.
+         */
         private final OptimizationProblem<List<Integer>> delegate;
+        /**
+         * Number of direct calls to the evaluation wrapper.
+         */
         long directEvaluations;
 
+        /**
+         * Stores the delegate.
+         * @param delegate problem under test
+         */
         CountingProblem(OptimizationProblem<List<Integer>> delegate) {
             this.delegate = delegate;
         }
 
+        /**
+         * Preserves problem label.
+         * @return delegate name
+         */
         @Override
         public String name() {
             return delegate.name();
         }
 
+        /**
+         * Delegates initialization using the supplied generator.
+         * @param random random source
+         * @return initial candidate
+         */
         @Override
         public List<Integer> randomSolution(Random random) {
             return delegate.randomSolution(random);
         }
 
+        /**
+         * Increments direct call count and forwards scoring.
+         * @param solution candidate
+         * @return raw objective
+         */
         @Override
         public double evaluate(List<Integer> solution) {
             directEvaluations++;
             return delegate.evaluate(solution);
         }
 
+        /**
+         * Delegates crossover unchanged.
+         * @param a first parent
+         * @param b second parent
+         * @param random random source
+         * @return child
+         */
         @Override
         public List<Integer> crossover(List<Integer> a, List<Integer> b, Random random) {
             return delegate.crossover(a, b, random);
         }
 
+        /**
+         * Delegates mutation unchanged.
+         * @param solution candidate
+         * @param rate mutation probability
+         * @param random random source
+         * @return mutant
+         */
         @Override
         public List<Integer> mutate(List<Integer> solution, double rate, Random random) {
             return delegate.mutate(solution, rate, random);
         }
 
+        /**
+         * Preserves objective direction.
+         * @return delegate direction
+         */
         @Override
         public ObjectiveDirection objectiveDirection() {
             return delegate.objectiveDirection();
         }
 
+        /**
+         * Forwards raw stopping decision.
+         * @param fitness objective
+         * @return delegate decision
+         */
         @Override
         public boolean isSolved(double fitness) {
             return delegate.isSolved(fitness);
         }
     }
 
+    /**
+     * Captured run result plus independent direct-call count and serialized observation sequence.
+     */
     private static final class Run {
+        /**
+         * Optimizer result.
+         */
         final OptimizationResult<List<Integer>> result;
+        /**
+         * Direct evaluation count recorded by wrapper.
+         */
         final long directEvaluations;
+        /**
+         * Ordered generation/evaluation and raw fitness-statistic bit strings.
+         */
         final List<String> stats;
 
+        /**
+         * Stores the captured result, count and trace references.
+         * @param result optimizer result
+         * @param directEvaluations direct callback count
+         * @param stats ordered trace
+         */
         Run(OptimizationResult<List<Integer>> result, long directEvaluations, List<String> stats) {
             this.result = result;
             this.directEvaluations = directEvaluations;
@@ -105,10 +189,23 @@ class IntegerAssignmentRunCharacterizationTest {
         }
     }
 
+    /**
+     * Converts a double to raw IEEE-754 bits in hexadecimal, preserving signed zero.
+     * @param value raw numeric value
+     * @return hexadecimal representation
+     */
     private static String bits(double value) {
         return Long.toHexString(Double.doubleToRawLongBits(value));
     }
 
+    /**
+     * Creates a fresh counting wrapper, configuration and observer; population 30, tournament 3, crossover .8 and mutation .1. Captures each observation including generation zero as raw-bit fields.
+     * @param base problem
+     * @param seed random seed
+     * @param maxGenerations generation cap
+     * @param maxEvaluations objective-call budget (zero disables)
+     * @return captured run
+     */
     private static Run run(OptimizationProblem<List<Integer>> base, int seed, int maxGenerations, long maxEvaluations) {
         CountingProblem problem = new CountingProblem(base);
         // Each call builds its own configuration, observer list and seeded Random inside GeneticAlgorithm.solve.
@@ -122,6 +219,15 @@ class IntegerAssignmentRunCharacterizationTest {
         return new Run(result, problem.directEvaluations, stats);
     }
 
+    /**
+     * Requires literal best assignment and score bits, generations, reported and direct evaluations and termination reason.
+     * @param run actual execution
+     * @param solution expected best assignment
+     * @param fitnessBits expected raw score bits
+     * @param generations expected generations
+     * @param evaluations expected objective calls
+     * @param reason expected termination reason
+     */
     private static void assertRun(Run run, List<Integer> solution, String fitnessBits, int generations,
             long evaluations, TerminationReason reason) {
         assertEquals(solution, run.result.getBestSolution());
@@ -138,6 +244,9 @@ class IntegerAssignmentRunCharacterizationTest {
     // Ordered observer traces. Each row: completedGen,evaluations,best,worst,mean,sampleStd as raw IEEE-754 bits.
     // Recovered from the sealed P8-F capture log and verified by a fresh external capture (P8-F-R1).
     // Row count is always generations + 1.
+    /**
+     * Frozen ordered observation rows for graph coloring, seed 42, default mode (unlimited evaluations, at most 60 generations). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] GRAPH_DEFAULT_42 = {
             "0,30,405e400000000000,4071400000000000,4065744444444444,404366cf54ea9d5f",
             "1,59,4057c00000000000,4074800000000000,4064e77777777777,40451da02a9e5a3c",
@@ -152,16 +261,25 @@ class IntegerAssignmentRunCharacterizationTest {
             "10,320,4010000000000000,4064000000000000,4058666666666666,404104bfac9d7993",
     };
 
+    /**
+     * Frozen ordered observation rows for graph coloring, seed 42, zero-generation mode (only the initial population). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] GRAPH_ZERO_GENERATION_42 = {
             "0,30,405e400000000000,4071400000000000,4065744444444444,404366cf54ea9d5f",
     };
 
+    /**
+     * Frozen ordered observation rows for graph coloring, seed 42, budget mode (100-call budget, two generations and 88 calls). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] GRAPH_BUDGET_42 = {
             "0,30,405e400000000000,4071400000000000,4065744444444444,404366cf54ea9d5f",
             "1,59,4057c00000000000,4074800000000000,4064e77777777777,40451da02a9e5a3c",
             "2,88,4057c00000000000,406f400000000000,40639dddddddddde,403b201ba3fc78e0",
     };
 
+    /**
+     * Frozen ordered observation rows for bin packing, seed 42, default mode (unlimited evaluations, at most 60 generations). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] BIN_DEFAULT_42 = {
             "0,30,4014000000000000,4061200000000000,4042777777777777,40451421f475f142",
             "1,59,4014000000000000,4057400000000000,4032f77777777777,403840f024076da0",
@@ -192,16 +310,25 @@ class IntegerAssignmentRunCharacterizationTest {
             "26,784,4010000000000000,4057800000000000,40332aaaaaaaaaab,403b160f9e0864a7",
     };
 
+    /**
+     * Frozen ordered observation rows for bin packing, seed 42, zero-generation mode (only the initial population). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] BIN_ZERO_GENERATION_42 = {
             "0,30,4014000000000000,4061200000000000,4042777777777777,40451421f475f142",
     };
 
+    /**
+     * Frozen ordered observation rows for bin packing, seed 42, budget mode (100-call budget, two generations and 88 calls). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] BIN_BUDGET_42 = {
             "0,30,4014000000000000,4061200000000000,4042777777777777,40451421f475f142",
             "1,59,4014000000000000,4057400000000000,4032f77777777777,403840f024076da0",
             "2,88,4014000000000000,4057000000000000,4031ddddddddddde,403886856e78c857",
     };
 
+    /**
+     * Frozen ordered observation rows for graph coloring, seed 2026, default mode (unlimited evaluations, at most 60 generations). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] GRAPH_DEFAULT_2026 = {
             "0,30,405e400000000000,406f400000000000,4065fccccccccccd,4040251f16d4652d",
             "1,59,405b000000000000,406a800000000000,4063e44444444444,403cc0ca8ed3074b",
@@ -219,16 +346,25 @@ class IntegerAssignmentRunCharacterizationTest {
             "13,407,4010000000000000,406dc00000000000,4058f11111111111,4048967edab7d305",
     };
 
+    /**
+     * Frozen ordered observation rows for graph coloring, seed 2026, zero-generation mode (only the initial population). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] GRAPH_ZERO_GENERATION_2026 = {
             "0,30,405e400000000000,406f400000000000,4065fccccccccccd,4040251f16d4652d",
     };
 
+    /**
+     * Frozen ordered observation rows for graph coloring, seed 2026, budget mode (100-call budget, two generations and 88 calls). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] GRAPH_BUDGET_2026 = {
             "0,30,405e400000000000,406f400000000000,4065fccccccccccd,4040251f16d4652d",
             "1,59,405b000000000000,406a800000000000,4063e44444444444,403cc0ca8ed3074b",
             "2,88,405b000000000000,406f400000000000,4063d44444444444,403fc3c626025922",
     };
 
+    /**
+     * Frozen ordered observation rows for bin packing, seed 2026, default mode (unlimited evaluations, at most 60 generations). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] BIN_DEFAULT_2026 = {
             "0,30,4018000000000000,4055000000000000,40342aaaaaaaaaab,40372f9f9d80d9c7",
             "1,59,4014000000000000,405a800000000000,4035aaaaaaaaaaab,403ca9e9f492deb7",
@@ -239,16 +375,25 @@ class IntegerAssignmentRunCharacterizationTest {
             "6,204,4010000000000000,4054800000000000,4033c44444444444,403834fd054457df",
     };
 
+    /**
+     * Frozen ordered observation rows for bin packing, seed 2026, zero-generation mode (only the initial population). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] BIN_ZERO_GENERATION_2026 = {
             "0,30,4018000000000000,4055000000000000,40342aaaaaaaaaab,40372f9f9d80d9c7",
     };
 
+    /**
+     * Frozen ordered observation rows for bin packing, seed 2026, budget mode (100-call budget, two generations and 88 calls). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] BIN_BUDGET_2026 = {
             "0,30,4018000000000000,4055000000000000,40342aaaaaaaaaab,40372f9f9d80d9c7",
             "1,59,4014000000000000,405a800000000000,4035aaaaaaaaaaab,403ca9e9f492deb7",
             "2,88,4014000000000000,4054800000000000,4030c44444444444,4033b6f3f3fc2f3c",
     };
 
+    /**
+     * Frozen ordered observation rows for graph coloring, seed 987654321, default mode (unlimited evaluations, at most 60 generations). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] GRAPH_DEFAULT_987654321 = {
             "0,30,405b000000000000,4072e00000000000,4065c22222222222,4047d1efa66d8cae",
             "1,59,4054800000000000,406a800000000000,4063211111111111,404011af04bfe3b7",
@@ -258,16 +403,25 @@ class IntegerAssignmentRunCharacterizationTest {
             "5,175,4010000000000000,406a600000000000,4059955555555555,40474851c9cb4044",
     };
 
+    /**
+     * Frozen ordered observation rows for graph coloring, seed 987654321, zero-generation mode (only the initial population). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] GRAPH_ZERO_GENERATION_987654321 = {
             "0,30,405b000000000000,4072e00000000000,4065c22222222222,4047d1efa66d8cae",
     };
 
+    /**
+     * Frozen ordered observation rows for graph coloring, seed 987654321, budget mode (100-call budget, two generations and 88 calls). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] GRAPH_BUDGET_987654321 = {
             "0,30,405b000000000000,4072e00000000000,4065c22222222222,4047d1efa66d8cae",
             "1,59,4054800000000000,406a800000000000,4063211111111111,404011af04bfe3b7",
             "2,88,4054800000000000,406c200000000000,40626ccccccccccd,4041a8cfdb2c383b",
     };
 
+    /**
+     * Frozen ordered observation rows for bin packing, seed 987654321, default mode (unlimited evaluations, at most 60 generations). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] BIN_DEFAULT_987654321 = {
             "0,30,4018000000000000,405d000000000000,403e4ccccccccccd,404024af1ae0b5e9",
             "1,59,4014000000000000,4055000000000000,4039eeeeeeeeeeef,40375a0e6b6b1475",
@@ -282,24 +436,55 @@ class IntegerAssignmentRunCharacterizationTest {
             "10,320,4010000000000000,4054400000000000,4029eeeeeeeeeeef,40333c7ae9af0640",
     };
 
+    /**
+     * Frozen ordered observation rows for bin packing, seed 987654321, zero-generation mode (only the initial population). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] BIN_ZERO_GENERATION_987654321 = {
             "0,30,4018000000000000,405d000000000000,403e4ccccccccccd,404024af1ae0b5e9",
     };
 
+    /**
+     * Frozen ordered observation rows for bin packing, seed 987654321, budget mode (100-call budget, two generations and 88 calls). Each row holds generation, evaluations and raw hexadecimal bits of best, worst, mean and sample standard deviation.
+     */
     private static final String[] BIN_BUDGET_987654321 = {
             "0,30,4018000000000000,405d000000000000,403e4ccccccccccd,404024af1ae0b5e9",
             "1,59,4014000000000000,4055000000000000,4039eeeeeeeeeeef,40375a0e6b6b1475",
             "2,88,4014000000000000,4060000000000000,403a088888888889,403e293a1aaa45e6",
     };
 
-    /** Independent literal expectation for one scenario; never derived from the code under test. */
+    /**
+     * Expected terminal tuple for a frozen run.
+     */
     private static final class Expected {
+        /**
+         * Expected best assignment.
+         */
         final List<Integer> solution;
+        /**
+         * Expected hexadecimal objective bits.
+         */
         final String fitnessBits;
+        /**
+         * Expected completed generations.
+         */
         final int generations;
+        /**
+         * Expected direct and reported evaluation count.
+         */
         final long evaluations;
+        /**
+         * Expected stopping reason.
+         */
         final TerminationReason reason;
 
+        /**
+         * Stores the supplied literal oracle.
+         * @param solution expected best assignment
+         * @param fitnessBits raw score bits
+         * @param generations completed generations
+         * @param evaluations objective calls
+         * @param reason stopping reason
+         */
         Expected(List<Integer> solution, String fitnessBits, int generations, long evaluations,
                 TerminationReason reason) {
             this.solution = solution;
@@ -311,9 +496,13 @@ class IntegerAssignmentRunCharacterizationTest {
     }
 
     /**
-     * Runs one scenario twice, each with fresh problem, runner, configuration, observer and random state.
-     * Both repetitions are checked directly against the literal result expectations and the full pinned
-     * ordered observer trace, and the two repetitions are also compared with each other.
+     * Executes two fresh runs and requires each to match the terminal tuple and full ordered observer trace. Checks generation count plus one rows, 30 initial plus 29 calls per generation, and 12 unused calls for the 100-call cases. Then directly compares both results and traces.
+     * @param factory fresh problem supplier
+     * @param seed fixed seed
+     * @param maxGenerations generation cap
+     * @param maxEvaluations evaluation cap
+     * @param expected frozen terminal tuple
+     * @param expectedTrace frozen observations
      */
     private static void assertRepeatedTrace(Supplier<OptimizationProblem<List<Integer>>> factory, int seed,
             int maxGenerations, long maxEvaluations, Expected expected, String[] expectedTrace) {
@@ -341,6 +530,9 @@ class IntegerAssignmentRunCharacterizationTest {
         assertEquals(first.stats, second.stats);
     }
 
+    /**
+     * Seed 42 graph default run must reach the pinned four-color assignment with score four, 10 generations and 320 evaluations, reporting SOLVED.
+     */
     @Test
     void graphDefaultRunSeed42IsPinnedWithOrderedStatistics() {
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 42, 60, 0,
@@ -348,6 +540,9 @@ class IntegerAssignmentRunCharacterizationTest {
                         TerminationReason.SOLVED), GRAPH_DEFAULT_42);
     }
 
+    /**
+     * Seed 42 graph budget run must return the pinned score-95 assignment after two generations and 88 evaluations, reporting EVALUATION_BUDGET.
+     */
     @Test
     void graphBudgetRunSeed42IsPinnedWithOrderedStatistics() {
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 42, 60, 100,
@@ -355,6 +550,9 @@ class IntegerAssignmentRunCharacterizationTest {
                         TerminationReason.EVALUATION_BUDGET), GRAPH_BUDGET_42);
     }
 
+    /**
+     * For seeds 42, 2026 and 987654321, pins initial-only best assignments, scores 121,121,108, 30 calls and GENERATION_LIMIT.
+     */
     @Test
     void graphZeroGenerationRunsReturnInitialPopulationBest() {
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 42, 0, 0,
@@ -368,6 +566,9 @@ class IntegerAssignmentRunCharacterizationTest {
                         TerminationReason.GENERATION_LIMIT), GRAPH_ZERO_GENERATION_987654321);
     }
 
+    /**
+     * Pins the default graph runs for seeds 2026 and 987654321 to score four after 13 and five generations (407 and 175 calls). Budget variants stop after two generations and 88 calls at scores 108 and 82.
+     */
     @Test
     void graphDefaultAndBudgetRunsForSeeds2026And987654321ArePinned() {
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::graph, 2026, 60, 0,
@@ -384,6 +585,9 @@ class IntegerAssignmentRunCharacterizationTest {
                         TerminationReason.EVALUATION_BUDGET), GRAPH_BUDGET_987654321);
     }
 
+    /**
+     * Pins default bin-packing runs for all three seeds to four bins, SOLVED, at 26,6,10 generations and 784,204,320 evaluations respectively.
+     */
     @Test
     void binPackingDefaultRunsArePinned() {
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 42, 60, 0,
@@ -397,6 +601,9 @@ class IntegerAssignmentRunCharacterizationTest {
                         TerminationReason.SOLVED), BIN_DEFAULT_987654321);
     }
 
+    /**
+     * Pins generation-zero bin scores 5,6,6 with 30 calls and budget scores five with 88 calls; checks exact assignments and traces for all three seeds.
+     */
     @Test
     void binPackingZeroGenerationAndBudgetRunsArePinned() {
         assertRepeatedTrace(IntegerAssignmentRunCharacterizationTest::bins, 42, 0, 0,
@@ -419,6 +626,9 @@ class IntegerAssignmentRunCharacterizationTest {
                         TerminationReason.EVALUATION_BUDGET), BIN_BUDGET_987654321);
     }
 
+    /**
+     * Repeats unlimited bin runs at all three seeds with fresh state; compares best assignments, raw bits, evaluation counts and full traces and independently checks direct call accounting.
+     */
     @Test
     void repeatedRunsWithFreshStateAreIdentical() {
         for (int seed : SEEDS) {

@@ -8,13 +8,24 @@ import java.util.Objects;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
+/**
+ * Exchanges each logical locus independently when its uniform draw is strictly below 0.5. Draw count equals logical length even for identical parents; padding is excluded.
+ */
 public class UniformCrossover implements Crossover {
 
+    /**
+     * Number of logical loci; unused high bits in the last storage byte are excluded.
+     */
     private final int chromosomeLength;
+    /**
+     * Supplier that resolves the global generator at execution time or returns the injected fixed generator.
+     */
     private final Supplier<RandomGenerator> randomSource;
 
     /**
-     * Uses the legacy global generator, resolved each time crossover runs.
+     * Constructs a legacy operator without drawing randomness. Later reseeding or restoration of RandomUtils is reflected in subsequent calls.
+     * @param chromosomeLength positive logical chromosome length
+     * @throws IllegalArgumentException if length is nonpositive
      */
     public UniformCrossover(int chromosomeLength) {
         this.chromosomeLength = GeneticOperatorSupport.requireGeneLength(chromosomeLength);
@@ -22,7 +33,11 @@ public class UniformCrossover implements Crossover {
     }
 
     /**
-     * Uses the supplied generator exclusively; the global RandomUtils state is never consulted.
+     * Constructs an operator bound to the supplied generator without drawing randomness.
+     * @param chromosomeLength positive logical chromosome length
+     * @param random nonnull caller-owned generator
+     * @throws NullPointerException if random is null
+     * @throws IllegalArgumentException if length is nonpositive
      */
     public UniformCrossover(int chromosomeLength, RandomGenerator random) {
         RandomGenerator fixed = Objects.requireNonNull(random, "Random generator must not be null.");
@@ -30,6 +45,14 @@ public class UniformCrossover implements Crossover {
         this.randomSource = () -> fixed;
     }
 
+    /**
+     * Copies and validates both parents before taking exactly N double draws in locus order. Exchanges differing bits only on draws below 0.5; equality retains the original bit. Returns detached canonical offspring and preserves clean evaluation flags only if the full bytes remain unchanged.
+     * @param p1 first compatible packed parent
+     * @param p2 second compatible packed parent
+     * @return two detached offspring in parent order
+     * @throws NullPointerException if a parent is null
+     * @throws IllegalArgumentException if logical length or packed storage is invalid
+     */
     @Override
     public Individual[] crossover(Individual p1, Individual p2) {
         byte[] gene1 = GeneticOperatorSupport.copyGene(p1, chromosomeLength);

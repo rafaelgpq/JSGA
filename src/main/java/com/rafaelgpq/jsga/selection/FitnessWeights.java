@@ -3,27 +3,28 @@ package com.rafaelgpq.jsga.selection;
 import com.rafaelgpq.jsga.optimization.ObjectiveDirection;
 import java.util.Objects;
 
-/** Converts finite objective scores to positive normalized selection weights. */
+/**
+ * Shared conversion of finite objective scores into strictly positive normalized sampling weights. Scaling by the largest absolute score avoids overflow in the range of extreme finite input values. The method is direction-aware and does not rank scores or exponentiate them.
+ */
 public final class FitnessWeights {
 
+    /**
+     * Positive floor added to nonconstant raw weights, preventing the worst finite score from receiving exactly zero probability.
+     */
     private static final double MINIMUM_WEIGHT = 1.0e-12;
 
+    /**
+     * Prevents instantiation of this stateless utility.
+     */
     private FitnessWeights() {}
 
     /**
-     * Returns selection probabilities in the same order as {@code fitness}.
-     *
-     * <p>Scores are scaled by their maximum absolute magnitude, then mapped to a raw weight: for
-     * {@link ObjectiveDirection#MINIMIZE} the weight is {@code (max - s) / range + 1e-12}, and for
-     * {@link ObjectiveDirection#MAXIMIZE} it is {@code (s - min) / range + 1e-12}. If all scaled
-     * scores are equal, every raw weight is 1.0. The weights are then divided by their sequential
-     * sum. The returned array is always new; the input array is neither changed nor retained.
-     *
-     * @param fitness finite objective scores
-     * @param direction the direction in which a score improves
-     * @return a fresh array of normalized probabilities
-     * @throws NullPointerException if {@code fitness} or {@code direction} is null
-     * @throws IllegalArgumentException if {@code fitness} is empty or contains NaN or infinity
+     * Scales each score by the largest absolute input magnitude (all zeros map to zero). For minimization, raw weight is {@code (max - s) / range + 1e-12}; for maximization it is {@code (s - min) / range + 1e-12}. A zero scaled range yields uniform weights. Divides each raw weight by their sequential sum. Finite precision can collapse distinct scaled values, so exact strict ranking is not guaranteed. Does not mutate or retain the input.
+     * @param fitness nonempty array of finite objective scores in source order
+     * @param direction objective improvement direction
+     * @return fresh array of positive normalized probabilities in the same order
+     * @throws NullPointerException if either argument is null
+     * @throws IllegalArgumentException if the array is empty or contains NaN or infinity
      */
     public static double[] forObjective(double[] fitness, ObjectiveDirection direction) {
         Objects.requireNonNull(fitness, "Fitness values must not be null.");

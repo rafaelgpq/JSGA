@@ -1,0 +1,8 @@
+{
+  "boundaries": 15,
+  "part_boundaries": 9,
+  "resumed_boundaries": 6,
+  "exact_final_checkpoint_match": true,
+  "input_checkpoint_unchanged": true,
+  "sha256": "8b93325038698896cee88f490f56415ca06ce2d5d057b623f52801cc67c6a927"
+}

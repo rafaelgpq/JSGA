@@ -1,0 +1,22 @@
+{
+  "base_sha256": "fdecd2d6b5ed760d0f156460b9cb589c7e637405d1d81a3777036ada73245bb9",
+  "base_manifest_verified": 1253,
+  "prior_K_partial_sha256": "07f583ac10c9f8991d75dc3b0abd53e33f47b75deea3a70d5c3128379460ab2c",
+  "prior_K_partial_manifest_verified": 261,
+  "batch_K_files": 42,
+  "batch_K_target": 42,
+  "batch_K_comment_blocks": 1645,
+  "cumulative_files": 236,
+  "main_files": 129,
+  "test_files": 107,
+  "cumulative_comment_blocks": 3617,
+  "remaining_test_files": 0,
+  "original_token_streams_identical": 236,
+  "production_class_files_identical_no_debug": 155,
+  "developer_doclint_errors": 0,
+  "developer_doclint_warnings": 34,
+  "fresh_maven_execution": false,
+  "fresh_test_scope_javadoc": false,
+  "full_editorial_acceptance": false,
+  "live_repository_modified": false
+}
