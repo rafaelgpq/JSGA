@@ -1,5 +1,41 @@
 # JSGA Phase Continuation Status
 
+## Phase 11 private closure decision — December 9, 2026
+
+This current decision supersedes earlier Phase 11 entry/status statements below;
+retain the historical record and all remaining Phase 12 and release gates.
+
+- Accepted unchanged production baseline: `20fe84e7d86add813af17c6e6d8922b074b65df9`
+  (`phase-10-private-complete`). No Java, test, configuration or build changes
+  are promoted. The historical baseline evidence records 1,022 passing tests
+  in 104 suites. The live historical target JAR is not a newly verified artifact.
+- The separate optimized Phase 11 candidate passed fresh Windows Maven
+  verification: 1,024 tests in 105 suites, no failures/errors/skips, 97.66%
+  line and 90.04% branch coverage. Scientific histories were reproduced in
+  the scoped experiments. These results are not baseline test counts or
+  proof of a qualified performance improvement. Preserve the candidate,
+  Step 1–3 evidence, Bridges A–C and negative results privately, outside Git.
+- The Mac read-only audit matched the Phase 10 Git identity and all 245
+  archived core paths (1 raw match, 244 LF-normalized matches, none missing
+  or different). The 14 Finder metadata files were ignored and untracked;
+  accept them without deleting them. Preserve the external evidence tree.
+  Recheck the live repository before the documentation-only checkpoint.
+  Audit ZIP SHA-256: `f0507cb3546c88d9418d28df82e99b6b80fdc11f69e60e54468603598213c6b6`.
+- Native ETW, all-CPU accounting, exact disk/file attribution, ISR/DPC,
+  monitoring overhead and unqualified performance changes remain deferred
+  and locked. Preserve existing GAucsd-derived and GAlib-inspired supported
+  scopes; no claim of a full GAlib port or universal scientific superiority.
+- This is a private technical disposition only. Public redistribution remains
+  blocked pending GAucsd rights, attribution and approved notices. Final
+  Windows verification of the authorized Phase 12 publication remains open.
+- After independent verification of the local documentation-only commit
+  and annotated `phase-11-private-complete` tag, obtain explicit Phase 12
+  approval. Phase 12 is comprehensive documentation (including scientific
+  reproducibility), marketing and adoption planning; no runtime changes or
+  public publication without the applicable approvals. Preserve the
+  post-Phase-12 project-manager and numbered-roadmap requirements.
+
+
 This living guide is the current snapshot. Historical reports retain the evidence and limitations of their own reviews.
 
 ## Current Phase 10 decision
