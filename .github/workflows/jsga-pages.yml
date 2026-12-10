@@ -1,46 +1,38 @@
 name: JSGA documentation website
-
 on:
   workflow_dispatch:
-
+    inputs:
+      publication_authorized:
+        description: 'Confirm publication rights and approval for the documentation'
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: jsga-pages
   cancel-in-progress: false
-
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.publication_authorized == true
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Assemble existing documentation
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p _site
-          git archive HEAD site api documentation | tar -x -C _site
-          test -f _site/site/index.html
-          test -f _site/site/visual-atlas.html
-          test -f _site/api/public/index.html
-          test -f _site/api/developer/index.html
-          test -f _site/api/test/index.html
-          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=site/index.html"><title>JSGA documentation</title><a href="site/index.html">Open JSGA documentation</a></html>' > _site/index.html
-          touch _site/.nojekyll
-      - name: Upload static documentation
-        uses: actions/upload-pages-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install reader site dependencies
+        run: python -m pip install -r reader-site-requirements.txt
+      - uses: actions/configure-pages@v5
+      - name: Build and verify six-page reader site
+        run: python build_reader_site.py --repo . --output _site
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
-      - name: Deploy Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4

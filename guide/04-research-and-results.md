@@ -1,0 +1,59 @@
+# Scientific research and results
+
+[Overview](../README.md) | [Genetic algorithms explained](02-genetic-algorithms.md) | [Getting started & examples](01-getting-started.md) | [Architecture & API](03-architecture-and-api.md) | [Verification & reference](05-verification-and-reference.md)
+
+## How we investigate a genetic algorithm
+
+The [concept guide](02-genetic-algorithms.md) explains how candidate answers are evaluated and how preserving differences can help a search. Here we ask whether those ideas work in particular, recorded experiments. A **configuration** is one combination of problem, settings and random seed; a **run** executes it. A **median** is the middle value after sorting observations. An **evaluation budget** counts objective calculations, not elapsed time. To compare algorithms fairly, use the same problem and actual work where possible. A **benchmark** is a problem chosen to test a method under defined conditions.
+
+The archive contains 826 catalogued configurations across nine study families and 63,937 CSV data rows. Multiple rows may describe the same run at different times; they are not independent experiments. Some studies used an exploratory research candidate, not the retained Java build. Results are not peer-reviewed or proof of general superiority.
+
+## Can diversity help find a better answer
+
+Imagine a puzzle that rewards steps toward a misleading answer. In a **deceptive trap** puzzle, local improvements can lead away from the global optimum. We used five-bit blocks with costs [1,2,3,4,5,0] for zero through five one bits; a block of all ones is optimal, but fewer ones can appear more attractive until the final jump. This is a controlled way to investigate [premature convergence](02-genetic-algorithms.md#convergence-and-premature-convergence).
+
+**Question:** does deterministic crowding (competition between similar parents and children) help retain promising alternatives? **Method:** compare three policies, starting from the same strings, with 64 individuals, 20 bits, ten seeds per policy, crossover probability 0.8, mutation probability 0.01 and exactly 4,096 objective calls per run (including initialization). The experimental harness forces evaluation of generational offspring and independently checks scores.
+
+![Number of runs reaching the optimum under a matched evaluation budget](../site/assets/trap-success.svg)
+
+**How to read this figure.** Each bar counts successes out of ten runs; taller is better. Crowding reached the optimum 8/10 times, versus 1/10 for a tournament of size 2 and 0/10 for size 8. This is a meaningful finding for this setting, not a claim that crowding always wins. Across both population sizes and all policies, 10/60 runs of length 20, 2/60 of length 40, and 0/60 of length 80 reached the optimum.
+
+## Does diversity itself improve
+
+![Final genetic distance for the 80-bit trap](../site/assets/trap-diversity.svg)
+
+**How to read this figure.** The vertical axis measures [normalized Hamming distance](02-genetic-algorithms.md#measuring-diversity), where zero means identical strings and higher means more differences. The displayed median values are 0.342 (crowding), 0.093 (tournament 2) and 0.021 (tournament 8). Crowding preserved more diversity in this comparison. However, none of the 80-bit runs found the global optimum: diversity is not the same as solution quality.
+
+## Nine studies at a glance
+
+Each row answers what we wanted to learn, what we did, what happened and what it means. Detailed plots, run settings, original data and executable experimental programs are optional evidence. A CSV file is a table of comma-separated values; a harness is a small program that runs and records experiments.
+
+| Question and scope | How we investigated | Main result and interpretation | Details |
+|---|---|---|---|
+| Can the simple bit puzzle scale? (30) | OneMax, 32/128/512 bits, five seeds, two population sizes; capped evaluations. | 10/10, 3/10 and 0/10 reached the optimum respectively; larger settings were harder within this budget. | [Plot](../documentation/research-evidence/studies/onemax/group-distributions.svg) · [Data](../documentation/research-evidence/studies/onemax/observations.csv) · [Settings and outcomes](../documentation/research-evidence/studies/onemax/final-per-configuration.csv) · [Harness](https://github.com/rafaelgpq/JSGA/blob/592562f8346369e583a857870423b5566c005d73/documentation/research-evidence/studies/onemax/Phase11Exploratory.java) |
+| Can different answer formats work? (90) | 30 runs each for routing, real numbers and integer assignments. | All routing and real-number runs improved; 16/30 assignment runs improved. Only 11 routing runs reached the stated optimum tolerance. | [Plot](../documentation/research-evidence/studies/families/group-distributions.svg) · [Data](../documentation/research-evidence/studies/families/observations.csv) · [Settings and outcomes](../documentation/research-evidence/studies/families/final-per-configuration.csv) · [Harness](https://github.com/rafaelgpq/JSGA/blob/592562f8346369e583a857870423b5566c005d73/documentation/research-evidence/studies/families/Phase11Families.java) |
+| Does keeping the best affect variety? (60) | Compare zero, one and four retained elites across two sizes and populations. | Pooled distinct-answer medians: 46, 46.5, 43. Compare matched population sizes before inferring effects. | [Plot](../documentation/research-evidence/studies/diversity/group-distributions.svg) · [Data](../documentation/research-evidence/studies/diversity/observations.csv) · [Settings and outcomes](../documentation/research-evidence/studies/diversity/final-per-configuration.csv) · [Harness](https://github.com/rafaelgpq/JSGA/blob/592562f8346369e583a857870423b5566c005d73/documentation/research-evidence/studies/diversity/Phase11Diversity.java) |
+| Can we measure lost variety? (80) | Count unique strings, distance and entropy across survivor policies. | Observed final distance differed between policies; actual work differed too, so this is not a matched-work ranking. | [Plot](../documentation/research-evidence/studies/distances/group-distributions.svg) · [Data](../documentation/research-evidence/studies/distances/observations.csv) · [Settings and outcomes](../documentation/research-evidence/studies/distances/final-per-configuration.csv) · [Harness](https://github.com/rafaelgpq/JSGA/blob/592562f8346369e583a857870423b5566c005d73/documentation/research-evidence/studies/distances/Phase11Distances.java) |
+| What do crowding and islands do? (60) | Six packed modes, including separate migration transformations. | Work differed substantially; standalone migration reached median distance zero. Not an effectiveness ranking. | [Plot](../documentation/research-evidence/studies/packed/group-distributions.svg) · [Data](../documentation/research-evidence/studies/packed/observations.csv) · [Settings and outcomes](../documentation/research-evidence/studies/packed/final-per-configuration.csv) · [Harness](https://github.com/rafaelgpq/JSGA/blob/592562f8346369e583a857870423b5566c005d73/documentation/research-evidence/studies/packed/Phase11Packed.java) |
+| Does retaining alternatives help under a cap? (50) | Compare single population, crowding and three island arrangements under a 1,024-call cap. | Pooled distance medians: crowding 0.2320, single population 0.02776. Actual evaluation counts varied. | [Plot](../documentation/research-evidence/studies/equal-cap/group-distributions.svg) · [Data](../documentation/research-evidence/studies/equal-cap/observations.csv) · [Settings and outcomes](../documentation/research-evidence/studies/equal-cap/final-per-configuration.csv) · [Harness](https://github.com/rafaelgpq/JSGA/blob/592562f8346369e583a857870423b5566c005d73/documentation/research-evidence/studies/equal-cap/EqualAudit.java) |
+| Can we escape deceptive traps? (180) | Matched 4,096 objective calls across three policies, sizes and seeds. | At 20 bits/64 individuals crowding found 8/10 optima, versus 1/10 and 0/10. No 80-bit run reached the optimum. | [Plot](../documentation/research-evidence/studies/trap/group-distributions.svg) · [Data](../documentation/research-evidence/studies/trap/observations.csv) · [Settings and outcomes](../documentation/research-evidence/studies/trap/final-per-configuration.csv) · [Harness](https://github.com/rafaelgpq/JSGA/blob/592562f8346369e583a857870423b5566c005d73/documentation/research-evidence/studies/trap/TrapAudit.java) |
+| Do selection and elitism help? (240) | Four selection rules with and without elitism, across sizes and seeds. | 5/80 runs at 20 bits reached the optimum; none at 80 or 160 bits. The elite non-loss check passed. | [Plot](../documentation/research-evidence/studies/selection/group-distributions.svg) · [Data](../documentation/research-evidence/studies/selection/observations.csv) · [Settings and outcomes](../documentation/research-evidence/studies/selection/final-per-configuration.csv) · [Harness](https://github.com/rafaelgpq/JSGA/blob/592562f8346369e583a857870423b5566c005d73/documentation/research-evidence/studies/selection/SelectionAudit.java) |
+| Can a saved run resume exactly? (36) | Compare uninterrupted and resumed persistent islands at seven saved boundaries. | 252 exact comparisons and 36 truncated-file rejections passed; this is a persistence result, not a speed claim. | [Plot](../documentation/research-evidence/studies/restart/group-distributions.svg) · [Data](../documentation/research-evidence/studies/restart/observations.csv) · [Settings and outcomes](../documentation/research-evidence/studies/restart/final-per-configuration.csv) · [Harness](https://github.com/rafaelgpq/JSGA/blob/592562f8346369e583a857870423b5566c005d73/documentation/research-evidence/studies/restart/IslandRestartAudit.java) |
+
+[Data provenance and source versions](../documentation/research-evidence/study-provenance.json) identify which recorded implementation and evidence each study used. The original study narratives are preserved in the [technical archive](https://github.com/rafaelgpq/JSGA/tree/592562f8346369e583a857870423b5566c005d73/documentation).
+
+## Can we reproduce a saved run
+
+A **checkpoint** saves the supported algorithm's state, including random-number state, so a run can continue after interruption. Reproducibility means obtaining the same result under the same recorded conditions.
+
+![Uninterrupted versus split and resumed execution](../site/assets/restart.svg)
+
+**How to read this figure.** Follow the two timelines. The upper one continues uninterrupted; the lower one stops and resumes. The documented exercise checked 15 boundary records and identical final checkpoint bytes. The separate 36-configuration restart study passed 252 comparisons and rejected 36 truncated inputs. These checks demonstrate functional reproducibility under tested settings, not general persistence support for every possible problem.
+
+![Packed population diversity over time](../site/assets/packed-diversity.svg)
+
+**How to read this figure.** The horizontal axis counts completed update periods (epochs); the vertical axis is median normalized Hamming distance. The two modes consumed different actual evaluation work. Treat this as a diagnostic comparison, not a controlled ranking.
+
+## What we can conclude
+
+The results show that preserving differences can be useful for particular hard searches, that different problem representations are supported, and that specific saved runs reproduce exactly. They also show failures to reach the optimum, especially at larger sizes. Further controlled comparisons are necessary before broader scientific claims. To reproduce a study, use its recorded source version, settings, Java version, seed, evaluation accounting and harness. For the engineering tests of the retained implementation, see [Verification & reference](05-verification-and-reference.md).
