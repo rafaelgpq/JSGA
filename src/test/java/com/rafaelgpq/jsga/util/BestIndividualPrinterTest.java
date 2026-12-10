@@ -44,7 +44,7 @@ class BestIndividualPrinterTest {
         }
 
         assertThat(output.toString(StandardCharsets.UTF_8))
-                .isEqualTo("Best Individual (Fitness -2.000000): 03 \n");
+                .isEqualTo("Best Individual (Fitness -2.000000): 03 " + System.lineSeparator());
     }
 
     /**
@@ -54,12 +54,13 @@ class BestIndividualPrinterTest {
     @Test
     void appendsBestIndividualToFileAndDoesNothingForEmptyPopulation() throws Exception {
         Path output = tempDir.resolve("best.txt");
-        Files.writeString(output, "previous\n");
+        Files.writeString(output, "previous" + System.lineSeparator());
         BestIndividualPrinter.saveToFile(population(), output.toString());
         BestIndividualPrinter.saveToFile(PopulationFactory.create(0, 8), output.toString());
 
         assertThat(Files.readString(output))
-                .isEqualTo("previous\nBest Individual (Fitness -2.000000): 03 \n");
+                .isEqualTo("previous" + System.lineSeparator()
+                        + "Best Individual (Fitness -2.000000): 03 " + System.lineSeparator());
     }
 
     /**

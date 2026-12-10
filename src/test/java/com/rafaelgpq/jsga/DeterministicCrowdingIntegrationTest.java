@@ -10,12 +10,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Properties;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -111,8 +114,8 @@ class DeterministicCrowdingIntegrationTest {
                 "Gen 2, Evaluations 13");
 
         Path report = directory.resolve("report.tsv");
-        Run repeated = run(options + "report.enabled=true\nreport.file=" + report + "\n"
-                + "selection.type=sus\nselection.parameter=0.25\n");
+        Run repeated = run(options + "report.enabled=true\n"
+                + "selection.type=sus\nselection.parameter=0.25\n", Map.of("report.file", report));
         assertThat(repeated.boundaries()).isEqualTo(run.boundaries());
         assertThat(repeated.evaluations()).isEqualTo(run.evaluations());
         assertThat(Files.readAllLines(report).stream().map(line -> line.split(" ", 6)).map(columns ->
@@ -148,8 +151,8 @@ class DeterministicCrowdingIntegrationTest {
     void rejectsPersistenceBeforeReadingOrCreatingRunFiles(String feature) throws IOException {
         Path checkpoint = directory.resolve("checkpoint.txt");
         Path report = directory.resolve("report.tsv");
-        Path config = writeConfig(MANUAL + feature + ".enabled=true\n" + feature + ".file=" + checkpoint
-                + "\nreport.enabled=true\nreport.file=" + report + "\n");
+        Path config = writeConfig(MANUAL + feature + ".enabled=true\nreport.enabled=true\n",
+                Map.of(feature + ".file", checkpoint, "report.file", report));
         assertThatThrownBy(() -> MainSimulator.main(new String[]{config.toString()}))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(feature + ".enabled");
         assertThat(checkpoint).doesNotExist();
@@ -163,7 +166,18 @@ class DeterministicCrowdingIntegrationTest {
      * @throws IOException if fixture I/O fails
      */
     private Run run(String options) throws IOException {
-        Path config = writeConfig(options);
+        return run(options, Map.of());
+    }
+
+    /**
+     * Runs the simulator with additional path-valued properties.
+     * @param options appended configuration overrides
+     * @param paths literal filesystem paths to serialize as Java properties
+     * @return captured boundaries, evaluation lines and stdout
+     * @throws IOException if fixture I/O fails
+     */
+    private Run run(String options, Map<String, Path> paths) throws IOException {
+        Path config = writeConfig(options, paths);
         var boundaries = new ArrayList<Boundary>();
         var output = new ByteArrayOutputStream();
         PrintStream previous = System.out;
@@ -192,13 +206,21 @@ class DeterministicCrowdingIntegrationTest {
     }
 
     /**
-     * Writes shared settings followed by run-specific options in a new temporary file.
+     * Writes merged settings and run-specific paths using standard Java properties escaping.
      * @param options appended properties
+     * @param paths literal filesystem paths
      * @return configuration path
      * @throws IOException if the file cannot be written
      */
-    private Path writeConfig(String options) throws IOException {
-        return Files.writeString(Files.createTempFile(directory, "crowding-", ".properties"), SETTINGS + options);
+    private Path writeConfig(String options, Map<String, Path> paths) throws IOException {
+        Properties properties = new Properties();
+        properties.load(new StringReader(SETTINGS + options));
+        paths.forEach((key, path) -> properties.setProperty(key, path.toString()));
+        Path config = Files.createTempFile(directory, "crowding-", ".properties");
+        try (var output = Files.newOutputStream(config)) {
+            properties.store(output, null);
+        }
+        return config;
     }
 
     /**

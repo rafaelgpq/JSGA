@@ -13,11 +13,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 
 import static com.rafaelgpq.jsga.PersistentIslandCheckpointTest.BITFLIP;
 import static com.rafaelgpq.jsga.PersistentIslandCheckpointTest.MANUAL;
@@ -306,12 +308,19 @@ class PersistentIslandIntegrationTest {
      */
     private Path config(String name, String settings, int target, Path output, Path restart, int checkpointInterval)
             throws IOException {
-        String contents = settings + "max.generations=" + target + "\ncheckpoint.enabled=true\ncheckpoint.file="
-                + output + "\ncheckpoint.interval=" + checkpointInterval + "\n";
+        Properties properties = new Properties();
+        properties.load(new StringReader(settings + "max.generations=" + target
+                + "\ncheckpoint.enabled=true\ncheckpoint.interval=" + checkpointInterval + "\n"));
+        properties.setProperty("checkpoint.file", output.toString());
         if (restart != null) {
-            contents += "restart.enabled=true\nrestart.file=" + restart + "\n";
+            properties.setProperty("restart.enabled", "true");
+            properties.setProperty("restart.file", restart.toString());
         }
-        return Files.writeString(directory.resolve(name + ".properties"), contents);
+        Path config = directory.resolve(name + ".properties");
+        try (var stream = Files.newOutputStream(config)) {
+            properties.store(stream, null);
+        }
+        return config;
     }
 
     /**

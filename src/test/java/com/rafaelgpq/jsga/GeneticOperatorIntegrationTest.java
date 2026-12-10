@@ -11,6 +11,7 @@ import org.junit.jupiter.api.parallel.Resources;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -341,7 +342,8 @@ class GeneticOperatorIntegrationTest {
         Path config = tempDir.resolve(selector + "-" + generation + ".properties");
         // Successive generation limits expose each checkpoint. Bit-flip at rate zero is
         // independent of that limit, as are the other operators used in this fixture.
-        Files.writeString(config, """
+        Properties properties = new Properties();
+        properties.load(new StringReader("""
                 population.size=4
                 gene.length=13
                 max.generations=%d
@@ -363,8 +365,9 @@ class GeneticOperatorIntegrationTest {
                 crowding.similarity.threshold=0.3
                 checkpoint.enabled=true
                 checkpoint.interval=1
-                checkpoint.file=%s
-                """.formatted(generation + 1, selector, checkpoint));
+                """.formatted(generation + 1, selector)));
+        properties.setProperty("checkpoint.file", checkpoint.toString());
+        save(config, properties);
         runSimulator(config);
         return checkpoint;
     }
